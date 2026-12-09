@@ -1,4 +1,6 @@
 {
+  // tsc solo mira src (vitest.config.ts queda afuera, lo lee vitest)
+  "include": ["src"],
   "compilerOptions": {
     // File Layout
     "rootDir": "./src",
