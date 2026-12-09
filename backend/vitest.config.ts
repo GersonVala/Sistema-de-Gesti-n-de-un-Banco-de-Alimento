@@ -4,7 +4,9 @@ import { defineConfig } from "vitest/config";
 export default defineConfig({
   test: {
     // los tests son los archivos *.test.ts adentro de src, al lado del codigo q prueban (como dice el apunte)
-    include: ["src/**/*.test.ts"],
+    // y los de las migraciones, q son JS plano como las migraciones. terminan en .mjs y no en .js
+    // xq migrate-mongo corre TODOS los .js de migrations/ y tomaria al test como si fuera una migracion
+    include: ["src/**/*.test.ts", "migrations/**/*.test.mjs"],
     // este archivo corre antes de cada archivo de tests: prende la base en memoria
     setupFiles: ["src/test/setup.ts"],
     // variables de entorno SOLO para los tests
