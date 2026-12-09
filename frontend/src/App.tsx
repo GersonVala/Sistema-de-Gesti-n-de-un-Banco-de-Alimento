@@ -2,6 +2,8 @@ import { Navigate, Route, Routes } from "react-router-dom";
 import Layout from "./components/Layout";
 import NotFound from "./routes/NotFound";
 import Login from "./routes/Login";
+import Registro from "./routes/Registro";
+import RecuperarContrasena from "./routes/RecuperarContrasena";
 import Panel from "./routes/Panel";
 import Donantes from "./routes/Donantes";
 import Organizaciones from "./routes/Organizaciones";
@@ -13,8 +15,10 @@ import Campanias from "./routes/Campanias";
 export default function App() {
   return (
     <Routes>
-      {/* login va afuera del Layout para q se vea sin el menu */}
+      {/* login, registro y recuperar contraseña van afuera del Layout para q se vean sin el menu */}
       <Route path="login" element={<Login />} />
+      <Route path="registro" element={<Registro />} />
+      <Route path="recuperar-contrasena" element={<RecuperarContrasena />} />
 
       {/* ruta "layout": no tiene path, solo envuelve a las de adentro con el menu */}
       {/* las rutas hijas se dibujan en el <Outlet /> del Layout */}
