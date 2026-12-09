@@ -14,6 +14,8 @@ export default defineConfig({
     env: {
       NODE_ENV: "test",
       MONGO_URI: "mongodb://los-tests-no-usan-esta-uri",
+      // un secreto solo para firmar los tokens de los tests (el real esta en el .env y nunca se sube)
+      JWT_SECRET: "secreto-solo-para-tests",
     },
     // la primera vez mongodb-memory-server descarga mongo y tarda, le doy mas tiempo q los 10s por defecto
     hookTimeout: 120_000,
