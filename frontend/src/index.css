@@ -2,3 +2,360 @@
 body {
   margin: 0;
 }
+
+/* titulos con Anton, la fuente de titulos de Fundación SI (se carga en index.html desde Google Fonts) */
+/* .ant-typography + h1..h5 le gana en especificidad al estilo de antd */
+/* Anton tiene un solo peso, si antd le pide negrita el navegador la "engorda" y queda feo: por eso 400 */
+/* text-wrap balance reparte las palabras entre renglones, asi no queda una sola palabra suelta abajo */
+.ant-typography:is(h1, h2, h3, h4, h5) {
+  font-family: "Anton", sans-serif;
+  font-weight: 400;
+  letter-spacing: 0.02em;
+  text-wrap: balance;
+}
+
+/* la barra de arriba es sticky (mide 64px): asi al saltar a un ancla el contenido no queda tapado abajo de la barra */
+html {
+  scroll-padding-top: 72px;
+}
+
+/* ---------- barra de navegacion superior (Layout.tsx) ---------- */
+/* los colores blancos son transparencias sobre el violeta, el dorado viene de tema.ts (--nav-acento) */
+
+/* la navegacion ocupa el espacio del medio y centra sus opciones */
+.nav-principal {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  justify-content: center;
+  gap: 4px;
+}
+
+/* cada opcion (link, desplegable o la cuenta): misma altura y mismo estilo */
+.nav-item {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: 40px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: rgba(255, 255, 255, 0.78);
+  font: inherit;
+  font-size: 15px;
+  line-height: 1;
+  white-space: nowrap;
+  text-decoration: none;
+  cursor: pointer;
+  transition:
+    background-color 0.15s ease,
+    color 0.15s ease;
+}
+
+/* al pasar el mouse: fondo apenas mas claro y texto blanco */
+.nav-item:hover,
+.nav-item.ant-dropdown-open {
+  background: rgba(255, 255, 255, 0.1);
+  color: #ffffff;
+}
+
+/* foco con teclado: anillo dorado bien visible (solo con Tab, no al hacer click) */
+.nav-item:focus-visible {
+  outline: 2px solid var(--nav-acento);
+  outline-offset: 2px;
+}
+
+/* opcion activa: texto blanco + una linea dorada pegada al borde de abajo de la barra */
+/* la barra mide 64 y el item 40, asi q -12px la deja justo en el borde */
+.nav-item.activo {
+  color: #ffffff;
+}
+.nav-item.activo::after {
+  content: "";
+  position: absolute;
+  left: 14px;
+  right: 14px;
+  bottom: -12px;
+  height: 3px;
+  border-radius: 3px 3px 0 0;
+  background: var(--nav-acento);
+}
+
+/* la flechita de los desplegables: chica, y gira cuando el desplegable esta abierto */
+.nav-flecha {
+  font-size: 10px;
+  opacity: 0.8;
+  transition: transform 0.15s ease;
+}
+.nav-item.ant-dropdown-open .nav-flecha {
+  transform: rotate(180deg);
+}
+
+/* si la persona pidio menos animaciones en su sistema, las saco */
+@media (prefers-reduced-motion: reduce) {
+  .nav-item,
+  .nav-flecha {
+    transition: none;
+  }
+}
+
+/* ---------- pantalla de login (Login.tsx) ---------- */
+/* las variables --login-* vienen de Login.tsx (la imagen importada y los colores de tema.ts) */
+/* orden de las capas, de atras para adelante: fondo, velo, grano, escena (anillos + tarjeta) */
+
+/* el contenedor: pantalla completa. dvh = el alto visible en el celu (sin contar la barra del navegador) */
+/* la escena arranca al 34% del alto: asi la tarjeta no tapa el logo grande q tiene la ilustracion arriba */
+.login {
+  position: relative;
+  min-height: 100dvh;
+  overflow: hidden;
+  isolation: isolate;
+  display: flex;
+  justify-content: center;
+  align-items: flex-start;
+  padding: max(34dvh, 220px) 16px 32px;
+}
+
+/* capa 1: la ilustracion, bien difuminada (queda como "recuerdo" de fondo, la protagonista es la tarjeta) */
+/* inset negativo = mas grande q la pantalla: el blur deja los bordes transparentes y el movimiento los mostraria */
+.login-fondo {
+  position: absolute;
+  inset: -8%;
+  z-index: -3;
+  background: var(--login-fondo) center top / cover no-repeat;
+  filter: blur(7px) saturate(1.25);
+  animation: login-deriva 50s ease-in-out infinite alternate;
+  will-change: transform;
+}
+
+/* deriva: el fondo se acerca y se corre apenas, muy lento, como una camara flotando */
+@keyframes login-deriva {
+  from {
+    transform: scale(1.04) translate(0, 0);
+  }
+  to {
+    transform: scale(1.12) translate(-2%, -1.5%);
+  }
+}
+
+/* capa 2: velo violeta. casi transparente arriba (se ve el logo) y mas oscuro abajo (resalta la tarjeta) */
+/* color-mix mezcla el violeta del tema con transparente, asi no escribo el color de nuevo */
+.login-velo {
+  position: absolute;
+  inset: 0;
+  z-index: -2;
+  background: linear-gradient(
+    to bottom,
+    color-mix(in srgb, var(--login-violeta-oscuro) 10%, transparent) 0%,
+    color-mix(in srgb, var(--login-violeta-oscuro) 45%, transparent) 55%,
+    color-mix(in srgb, var(--login-violeta-oscuro) 80%, transparent) 100%
+  );
+}
+
+/* capa 3: grano tipo papel impreso. es "ruido" generado por un filtro SVG (feTurbulence), sin imagenes extra */
+/* mix-blend-mode overlay lo mezcla con los colores de abajo: le da textura sin ensuciar */
+.login::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  opacity: 0.18;
+  mix-blend-mode: overlay;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='g'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23g)'/%3E%3C/svg%3E");
+}
+
+/* capa 4: la escena agrupa anillos y tarjeta, asi los anillos quedan centrados en la tarjeta */
+.login-escena {
+  position: relative;
+  width: min(380px, 100%);
+}
+
+/* los anillos dorados: mas grandes q la tarjeta y centrados detras de ella */
+.login-anillos {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: min(600px, 150vw);
+  height: min(600px, 150vw);
+  translate: -50% -50%;
+  overflow: visible;
+  pointer-events: none;
+}
+
+/* el trazo de cada anillo. stroke-dashoffset 1 = "sin dibujar", 0 = dibujado completo */
+.anillo ellipse {
+  fill: none;
+  stroke: var(--login-dorado);
+  stroke-linecap: round;
+  stroke-dasharray: 1;
+  stroke-dashoffset: 0;
+  animation: login-dibujar 2.4s cubic-bezier(0.65, 0, 0.35, 1) both;
+}
+.anillo-1 ellipse {
+  stroke-width: 3;
+  opacity: 0.9;
+}
+.anillo-2 ellipse {
+  stroke-width: 2;
+  opacity: 0.65;
+  animation-delay: 0.25s;
+}
+.anillo-3 ellipse {
+  stroke-width: 1.5;
+  opacity: 0.45;
+  stroke: #ffffff;
+  animation-delay: 0.5s;
+}
+
+/* cada anillo gira sobre su propio centro (transform-box fill-box), a distinta velocidad y para distinto lado */
+.anillo {
+  transform-box: fill-box;
+  transform-origin: center;
+}
+.anillo-1 {
+  animation: login-girar 70s linear infinite;
+}
+.anillo-2 {
+  animation: login-girar 95s linear infinite reverse;
+}
+.anillo-3 {
+  animation: login-girar 120s linear infinite;
+}
+
+/* el anillo "se dibuja" de 0 al trazo completo, como una birome dando la vuelta */
+@keyframes login-dibujar {
+  from {
+    stroke-dashoffset: 1;
+  }
+}
+@keyframes login-girar {
+  to {
+    rotate: 360deg;
+  }
+}
+
+/* la tarjeta de vidrio esmerilado */
+/* backdrop-filter difumina lo q queda ATRAS de la tarjeta, el fondo blanco semitransparente deja ver los colores */
+.login-tarjeta {
+  position: relative;
+  /* arriba mas espacio xq la insignia asoma por el borde y ocupa la mitad de adentro */
+  padding: 56px 32px 24px;
+  border-radius: 16px;
+  background: color-mix(in srgb, #ffffff 80%, transparent);
+  -webkit-backdrop-filter: blur(18px) saturate(1.5);
+  backdrop-filter: blur(18px) saturate(1.5);
+  border: 1px solid color-mix(in srgb, #ffffff 70%, transparent);
+  box-shadow:
+    0 1px 0 color-mix(in srgb, #ffffff 80%, transparent) inset,
+    0 30px 70px -20px color-mix(in srgb, var(--login-violeta-oscuro) 70%, transparent);
+  animation: login-aparecer 0.8s cubic-bezier(0.2, 0.7, 0.2, 1) 0.3s both;
+}
+
+/* la tarjeta entra una sola vez: sube un poquito mientras aparece */
+@keyframes login-aparecer {
+  from {
+    opacity: 0;
+    transform: translateY(18px) scale(0.98);
+  }
+}
+
+/* la insignia: el isotipo de la fundacion centrado y mitad afuera de la tarjeta (como un sello) */
+/* el aro blanco y la sombra violeta la despegan del vidrio */
+.login-insignia {
+  position: absolute;
+  top: 0;
+  left: 50%;
+  translate: -50% -50%;
+  border-radius: 50%;
+  background: #ffffff;
+  box-shadow:
+    0 0 0 4px color-mix(in srgb, #ffffff 85%, transparent),
+    0 12px 28px -8px color-mix(in srgb, var(--login-violeta-oscuro) 60%, transparent);
+}
+
+/* titulo de la tarjeta: Anton (por la regla general de titulos), centrado y en el violeta oscuro de la marca */
+/* h1.login-titulo.ant-typography le gana en especificidad al estilo de antd */
+h1.login-titulo.ant-typography {
+  margin: 0 0 6px;
+  font-size: 30px;
+  line-height: 1.1;
+  text-align: center;
+  color: var(--login-violeta-oscuro);
+}
+
+/* la bajada: centrada y con ancho limitado para q corte en 2 renglones parejos */
+.login-bajada.ant-typography {
+  max-width: 32ch;
+  margin: 0 auto 24px;
+  text-align: center;
+  text-wrap: balance;
+}
+
+/* pie de la tarjeta (link a registro / login): separado por una linea fina */
+.login-pie {
+  margin: 20px 0 0;
+  padding-top: 16px;
+  border-top: 1px solid color-mix(in srgb, var(--login-violeta-oscuro) 12%, transparent);
+  text-align: center;
+  font-size: 14px;
+  color: rgba(0, 0, 0, 0.6);
+}
+/* "¿Olvidaste tu contraseña?": chico y centrado, pegado abajo del campo de contraseña */
+.login-olvido {
+  margin: -8px 0 20px;
+  text-align: center;
+  font-size: 14px;
+}
+
+/* todos los links de la tarjeta (pie, olvido, volver): violeta, con subrayado suave q se marca al pasar el mouse */
+.login-tarjeta a {
+  color: var(--login-violeta);
+  font-weight: 600;
+  text-decoration: underline;
+  text-decoration-color: color-mix(in srgb, var(--login-violeta) 35%, transparent);
+  text-underline-offset: 3px;
+  transition: text-decoration-color 0.15s ease;
+}
+.login-tarjeta a:hover {
+  text-decoration-color: currentColor;
+}
+.login-tarjeta a:focus-visible {
+  outline: 2px solid var(--login-violeta);
+  outline-offset: 2px;
+  border-radius: 2px;
+}
+
+/* si el navegador no soporta backdrop-filter, la tarjeta va blanca solida para q el texto se siga leyendo */
+@supports not (backdrop-filter: blur(1px)) {
+  .login-tarjeta {
+    background: #ffffff;
+  }
+}
+
+/* si la persona pidio menos animaciones en su sistema: todo quieto y los anillos ya dibujados */
+@media (prefers-reduced-motion: reduce) {
+  .login-fondo,
+  .anillo,
+  .anillo ellipse,
+  .login-tarjeta {
+    animation: none;
+  }
+}
+
+/* "Saltar al contenido": escondido fuera de la pantalla hasta q le llega el foco con Tab */
+.saltar-contenido {
+  position: absolute;
+  left: 8px;
+  top: -48px;
+  z-index: 10;
+  padding: 8px 12px;
+  background: #ffffff;
+  color: rgba(0, 0, 0, 0.88);
+  border-radius: 4px;
+}
+.saltar-contenido:focus-visible {
+  top: 8px;
+}

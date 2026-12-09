@@ -6,6 +6,7 @@ import { ConfigProvider } from "antd";
 // textos de antd en español (paginacion, botones de las tablas, etc)
 import esES from "antd/locale/es_ES";
 import App from "./App";
+import { tema } from "./configs/tema";
 import "./index.css";
 
 // busca el <div id="root"> del index.html y ahi adentro dibuja toda la app
@@ -13,8 +14,8 @@ import "./index.css";
 createRoot(document.getElementById("root")!).render(
   // StrictMode solo sirve en desarrollo, avisa de errores comunes
   <StrictMode>
-    {/* ConfigProvider configura antd para toda la app: idioma y color principal */}
-    <ConfigProvider locale={esES} theme={{ token: { colorPrimary: "#389e0d" } }}>
+    {/* ConfigProvider configura antd para toda la app: idioma y tema (colores de Fundación SI en configs/tema.ts) */}
+    <ConfigProvider locale={esES} theme={tema}>
       {/* BrowserRouter habilita las rutas, todo lo q este adentro puede usar Routes, useNavigate, etc */}
       <BrowserRouter>
         <App />
