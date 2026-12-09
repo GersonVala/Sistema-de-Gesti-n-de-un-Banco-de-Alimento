@@ -2,6 +2,7 @@
 import express from "express";
 // cors deja q el front (q corre en otro puerto) le pueda pegar al back, sino el navegador lo bloquea
 import cors from "cors";
+import { manejarErrores, rutaNoEncontrada } from "./middleware/errores.js";
 
 // aca se crea la app. este archivo solo la CONFIGURA, no la arranca (eso esta en index.ts)
 // lo separo asi para q despues los tests con supertest puedan usar la app sin levantar el server
@@ -18,3 +19,10 @@ app.use(express.json());
 app.get("/api/health", (_req, res) => {
   res.status(200).json({ status: "ok" });
 });
+
+// ---- estos dos van SIEMPRE al final, despues de todas las rutas ----
+// el orden importa: express prueba los app.use/app.get de arriba hacia abajo
+// 1) si ninguna ruta atendio el pedido, cae aca y se convierte en un 404
+app.use(rutaNoEncontrada);
+// 2) todos los errores (los de las rutas y el 404 de arriba) terminan aca
+app.use(manejarErrores);
