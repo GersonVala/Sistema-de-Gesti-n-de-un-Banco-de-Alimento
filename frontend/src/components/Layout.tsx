@@ -1,79 +1,213 @@
 // el Layout de antd lo renombro a AntLayout xq mi componente tambien se llama Layout
-import { Layout as AntLayout, Button, Menu, Typography } from "antd";
-import {
-  CarOutlined,
-  DashboardOutlined,
-  FlagOutlined,
-  GiftOutlined,
-  HomeOutlined,
-  LogoutOutlined,
-  TeamOutlined,
-} from "@ant-design/icons";
-import { Outlet, useLocation, useNavigate } from "react-router-dom";
+import { Layout as AntLayout, Avatar, Button, Drawer, Dropdown, Grid, Menu } from "antd";
+import type { MenuProps } from "antd";
+import { DownOutlined, LogoutOutlined, MenuOutlined, UserOutlined } from "@ant-design/icons";
+import { useState, type CSSProperties } from "react";
+import { Link, NavLink, Outlet, useLocation, useNavigate } from "react-router-dom";
+import { COLORES, ESPACIO_PAGINA } from "../configs/tema";
 
-const { Sider, Header, Content } = AntLayout;
+const { Header, Content } = AntLayout;
 
-// las opciones del menu. la key es la ruta, asi al hacer click navego directo a esa key
-const ITEMS_MENU = [
-  { key: "/panel", icon: <DashboardOutlined />, label: "Panel" },
-  { key: "/donantes", icon: <TeamOutlined />, label: "Donantes" },
-  { key: "/organizaciones", icon: <HomeOutlined />, label: "Organizaciones" },
-  { key: "/donaciones", icon: <GiftOutlined />, label: "Donaciones" },
-  { key: "/entregas", icon: <CarOutlined />, label: "Entregas" },
-  { key: "/campanias", icon: <FlagOutlined />, label: "Campañas" },
+// una opcion del menu = una pantalla. un grupo = un desplegable con varias opciones adentro
+interface OpcionMenu {
+  ruta: string;
+  texto: string;
+}
+interface GrupoMenu {
+  texto: string;
+  opciones: OpcionMenu[];
+}
+type ItemNavegacion = OpcionMenu | GrupoMenu;
+
+// toda la navegacion de la app en un solo lugar. la usan la barra (compu) y el menu lateral (celu)
+// agrupo las pantallas q van juntas en el trabajo: lo q entra (donantes y donaciones) y lo q sale (organizaciones y entregas)
+const NAVEGACION: ItemNavegacion[] = [
+  { ruta: "/panel", texto: "Panel" },
+  {
+    texto: "Donaciones",
+    opciones: [
+      { ruta: "/donantes", texto: "Donantes" },
+      { ruta: "/donaciones", texto: "Donaciones recibidas" },
+    ],
+  },
+  {
+    texto: "Distribución",
+    opciones: [
+      { ruta: "/organizaciones", texto: "Organizaciones" },
+      { ruta: "/entregas", texto: "Entregas" },
+    ],
+  },
+  { ruta: "/campanias", texto: "Campañas" },
 ];
 
-// el "marco" de la app: menu a la izquierda, encabezado arriba y el contenido q cambia segun la ruta
+// "type guard": le dice a TS q si devuelve true, el item es un GrupoMenu (y ahi me deja usar .opciones)
+function esGrupo(item: ItemNavegacion): item is GrupoMenu {
+  return "opciones" in item;
+}
+
+// convierte opciones en items del Menu/Dropdown de antd. el label es un <Link> para q anden ctrl+click y el clic del medio
+function aItemsDeAntd(opciones: OpcionMenu[]): MenuProps["items"] {
+  return opciones.map((opcion) => ({ key: opcion.ruta, label: <Link to={opcion.ruta}>{opcion.texto}</Link> }));
+}
+
+// la misma navegacion pero para el menu lateral del celu: los grupos se muestran como titulos con sus opciones abajo
+const ITEMS_CELULAR: MenuProps["items"] = NAVEGACION.map((item) =>
+  esGrupo(item)
+    ? { key: item.texto, type: "group" as const, label: item.texto, children: aItemsDeAntd(item.opciones) }
+    : { key: item.ruta, label: <Link to={item.ruta}>{item.texto}</Link> },
+);
+
+// opciones del boton de la cuenta (arriba a la derecha)
+// danger = va en el color de error del tema (magenta), xq sacarte de la sesion es una accion q "corta"
+const OPCIONES_CUENTA: MenuProps["items"] = [
+  { key: "salir", icon: <LogoutOutlined />, label: "Cerrar sesión", danger: true },
+];
+
+// el index.css no puede leer tema.ts, asi q le paso el dorado como variable de CSS desde aca
+// (sigue habiendo un solo lugar donde se define el color)
+const VARIABLES_CSS = { "--nav-acento": COLORES.dorado } as CSSProperties;
+
+// el "marco" de la app: barra violeta arriba (logo + navegacion + cuenta) y abajo el contenido q cambia segun la ruta
 export default function Layout() {
-  // useNavigate = para cambiar de ruta desde codigo
   const navigate = useNavigate();
-  // useLocation = en q ruta estoy ahora (para marcar el item del menu)
+  // en q ruta estoy (para marcar la opcion activa)
   const location = useLocation();
+  // useBreakpoint dice q tamaños de pantalla se cumplen. md = 768px o mas
+  // arranca vacio ({}), por eso pregunto "!== false": hasta saberlo muestro la version de compu
+  const pantallas = Grid.useBreakpoint();
+  const esCompu = pantallas.md !== false;
+  // si el menu lateral del celu esta abierto o cerrado
+  const [menuCelularAbierto, setMenuCelularAbierto] = useState(false);
+
+  // por ahora solo vuelve al login. cuando haya JWT aca tambien se borra el token
+  const cerrarSesion = () => navigate("/login");
 
   return (
     <AntLayout style={{ minHeight: "100vh" }}>
-      {/* breakpoint lg: en pantallas chicas el menu se esconde */}
-      <Sider breakpoint="lg" collapsedWidth={0}>
-        <div style={{ color: "#fff", padding: 16, fontWeight: 600, fontSize: 16 }}>
-          Banco de Alimentos
-        </div>
-        <Menu
-          theme="dark"
-          mode="inline"
-          items={ITEMS_MENU}
-          // marca en verde la opcion de la ruta actual
-          selectedKeys={[location.pathname]}
-          // al hacer click navego a la key (q es la ruta)
-          onClick={({ key }) => navigate(key)}
-        />
-      </Sider>
+      {/* link invisible q aparece al apretar Tab: deja saltar el menu e ir directo al contenido (accesibilidad) */}
+      <a href="#contenido" className="saltar-contenido">
+        Saltar al contenido
+      </a>
 
-      <AntLayout>
-        {/* flex + space-between: titulo a la izquierda y boton a la derecha */}
-        <Header
-          style={{
-            background: "#fff",
-            padding: "0 24px",
-            display: "flex",
-            alignItems: "center",
-            justifyContent: "space-between",
-          }}
-        >
-          <Typography.Title level={4} style={{ margin: 0 }}>
-            Sistema de Gestión
-          </Typography.Title>
-          {/* por ahora solo vuelve al login. cuando haya JWT aca tambien se borra el token */}
-          <Button icon={<LogoutOutlined />} onClick={() => navigate("/login")}>
+      {/* la barra: fondo violeta del tema (Layout.headerBg), todo el ancho */}
+      {/* sticky = queda pegada arriba al bajar, asi en una tabla larga no hay q volver arriba para cambiar de pantalla */}
+      {/* 3 zonas: logo | navegacion centrada | cuenta. env(safe-area-inset-*) = espacio del notch en celulares */}
+      <Header
+        className="barra-superior"
+        style={{
+          ...VARIABLES_CSS,
+          position: "sticky",
+          top: 0,
+          zIndex: 10,
+          display: "flex",
+          alignItems: "center",
+          gap: 24,
+          paddingInline: `max(${ESPACIO_PAGINA}px, env(safe-area-inset-left)) max(${ESPACIO_PAGINA}px, env(safe-area-inset-right))`,
+        }}
+      >
+        {/* el logo lleva al panel, como en casi todas las apps (es lo q la gente espera) */}
+        {/* width y height fijos para q el navegador reserve el lugar antes de cargarlo */}
+        <Link to="/panel" aria-label="Ir al panel" style={{ display: "flex", flex: "none" }}>
+          <img src="/logos/logo-white.png" alt="Fundación SI" width={118} height={36} />
+        </Link>
+
+        {esCompu ? (
+          <>
+            {/* <nav> = le avisa a los lectores de pantalla q esto es la navegacion principal */}
+            <nav aria-label="Principal" className="nav-principal">
+              {NAVEGACION.map((item) =>
+                esGrupo(item) ? (
+                  // desplegable: se abre al pasar el mouse o al hacer click/Enter (teclado)
+                  // el grupo se marca como activo si estoy en alguna de sus pantallas
+                  <Dropdown
+                    key={item.texto}
+                    trigger={["hover", "click"]}
+                    menu={{ items: aItemsDeAntd(item.opciones), selectedKeys: [location.pathname] }}
+                  >
+                    <button
+                      type="button"
+                      className={
+                        item.opciones.some((opcion) => opcion.ruta === location.pathname) ? "nav-item activo" : "nav-item"
+                      }
+                    >
+                      {item.texto}
+                      {/* la flechita avisa q tiene opciones adentro. aria-hidden: es decorativa para el lector de pantalla */}
+                      <DownOutlined aria-hidden className="nav-flecha" />
+                    </button>
+                  </Dropdown>
+                ) : (
+                  // NavLink es un Link q sabe si es la ruta actual (isActive) y le pone aria-current="page" solo
+                  <NavLink
+                    key={item.ruta}
+                    to={item.ruta}
+                    className={({ isActive }) => (isActive ? "nav-item activo" : "nav-item")}
+                  >
+                    {item.texto}
+                  </NavLink>
+                ),
+              )}
+            </nav>
+
+            {/* la cuenta: avatar + desplegable con "Cerrar sesión" */}
+            {/* cuando haya login aca va el nombre y el rol del usuario en vez de "Mi cuenta" */}
+            <Dropdown
+              trigger={["click"]}
+              placement="bottomRight"
+              menu={{ items: OPCIONES_CUENTA, onClick: ({ key }) => key === "salir" && cerrarSesion() }}
+            >
+              <button type="button" className="nav-item" style={{ flex: "none" }}>
+                <Avatar
+                  size="small"
+                  icon={<UserOutlined />}
+                  style={{ background: COLORES.dorado, color: COLORES.textoOscuro }}
+                />
+                Mi cuenta
+                <DownOutlined aria-hidden className="nav-flecha" />
+              </button>
+            </Dropdown>
+          </>
+        ) : (
+          // en el celu no entra todo: boton de menu (hamburguesa) a la derecha
+          // marginLeft auto lo empuja al final de la barra
+          <button
+            type="button"
+            className="nav-item"
+            aria-label="Abrir menú"
+            style={{ marginLeft: "auto" }}
+            onClick={() => setMenuCelularAbierto(true)}
+          >
+            <MenuOutlined aria-hidden />
+          </button>
+        )}
+      </Header>
+
+      {/* menu lateral del celu. se cierra solo al elegir una opcion */}
+      <Drawer
+        title="Menú"
+        placement="right"
+        open={menuCelularAbierto}
+        onClose={() => setMenuCelularAbierto(false)}
+        styles={{ body: { padding: 0, display: "flex", flexDirection: "column" } }}
+      >
+        <Menu
+          mode="inline"
+          items={ITEMS_CELULAR}
+          selectedKeys={[location.pathname]}
+          onClick={() => setMenuCelularAbierto(false)}
+          style={{ borderInlineEnd: 0, flex: 1 }}
+        />
+        <div style={{ padding: ESPACIO_PAGINA }}>
+          <Button block danger icon={<LogoutOutlined />} onClick={cerrarSesion}>
             Cerrar sesión
           </Button>
-        </Header>
+        </div>
+      </Drawer>
 
-        <Content style={{ margin: 24 }}>
-          {/* Outlet = el "hueco" donde react router dibuja la pagina de la ruta actual */}
-          {/* el menu queda fijo y solo cambia lo de aca */}
-          <Outlet />
-        </Content>
-      </AntLayout>
+      {/* Content de antd es un <main>. el id es a donde salta el link "Saltar al contenido" */}
+      <Content id="contenido" tabIndex={-1} style={{ padding: ESPACIO_PAGINA }}>
+        {/* Outlet = el "hueco" donde react router dibuja la pagina de la ruta actual */}
+        <Outlet />
+      </Content>
     </AntLayout>
   );
 }
