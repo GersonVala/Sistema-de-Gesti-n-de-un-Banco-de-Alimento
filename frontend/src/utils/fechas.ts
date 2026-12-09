@@ -6,6 +6,11 @@ export function formatearFecha(iso: string): string {
   return new Date(iso).toLocaleDateString("es-AR");
 }
 
+// la fecha de hoy escrita larga, ej: "martes, 9 de diciembre" (la usa la banda del panel)
+export function hoyEnTexto(): string {
+  return new Date().toLocaleDateString("es-AR", { weekday: "long", day: "numeric", month: "long" });
+}
+
 // cuantos dias faltan para una fecha (ceil redondea para arriba)
 // si ya paso da negativo
 export function diasHasta(iso: string): number {
