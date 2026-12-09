@@ -114,3 +114,39 @@ describe("POST /api/auth/login", () => {
     expect(res.body).toEqual({ error: "El email y la contraseña son obligatorios" });
   });
 });
+
+describe("GET /api/auth/yo", () => {
+  // registra y loguea, devuelve el token (como haria el front)
+  async function loguear(): Promise<string> {
+    await request(app).post("/api/auth/registro").send(nuevo);
+    const res = await request(app).post("/api/auth/login").send({ email: nuevo.email, password: nuevo.password });
+    return res.body.token;
+  }
+
+  it("responde 200 con el usuario del token", async () => {
+    const token = await loguear();
+
+    const res = await request(app).get("/api/auth/yo").set("Authorization", `Bearer ${token}`);
+
+    expect(res.status).toBe(200);
+    expect(res.body.usuario).toMatchObject({ nombre: "Ana Pérez", email: "ana@mail.com", rol: ROL.VOLUNTARIO });
+    expect(res.body.usuario.password).toBeUndefined();
+  });
+
+  it("responde 401 sin token", async () => {
+    const res = await request(app).get("/api/auth/yo");
+
+    expect(res.status).toBe(401);
+  });
+
+  it("responde 401 si el usuario del token ya no existe (lo borraron)", async () => {
+    // Arrange: el token es valido pero el usuario se borro despues del login
+    const token = await loguear();
+    await Usuario.deleteMany({});
+
+    const res = await request(app).get("/api/auth/yo").set("Authorization", `Bearer ${token}`);
+
+    expect(res.status).toBe(401);
+    expect(res.body).toEqual({ error: "El usuario ya no existe" });
+  });
+});

@@ -88,3 +88,43 @@ export async function iniciarSesion(
 
   return { token, usuario: aUsuarioPublico(usuario) };
 }
+
+// revisa q el token sea nuestro (firma), q no haya vencido y q tenga id y rol adentro
+// si algo falla tira 401. lo usa el middleware requireAuth
+export function verificarToken(token: string): DatosToken {
+  let datos: unknown;
+  try {
+    // algorithms: solo acepto HS256 (el q usa sign por defecto). sin esto, un token podria
+    // decir "alg: none" (sin firma) y algunas librerias lo aceptaban: asi no hay sorpresas
+    datos = jwt.verify(token, env.JWT_SECRET, { algorithms: ["HS256"] });
+  } catch (error) {
+    // jwt.verify tira TokenExpiredError si vencio, y otro error si la firma no coincide o esta roto
+    if (error instanceof jwt.TokenExpiredError) {
+      throw new ErrorHttp(401, "Tu sesión venció, ingresá de nuevo");
+    }
+    throw new ErrorHttp(401, "Token inválido");
+  }
+
+  // la firma esta bien, pero igual reviso q adentro venga lo q espero (id texto y un rol q exista)
+  if (
+    typeof datos !== "object" ||
+    datos === null ||
+    !("id" in datos) ||
+    !("rol" in datos) ||
+    typeof datos.id !== "string" ||
+    !Object.values(ROL).includes(datos.rol as Rol)
+  ) {
+    throw new ErrorHttp(401, "Token inválido");
+  }
+  return { id: datos.id, rol: datos.rol as Rol };
+}
+
+// el usuario logueado, buscado en la base con el id del token
+// lo busco en la base (y no uso solo el token) xq pudo cambiar el nombre o haberse borrado
+export async function obtenerUsuario(id: string): Promise<UsuarioPublico> {
+  const usuario = await Usuario.findById(id);
+  if (!usuario) {
+    throw new ErrorHttp(401, "El usuario ya no existe");
+  }
+  return aUsuarioPublico(usuario);
+}

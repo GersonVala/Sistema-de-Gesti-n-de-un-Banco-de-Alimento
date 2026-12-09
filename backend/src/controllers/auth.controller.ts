@@ -3,6 +3,7 @@
 // no tiene try/catch: en express 5 si el service tira un error, llega solo al middleware de errores
 import type { Request, Response } from "express";
 import * as authService from "../services/auth.service.js";
+import { ErrorHttp } from "../utils/error-http.js";
 
 // POST /api/auth/registro
 export async function registro(req: Request, res: Response): Promise<void> {
@@ -20,4 +21,14 @@ export async function login(req: Request, res: Response): Promise<void> {
   const resultado = await authService.iniciarSesion(email, password);
   // 200 OK con { token, usuario }
   res.status(200).json(resultado);
+}
+
+// GET /api/auth/yo (protegida con requireAuth, asi q req.usuario ya viene cargado)
+export async function yo(req: Request, res: Response): Promise<void> {
+  // TS no sabe q requireAuth corrio antes, por eso lo chequeo igual
+  if (!req.usuario) {
+    throw new ErrorHttp(401, "Tenés que iniciar sesión");
+  }
+  const usuario = await authService.obtenerUsuario(req.usuario.id);
+  res.status(200).json({ usuario });
 }
