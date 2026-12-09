@@ -4,6 +4,7 @@
 import jwt, { type SignOptions } from "jsonwebtoken";
 import { env } from "../config/env.js";
 import { ROL, Usuario, type Rol } from "../models/usuario.model.js";
+import { ESTADO_SOLICITUD, SolicitudRestablecimiento } from "../models/solicitud-restablecimiento.model.js";
 import { ErrorHttp } from "../utils/error-http.js";
 
 // lo q se manda al front de un usuario: NUNCA la contraseña (ni siquiera el hash)
@@ -127,4 +128,23 @@ export async function obtenerUsuario(id: string): Promise<UsuarioPublico> {
     throw new ErrorHttp(401, "El usuario ya no existe");
   }
   return aUsuarioPublico(usuario);
+}
+
+// "olvide mi contraseña": si el email es de un usuario, deja una solicitud para q la resuelva un coordinador
+// no devuelve nada a proposito: el controller responde lo mismo exista o no el email
+// (si respondiera distinto, cualquiera podria averiguar q emails estan registrados)
+export async function solicitarRestablecimiento(email: unknown): Promise<void> {
+  // mismo control q el login: si no es texto, no lo paso a la consulta (inyeccion NoSQL)
+  if (typeof email !== "string" || email.trim() === "") {
+    throw new ErrorHttp(400, "El email es obligatorio");
+  }
+
+  const usuario = await Usuario.findOne({ email: email.trim().toLowerCase() });
+  if (!usuario) return;
+
+  // si ya tiene una pendiente no creo otra: al coordinador le alcanza con ver una
+  const yaPendiente = await SolicitudRestablecimiento.exists({ usuario: usuario._id, estado: ESTADO_SOLICITUD.PENDIENTE });
+  if (yaPendiente) return;
+
+  await SolicitudRestablecimiento.create({ usuario: usuario._id });
 }

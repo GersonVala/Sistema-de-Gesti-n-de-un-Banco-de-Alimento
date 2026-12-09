@@ -32,3 +32,14 @@ export async function yo(req: Request, res: Response): Promise<void> {
   const usuario = await authService.obtenerUsuario(req.usuario.id);
   res.status(200).json({ usuario });
 }
+
+// POST /api/auth/recuperar
+export async function recuperar(req: Request, res: Response): Promise<void> {
+  const { email } = req.body ?? {};
+  await authService.solicitarRestablecimiento(email);
+  // 202 Accepted = "lo recibi y se va a procesar despues" (lo resuelve un coordinador, no al instante)
+  // el mensaje es el mismo exista o no el email
+  res.status(202).json({
+    mensaje: "Si el email está registrado, un coordinador va a recibir tu pedido y te va a asignar una contraseña nueva.",
+  });
+}

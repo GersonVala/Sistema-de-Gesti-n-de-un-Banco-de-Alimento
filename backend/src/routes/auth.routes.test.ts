@@ -4,6 +4,7 @@ import request from "supertest";
 import jwt from "jsonwebtoken";
 import { app } from "../app.js";
 import { ROL, Usuario } from "../models/usuario.model.js";
+import { ESTADO_SOLICITUD, SolicitudRestablecimiento } from "../models/solicitud-restablecimiento.model.js";
 
 const nuevo = { nombre: "Ana Pérez", email: "ana@mail.com", password: "clave1234" };
 
@@ -148,5 +149,52 @@ describe("GET /api/auth/yo", () => {
 
     expect(res.status).toBe(401);
     expect(res.body).toEqual({ error: "El usuario ya no existe" });
+  });
+});
+
+describe("POST /api/auth/recuperar", () => {
+  // la respuesta tiene q ser IGUAL exista o no el email
+  const respuestaEsperada = {
+    mensaje: "Si el email está registrado, un coordinador va a recibir tu pedido y te va a asignar una contraseña nueva.",
+  };
+
+  it("responde 202 y crea una solicitud pendiente si el email existe", async () => {
+    await request(app).post("/api/auth/registro").send(nuevo);
+
+    const res = await request(app).post("/api/auth/recuperar").send({ email: " ANA@mail.com" });
+
+    // 202 Accepted = recibido, se va a procesar despues (lo resuelve un coordinador)
+    expect(res.status).toBe(202);
+    expect(res.body).toEqual(respuestaEsperada);
+    const solicitudes = await SolicitudRestablecimiento.find().populate("usuario");
+    expect(solicitudes).toHaveLength(1);
+    expect(solicitudes[0]?.estado).toBe(ESTADO_SOLICITUD.PENDIENTE);
+  });
+
+  it("responde EXACTAMENTE lo mismo si el email no existe, y no crea nada", async () => {
+    const res = await request(app).post("/api/auth/recuperar").send({ email: "nadie@mail.com" });
+
+    expect(res.status).toBe(202);
+    expect(res.body).toEqual(respuestaEsperada);
+    expect(await SolicitudRestablecimiento.countDocuments()).toBe(0);
+  });
+
+  it("no duplica la solicitud si ya habia una pendiente", async () => {
+    await request(app).post("/api/auth/registro").send(nuevo);
+
+    await request(app).post("/api/auth/recuperar").send({ email: nuevo.email });
+    await request(app).post("/api/auth/recuperar").send({ email: nuevo.email });
+
+    expect(await SolicitudRestablecimiento.countDocuments()).toBe(1);
+  });
+
+  it.each([
+    ["no viene el email", {}],
+    ["el email no es texto (inyeccion)", { email: { $gt: "" } }],
+  ])("responde 400 si %s", async (_caso, body) => {
+    const res = await request(app).post("/api/auth/recuperar").send(body);
+
+    expect(res.status).toBe(400);
+    expect(res.body).toEqual({ error: "El email es obligatorio" });
   });
 });
