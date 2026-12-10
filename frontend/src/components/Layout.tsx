@@ -46,6 +46,8 @@ const NAVEGACION: ItemNavegacion[] = [
     ],
   },
   { ruta: "/campanias", texto: "Campañas" },
+  // los pedidos de "olvide mi contraseña": los atiende el coordinador
+  { ruta: "/solicitudes", texto: "Contraseñas", roles: [ROL.COORDINADOR] },
 ];
 
 // "type guard": le dice a TS q si devuelve true, el item es un GrupoMenu (y ahi me deja usar .opciones)

@@ -17,6 +17,7 @@ import Stock from "./routes/Stock";
 import Donaciones from "./routes/Donaciones";
 import Entregas from "./routes/Entregas";
 import Campanias from "./routes/Campanias";
+import Solicitudes from "./routes/Solicitudes";
 
 // aca estan TODAS las rutas de la app, es como el "mapa" del front
 // las rutas sin path (solo element) son "envoltorios": dibujan algo y adentro, en su <Outlet />, las hijas
@@ -52,6 +53,15 @@ export default function App() {
           <Route path="donaciones" element={<Donaciones />} />
           <Route path="entregas" element={<Entregas />} />
           <Route path="campanias" element={<Campanias />} />
+          {/* los pedidos de contraseña: solo el coordinador los atiende */}
+          <Route
+            path="solicitudes"
+            element={
+              <RequireRol roles={[ROL.COORDINADOR]}>
+                <Solicitudes />
+              </RequireRol>
+            }
+          />
 
           {/* * = cualquier ruta q no exista arriba */}
           <Route path="*" element={<NotFound />} />

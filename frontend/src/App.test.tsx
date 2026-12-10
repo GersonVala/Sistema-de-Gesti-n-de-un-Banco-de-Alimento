@@ -115,6 +115,12 @@ describe("con sesion", () => {
     expect(await screen.findByText("Productos", { selector: ".ant-card-head-title" })).toBeInTheDocument();
   });
 
+  it("el voluntario NO puede ver las solicitudes de contraseña", async () => {
+    abrir("/solicitudes", voluntario);
+
+    expect(await screen.findByText("No tenés permiso para ver esta pantalla.")).toBeInTheDocument();
+  });
+
   it("el voluntario NO puede ver el panel: le muestra q no tiene permiso", async () => {
     abrir("/panel", voluntario);
 
