@@ -39,6 +39,22 @@ export const TEXTO_CATEGORIA: Record<CategoriaProducto, string> = {
   OTROS: "Otros",
 };
 
+// la unidad corta, para escribir al lado de un numero: "12,5 kg", "20 litros", "1 unidad"
+const UNIDAD_CORTA: Record<UnidadMedida, [singular: string, plural: string]> = {
+  KG: ["kg", "kg"],
+  LITRO: ["litro", "litros"],
+  UNIDAD: ["unidad", "unidades"],
+};
+
+export function textoUnidad(unidad: UnidadMedida, cantidad = 2): string {
+  return UNIDAD_CORTA[unidad][cantidad === 1 ? 0 : 1];
+}
+
+// 12.5 + KG -> "12,5 kg" (con coma, como se escribe aca)
+export function formatearCantidad(cantidad: number, unidad: UnidadMedida): string {
+  return `${cantidad.toLocaleString("es-AR")} ${textoUnidad(unidad, cantidad)}`;
+}
+
 // opciones para los Select, armadas desde los textos
 export const OPCIONES_UNIDAD_MEDIDA = Object.values(UNIDAD_MEDIDA).map((u) => ({ value: u, label: TEXTO_UNIDAD_MEDIDA[u] }));
 export const OPCIONES_CATEGORIA = Object.values(CATEGORIA_PRODUCTO).map((c) => ({ value: c, label: TEXTO_CATEGORIA[c] }));

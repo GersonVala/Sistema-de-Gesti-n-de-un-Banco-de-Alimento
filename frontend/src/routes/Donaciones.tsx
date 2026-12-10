@@ -1,91 +1,112 @@
-import { useEffect, useState } from "react";
-import { Card, Input, Table, Tag } from "antd";
+// donaciones recibidas: paginado y filtrado por el back (useListadoPaginado)
+// cada fila se despliega y muestra sus lotes (se piden al back recien ahi)
+// permisos: todos ven y todos registran (es la tarea diaria del voluntario)
+import { useState } from "react";
+import { Alert, Button, Card, DatePicker, Space, Table } from "antd";
 import type { TableColumnsType } from "antd";
-import { obtenerDonaciones, type Donacion, type LoteDonacion } from "../services/donaciones";
-import { diasHasta, formatearFecha } from "../utils/fechas";
+import { PlusOutlined } from "@ant-design/icons";
+import FormularioDonacion from "../components/FormularioDonacion";
+import LotesDeDonacion from "../components/LotesDeDonacion";
+import SelectConBusqueda from "../components/SelectConBusqueda";
+import TagVencimiento from "../components/TagVencimiento";
+import { useListadoPaginado } from "../hooks/useListadoPaginado";
+import { listarDonaciones, type FiltrosDonaciones, type ResumenDonacion } from "../services/donaciones";
+import { listarDonantes, type Donante } from "../services/donantes";
+import { aFechaApi, formatearFecha } from "../utils/fechas";
 
-const COLUMNAS_DONACIONES: TableColumnsType<Donacion> = [
-  { title: "Donante", dataIndex: "donante" },
-  {
-    title: "Fecha de ingreso",
-    dataIndex: "fechaIngreso",
-    render: (fecha: string) => formatearFecha(fecha),
-    // ordeno por fecha, arranca con las mas nuevas arriba
-    sorter: (a, b) => new Date(a.fechaIngreso).getTime() - new Date(b.fechaIngreso).getTime(),
-    defaultSortOrder: "descend",
-  },
-  // cuantos lotes trajo la donacion
-  { title: "Lotes", dataIndex: "lotes", render: (lotes: LoteDonacion[]) => lotes.length },
-];
+// afuera del componente para q sean siempre las mismas funciones
+const cargarDonaciones = async (filtros: FiltrosDonaciones) => {
+  const { donaciones, total } = await listarDonaciones(filtros);
+  return { items: donaciones, total };
+};
+const buscarDonantes = async (texto: string) =>
+  (await listarDonantes({ pagina: 1, limite: 20, ...(texto ? { busqueda: texto } : {}) })).donantes;
+const opcionDonante = (d: Donante) => ({ value: d._id, label: d.nombre });
 
-// la tabla de adentro: el stock de cada lote
-const COLUMNAS_LOTES: TableColumnsType<LoteDonacion> = [
-  { title: "Producto", dataIndex: "producto" },
-  { title: "Unidad", dataIndex: "unidadMedida" },
-  // cantidad = lo q se dono, disponible = lo q queda despues de las entregas
-  { title: "Donado", dataIndex: "cantidad" },
-  { title: "Disponible", dataIndex: "cantidadDisponible" },
-  { title: "Vence", dataIndex: "fechaVencimiento", render: (fecha: string) => formatearFecha(fecha) },
+const COLUMNAS: TableColumnsType<ResumenDonacion> = [
+  { title: "Donante", key: "donante", render: (_, donacion) => donacion.donante.nombre },
+  { title: "Fecha de ingreso", dataIndex: "fechaIngreso", render: (fecha: string) => formatearFecha(fecha) },
+  { title: "Lotes", dataIndex: "cantidadLotes" },
   {
-    title: "Faltan",
-    key: "faltan",
-    // rojo si vence en 3 dias o menos, naranja en una semana, verde si hay tiempo
-    render: (_, lote) => {
-      const dias = diasHasta(lote.fechaVencimiento);
-      if (dias < 0) return <Tag color="red">Vencido</Tag>;
-      const color = dias <= 3 ? "red" : dias <= 7 ? "orange" : "green";
-      return <Tag color={color}>{dias} días</Tag>;
-    },
+    title: "Próximo vencimiento",
+    dataIndex: "proximoVencimiento",
+    render: (fecha: string | null) => <TagVencimiento fecha={fecha} />,
   },
 ];
 
-// listado de donaciones, cada una se despliega y muestra sus lotes (el stock)
 export default function Donaciones() {
-  const [donaciones, setDonaciones] = useState<Donacion[]>([]);
-  const [cargando, setCargando] = useState(true);
-  const [busqueda, setBusqueda] = useState("");
-
-  useEffect(() => {
-    async function cargar() {
-      const datos = await obtenerDonaciones();
-      setDonaciones(datos);
-      setCargando(false);
-    }
-    cargar();
-  }, []);
-
-  // busco por el nombre del donante
-  const donacionesFiltradas = donaciones.filter((donacion) =>
-    donacion.donante.toLowerCase().includes(busqueda.toLowerCase()),
-  );
+  const [donante, setDonante] = useState<string | undefined>(undefined);
+  const [rango, setRango] = useState<{ desde: string; hasta: string } | undefined>(undefined);
+  const listado = useListadoPaginado(cargarDonaciones, { donante, ...rango });
+  const [registrando, setRegistrando] = useState(false);
 
   return (
-    <Card title="Donaciones y stock">
-      <Input.Search
-        placeholder="Buscar por donante"
-        allowClear
-        onChange={(evento) => setBusqueda(evento.target.value)}
-        style={{ maxWidth: 300, marginBottom: 16 }}
-      />
-      {/* expandable = cada fila tiene un + q abre una tabla con los lotes de esa donacion */}
+    <Card
+      title="Donaciones recibidas"
+      extra={
+        <Button type="primary" icon={<PlusOutlined />} onClick={() => setRegistrando(true)}>
+          Registrar donación
+        </Button>
+      }
+    >
+      <Space wrap style={{ marginBottom: 16 }}>
+        <SelectConBusqueda
+          buscar={buscarDonantes}
+          aOpcion={opcionDonante}
+          value={donante}
+          onChange={setDonante}
+          placeholder="Todos los donantes"
+          allowClear
+          aria-label="Filtrar por donante"
+          style={{ width: 260 }}
+        />
+        {/* rango de fechas de ingreso, los dos dias incluidos */}
+        <DatePicker.RangePicker
+          format="DD/MM/YYYY"
+          placeholder={["Ingreso desde", "Ingreso hasta"]}
+          onChange={(fechas) =>
+            setRango(fechas?.[0] && fechas[1] ? { desde: aFechaApi(fechas[0]), hasta: aFechaApi(fechas[1]) } : undefined)
+          }
+        />
+      </Space>
+
+      {listado.error && (
+        <Alert
+          type="error"
+          showIcon
+          role="alert"
+          title={listado.error}
+          closable
+          onClose={() => listado.setError(null)}
+          style={{ marginBottom: 16 }}
+        />
+      )}
+
       <Table
         rowKey="_id"
-        columns={COLUMNAS_DONACIONES}
-        dataSource={donacionesFiltradas}
-        loading={cargando}
-        pagination={{ pageSize: 5, showTotal: (total) => `${total} donaciones` }}
-        expandable={{
-          expandedRowRender: (donacion) => (
-            <Table
-              rowKey="_id"
-              columns={COLUMNAS_LOTES}
-              dataSource={donacion.lotes}
-              pagination={false}
-              size="small"
-            />
-          ),
+        columns={COLUMNAS}
+        dataSource={listado.items}
+        loading={listado.cargando}
+        expandable={{ expandedRowRender: (donacion) => <LotesDeDonacion id={donacion._id} /> }}
+        pagination={{
+          current: listado.pagina,
+          pageSize: listado.limite,
+          total: listado.total,
+          showSizeChanger: false,
+          showTotal: (total) => (total === 1 ? "1 donación" : `${total} donaciones`),
+          onChange: (nueva) => listado.setPagina(nueva),
         }}
       />
+
+      {registrando && (
+        <FormularioDonacion
+          onCerrar={() => setRegistrando(false)}
+          onGuardado={() => {
+            setRegistrando(false);
+            listado.recargar();
+          }}
+        />
+      )}
     </Card>
   );
 }

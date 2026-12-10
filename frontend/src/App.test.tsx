@@ -90,7 +90,7 @@ describe("mientras se verifica la sesion guardada", () => {
 describe("con sesion", () => {
   it.each([
     ["la coordinadora", coordinadora, "Panel del coordinador"],
-    ["el voluntario", voluntario, "Donaciones y stock"],
+    ["el voluntario", voluntario, "Donaciones recibidas"],
   ])("/ lleva a %s a su pantalla de inicio", async (_quien, usuario, texto) => {
     abrir("/", usuario);
 
