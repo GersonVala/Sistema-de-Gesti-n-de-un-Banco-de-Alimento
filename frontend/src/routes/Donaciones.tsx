@@ -15,7 +15,9 @@ import TagVencimiento from "../components/TagVencimiento";
 import { useListadoPaginado } from "../hooks/useListadoPaginado";
 import { listarDonaciones, type FiltrosDonaciones, type ResumenDonacion } from "../services/donaciones";
 import { listarDonantes, type Donante } from "../services/donantes";
-import { aFechaApi, formatearFecha } from "../utils/fechas";
+import { aFechaApi } from "../utils/fechas";
+import BotonExpandir from "../components/BotonExpandir";
+import FechaCorta from "../components/FechaCorta";
 import BarraHerramientas from "../components/BarraHerramientas";
 import EsqueletoListado from "../components/EsqueletoListado";
 
@@ -30,7 +32,7 @@ const opcionDonante = (d: Donante) => ({ value: d._id, label: d.nombre });
 
 const COLUMNAS: TableColumnsType<ResumenDonacion> = [
   { title: "Donante", key: "donante", render: (_, donacion) => donacion.donante.nombre },
-  { title: "Fecha de ingreso", dataIndex: "fechaIngreso", render: (fecha: string) => formatearFecha(fecha) },
+  { title: "Fecha de ingreso", dataIndex: "fechaIngreso", render: (fecha: string) => <FechaCorta fecha={fecha} /> },
   { title: "Lotes", dataIndex: "cantidadLotes" },
   {
     title: "Próximo vencimiento",
@@ -101,7 +103,13 @@ export default function Donaciones() {
         columns={COLUMNAS}
         dataSource={listado.items}
         loading={listado.cargando && listado.items.length > 0}
-        expandable={{ expandedRowRender: (donacion) => <LotesDeDonacion id={donacion._id} /> }}
+        expandable={{
+          expandedRowRender: (donacion) => <LotesDeDonacion id={donacion._id} />,
+          // la flecha q gira en vez del "+" de antd, con un nombre q dice q abre
+          expandIcon: ({ expanded, onExpand, record }) => (
+            <BotonExpandir abierto={expanded} texto={`los lotes de ${record.donante.nombre}`} onClick={(e) => onExpand(record, e)} />
+          ),
+        }}
         pagination={{
           current: listado.pagina,
           pageSize: listado.limite,

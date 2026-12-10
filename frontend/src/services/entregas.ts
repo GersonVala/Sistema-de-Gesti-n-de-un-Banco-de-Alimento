@@ -20,7 +20,6 @@ export const TEXTO_ESTADO_ENTREGA: Record<EstadoEntrega, string> = {
   CANCELADA: "Cancelada",
 };
 
-export const OPCIONES_ESTADO_ENTREGA = Object.values(ESTADO_ENTREGA).map((e) => ({ value: e, label: TEXTO_ESTADO_ENTREGA[e] }));
 
 // asi viene cada entrega en el listado: con cuantos productos lleva (los items estan en el detalle)
 export interface ResumenEntrega {

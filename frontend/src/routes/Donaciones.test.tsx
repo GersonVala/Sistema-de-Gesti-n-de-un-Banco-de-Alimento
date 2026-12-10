@@ -104,7 +104,8 @@ describe("listado", () => {
     await listadoListo();
 
     const fila = screen.getByText("Almacén Don Pedro").closest("tr")!;
-    expect(within(fila).getByText("28/11/2026")).toBeInTheDocument();
+    // la fecha corta ("28 nov"), con la completa en el tooltip
+    expect(fila.querySelector("time")).toHaveAttribute("title", "28/11/2026");
     expect(within(fila).getByText("2")).toBeInTheDocument();
     expect(within(fila).getByText("Vence en 2 días")).toBeInTheDocument();
     expect(within(screen.getByText("María Fernández").closest("tr")!).getByText("Vencido")).toBeInTheDocument();
@@ -129,7 +130,7 @@ describe("listado", () => {
     await listadoListo();
 
     const fila = screen.getByText("Almacén Don Pedro").closest("tr")!;
-    await user.click(within(fila).getByRole("button", { name: /expand/i }));
+    await user.click(within(fila).getByRole("button", { name: "Ver los lotes de Almacén Don Pedro" }));
 
     expect(await screen.findByText("Arroz")).toBeInTheDocument();
     expect(obtenerDonacion).toHaveBeenCalledWith("d1");

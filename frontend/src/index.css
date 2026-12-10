@@ -1188,3 +1188,93 @@ h2.fila-lista-titulo {
   vertical-align: 0.15em;
   opacity: 0.8;
 }
+
+/* ---------- la flecha para desplegar una fila (BotonExpandir.tsx) ---------- */
+.chevron {
+  transition: transform 0.18s ease-out;
+}
+.chevron-abierto {
+  transform: rotate(90deg);
+}
+@media (prefers-reduced-motion: reduce) {
+  .chevron {
+    transition: none;
+  }
+}
+
+/* ---------- los lotes por vencer arriba del stock (AvisoPorVencer.tsx) ---------- */
+.aviso-vencer {
+  margin-bottom: 20px;
+  padding: 16px;
+  border-radius: 12px;
+  background: color-mix(in srgb, #fff1e0 70%, #ffffff);
+  border: 1px solid #ffd8a8;
+}
+.aviso-vencer-titulo {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0 0 12px;
+  font-size: 15px;
+  font-weight: 600;
+  color: #ad4e00;
+}
+/* los recuadros en fila; si no entran, bajan */
+.aviso-vencer-lotes {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.aviso-lote {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 12px;
+  background: #ffffff;
+  border: 1px solid var(--color-borde-suave);
+  border-radius: 10px;
+}
+.aviso-lote-textos {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+.aviso-lote-nombre {
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+.aviso-lote-textos strong {
+  font-variant-numeric: tabular-nums;
+}
+.aviso-lote-pie {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 8px;
+  margin-top: 2px;
+}
+
+/* un Segmented en la barra (estados de entregas, vista de productos): si no entra en el celular, se desplaza adentro */
+.barra-herramientas .ant-segmented {
+  max-width: 100%;
+  overflow-x: auto;
+}
+/* los filtros no pueden ser mas anchos que la hoja (un item de flex por defecto crece hasta su contenido) */
+.barra-filtros {
+  min-width: 0;
+  max-width: 100%;
+}
+.barra-filtros > .ant-space-item {
+  min-width: 0;
+  max-width: 100%;
+}
+@media (max-width: 575px) {
+  /* en el celular, menos relleno en cada opcion asi entran las cuatro de entregas sin desplazar */
+  .barra-herramientas .ant-segmented-item-label {
+    padding-inline: 7px;
+  }
+}

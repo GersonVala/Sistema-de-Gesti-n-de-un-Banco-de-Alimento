@@ -94,3 +94,12 @@ export function textoHoy(ahora: Date = new Date()): string {
   const dia = parte("weekday");
   return `${dia[0]!.toUpperCase()}${dia.slice(1)} ${parte("day")} de ${parte("month")}`;
 }
+
+// una fecha de calendario corta para las tablas ("8 dic"). si es de otro año le suma el año ("8 dic 2025")
+// el año de "hoy" en Argentina: el 31/12 a las 22 hs aca, en UTC ya es el año siguiente
+export function formatearFechaCorta(iso: string, hoy: Date = new Date()): string {
+  const [anio, mes, dia] = iso.slice(0, 10).split("-");
+  const anioHoy = new Intl.DateTimeFormat("en-CA", { timeZone: "America/Argentina/Buenos_Aires", year: "numeric" }).format(hoy);
+  const texto = `${Number(dia)} ${MESES_LARGOS[Number(mes) - 1]!.slice(0, 3).toLowerCase()}`;
+  return anio === anioHoy ? texto : `${texto} ${anio}`;
+}

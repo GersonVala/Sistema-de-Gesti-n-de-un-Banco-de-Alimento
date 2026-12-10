@@ -3,11 +3,14 @@
 // permisos: todos ven. el coordinador arma entregas y cambia el estado de las pendientes
 import { useState } from "react";
 import { useLocation } from "react-router-dom";
-import { Alert, Button, DatePicker, Popconfirm, Select, Space, Table } from "antd";
+import { Alert, Button, DatePicker, Segmented, Table } from "antd";
 import EncabezadoPagina from "../components/EncabezadoPagina";
 import Vacio from "../components/Vacio";
 import type { TableColumnsType } from "antd";
-import { CheckOutlined, CloseOutlined, PlusOutlined } from "@ant-design/icons";
+import { PlusOutlined } from "@ant-design/icons";
+import AccionesEntrega from "../components/AccionesEntrega";
+import BotonExpandir from "../components/BotonExpandir";
+import FechaCorta from "../components/FechaCorta";
 import FormularioEntrega from "../components/FormularioEntrega";
 import ItemsDeEntrega from "../components/ItemsDeEntrega";
 import SelectConBusqueda from "../components/SelectConBusqueda";
@@ -18,14 +21,13 @@ import {
   cambiarEstadoEntrega,
   ESTADO_ENTREGA,
   listarEntregas,
-  OPCIONES_ESTADO_ENTREGA,
   TEXTO_ESTADO_ENTREGA,
   type EstadoEntrega,
   type FiltrosEntregas,
   type ResumenEntrega,
 } from "../services/entregas";
 import { listarOrganizaciones, type Organizacion } from "../services/organizaciones";
-import { aFechaApi, formatearFecha } from "../utils/fechas";
+import { aFechaApi } from "../utils/fechas";
 import { TONO_ESTADO_ENTREGA } from "../utils/colores";
 import Etiqueta from "../components/Etiqueta";
 import BarraHerramientas from "../components/BarraHerramientas";
@@ -39,6 +41,14 @@ const cargarEntregas = async (filtros: FiltrosEntregas) => {
 const buscarOrganizaciones = async (texto: string) =>
   (await listarOrganizaciones({ pagina: 1, limite: 20, ...(texto ? { busqueda: texto } : {}) })).organizaciones;
 const opcionOrganizacion = (o: Organizacion) => ({ value: o._id, label: o.nombre });
+
+// el filtro de estado, en plural (es "ver las pendientes"); "TODAS" = sin filtro
+const OPCIONES_ESTADO: { value: EstadoEntrega | "TODAS"; label: string }[] = [
+  { value: "TODAS", label: "Todas" },
+  { value: "PENDIENTE", label: "Pendientes" },
+  { value: "ENTREGADA", label: "Entregadas" },
+  { value: "CANCELADA", label: "Canceladas" },
+];
 
 export default function Entregas() {
   const { usuario } = useAuth();
@@ -64,7 +74,7 @@ export default function Entregas() {
 
   const columnas: TableColumnsType<ResumenEntrega> = [
     { title: "Organización", key: "organizacion", render: (_, entrega) => entrega.organizacion.nombre },
-    { title: "Fecha", dataIndex: "fecha", render: (fecha: string) => formatearFecha(fecha) },
+    { title: "Fecha", dataIndex: "fecha", render: (fecha: string) => <FechaCorta fecha={fecha} /> },
     {
       title: "Estado",
       dataIndex: "estado",
@@ -79,35 +89,11 @@ export default function Entregas() {
             // solo las pendientes: entregada y cancelada son estados finales
             render: (_: unknown, entrega: ResumenEntrega) =>
               entrega.estado === ESTADO_ENTREGA.PENDIENTE && (
-                <Space>
-                  <Popconfirm
-                    title="¿Marcar como entregada?"
-                    okText="Sí, marcar entregada"
-                    cancelText="No"
-                    onConfirm={() => cambiarEstado(entrega, "ENTREGADA")}
-                  >
-                    <Button size="small" icon={<CheckOutlined />} aria-label={`Marcar entregada a ${entrega.organizacion.nombre}`}>
-                      Marcar entregada
-                    </Button>
-                  </Popconfirm>
-                  <Popconfirm
-                    title="¿Cancelar la entrega?"
-                    description="Lo reservado vuelve al stock."
-                    okText="Sí, cancelar"
-                    cancelText="No"
-                    okButtonProps={{ danger: true }}
-                    onConfirm={() => cambiarEstado(entrega, "CANCELADA")}
-                  >
-                    <Button
-                      size="small"
-                      danger
-                      icon={<CloseOutlined />}
-                      aria-label={`Cancelar entrega a ${entrega.organizacion.nombre}`}
-                    >
-                      Cancelar
-                    </Button>
-                  </Popconfirm>
-                </Space>
+                <AccionesEntrega
+                  nombre={entrega.organizacion.nombre}
+                  onEntregada={() => cambiarEstado(entrega, "ENTREGADA")}
+                  onCancelar={() => cambiarEstado(entrega, "CANCELADA")}
+                />
               ),
           },
         ]
@@ -141,14 +127,12 @@ export default function Entregas() {
           aria-label="Filtrar por organización"
           style={{ width: 260 }}
         />
-        <Select<EstadoEntrega>
+        {/* los estados a la vista: se pasa de uno a otro con un toque (es el mismo filtro q antes) */}
+        <Segmented<EstadoEntrega | "TODAS">
           aria-label="Filtrar por estado"
-          placeholder="Todos los estados"
-          allowClear
-          options={OPCIONES_ESTADO_ENTREGA}
-          value={estado}
-          onChange={(valor) => setEstado(valor)}
-          style={{ width: 180 }}
+          options={OPCIONES_ESTADO}
+          value={estado ?? "TODAS"}
+          onChange={(valor) => setEstado(valor === "TODAS" ? undefined : valor)}
         />
         <DatePicker.RangePicker
           format="DD/MM/YYYY"
@@ -177,7 +161,16 @@ export default function Entregas() {
         columns={columnas}
         dataSource={listado.items}
         loading={listado.cargando && listado.items.length > 0}
-        expandable={{ expandedRowRender: (entrega) => <ItemsDeEntrega id={entrega._id} /> }}
+        expandable={{
+          expandedRowRender: (entrega) => <ItemsDeEntrega id={entrega._id} />,
+          expandIcon: ({ expanded, onExpand, record }) => (
+            <BotonExpandir
+              abierto={expanded}
+              texto={`los productos de ${record.organizacion.nombre}`}
+              onClick={(e) => onExpand(record, e)}
+            />
+          ),
+        }}
         pagination={{
           current: listado.pagina,
           pageSize: listado.limite,

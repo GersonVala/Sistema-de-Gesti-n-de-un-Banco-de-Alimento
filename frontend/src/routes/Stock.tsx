@@ -1,7 +1,9 @@
 // el stock: cuanto hay de cada producto, separando lo vencido (q no se puede entregar)
 // solo lectura y para todos: el stock cambia solo con donaciones y entregas
 import { useState } from "react";
-import { Alert, Input, Select, Table, Typography } from "antd";
+import { Alert, Button, Input, Select, Table, Typography } from "antd";
+import { PlusOutlined } from "@ant-design/icons";
+import { useNavigate } from "react-router-dom";
 import EncabezadoPagina from "../components/EncabezadoPagina";
 import TagCategoria from "../components/TagCategoria";
 import Vacio from "../components/Vacio";
@@ -28,9 +30,16 @@ const COLUMNAS: TableColumnsType<StockProducto> = [
   {
     title: "Vencido",
     key: "vencido",
-    // en rojo para q se vea q hay q descartarlo. si no hay, un guion (y no "0 kg", q distrae)
+    // en rojo para q se vea q hay q descartarlo. si no hay, una raya gris (y no "0 kg", q distrae)
     render: (_, p) =>
-      p.vencido > 0 ? <Typography.Text type="danger">{formatearCantidad(p.vencido, p.unidadMedida)}</Typography.Text> : "-",
+      p.vencido > 0 ? (
+        <Typography.Text type="danger">{formatearCantidad(p.vencido, p.unidadMedida)}</Typography.Text>
+      ) : (
+        <span className="dato-faltante">
+          <span aria-hidden="true">—</span>
+          <span className="solo-lector">Nada vencido</span>
+        </span>
+      ),
   },
   {
     title: "Próximo vencimiento",
@@ -44,6 +53,7 @@ export default function Stock() {
   const [textoBusqueda, setTextoBusqueda] = useState("");
   const busqueda = useValorDemorado(textoBusqueda.trim(), 300);
   const listado = useListadoPaginado(cargarStock, { categoria, busqueda: busqueda || undefined });
+  const navigate = useNavigate();
 
   return (
     <>
@@ -51,6 +61,12 @@ export default function Stock() {
         titulo="Stock"
         ilustracion="stock"
         seccion="Donaciones"
+        // el stock sube con las donaciones: el atajo abre el formulario de la pantalla de donaciones
+        acciones={
+          <Button type="primary" icon={<PlusOutlined />} onClick={() => navigate("/donaciones", { state: { nuevo: true } })}>
+            Registrar donación
+          </Button>
+        }
       />
 
       <section className="hoja">
