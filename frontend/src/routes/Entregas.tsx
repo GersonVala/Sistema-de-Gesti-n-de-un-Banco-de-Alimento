@@ -1,101 +1,192 @@
-import { useEffect, useState } from "react";
-import { Card, Input, Table, Tag } from "antd";
+// entregas a las organizaciones: paginado y filtrado por el back (useListadoPaginado)
+// cada fila se despliega y muestra de q lote sale cada producto
+// permisos: todos ven. el coordinador arma entregas y cambia el estado de las pendientes
+import { useState } from "react";
+import { Alert, Button, Card, DatePicker, Popconfirm, Select, Space, Table, Tag } from "antd";
 import type { TableColumnsType } from "antd";
+import { CheckOutlined, CloseOutlined, PlusOutlined } from "@ant-design/icons";
+import FormularioEntrega from "../components/FormularioEntrega";
+import ItemsDeEntrega from "../components/ItemsDeEntrega";
+import SelectConBusqueda from "../components/SelectConBusqueda";
+import { useAuth } from "../hooks/useAuth";
+import { useListadoPaginado } from "../hooks/useListadoPaginado";
+import { mensajeDeError, ROL } from "../services/auth";
 import {
+  cambiarEstadoEntrega,
   ESTADO_ENTREGA,
-  obtenerEntregas,
-  type Entrega,
+  listarEntregas,
+  OPCIONES_ESTADO_ENTREGA,
+  TEXTO_ESTADO_ENTREGA,
   type EstadoEntrega,
-  type ItemEntrega,
+  type FiltrosEntregas,
+  type ResumenEntrega,
 } from "../services/entregas";
-import { formatearFecha } from "../utils/fechas";
+import { listarOrganizaciones, type Organizacion } from "../services/organizaciones";
+import { aFechaApi, formatearFecha } from "../utils/fechas";
 
-// texto y color de cada estado. Record obliga a q esten TODOS los estados, si agrego uno TS avisa
-const ESTILO_ESTADO: Record<EstadoEntrega, { texto: string; color: string }> = {
-  [ESTADO_ENTREGA.PENDIENTE]: { texto: "Pendiente", color: "gold" },
-  [ESTADO_ENTREGA.ENTREGADA]: { texto: "Entregada", color: "green" },
-  [ESTADO_ENTREGA.CANCELADA]: { texto: "Cancelada", color: "red" },
+const COLOR_ESTADO: Record<EstadoEntrega, string> = {
+  PENDIENTE: "gold",
+  ENTREGADA: "green",
+  CANCELADA: "red",
 };
 
-const COLUMNAS_ENTREGAS: TableColumnsType<Entrega> = [
-  { title: "Organización", dataIndex: "organizacion" },
-  {
-    title: "Fecha",
-    dataIndex: "fecha",
-    render: (fecha: string) => formatearFecha(fecha),
-    sorter: (a, b) => new Date(a.fecha).getTime() - new Date(b.fecha).getTime(),
-    defaultSortOrder: "descend",
-  },
-  {
-    title: "Estado",
-    dataIndex: "estado",
-    // armo las opciones del filtro a partir de los estados, asi no los escribo 2 veces
-    filters: Object.values(ESTADO_ENTREGA).map((estado) => ({
-      text: ESTILO_ESTADO[estado].texto,
-      value: estado,
-    })),
-    onFilter: (valor, entrega) => entrega.estado === valor,
-    render: (estado: EstadoEntrega) => (
-      <Tag color={ESTILO_ESTADO[estado].color}>{ESTILO_ESTADO[estado].texto}</Tag>
-    ),
-  },
-  { title: "Ítems", dataIndex: "items", render: (items: ItemEntrega[]) => items.length },
-];
+// afuera del componente para q sean siempre las mismas funciones
+const cargarEntregas = async (filtros: FiltrosEntregas) => {
+  const { entregas, total } = await listarEntregas(filtros);
+  return { items: entregas, total };
+};
+const buscarOrganizaciones = async (texto: string) =>
+  (await listarOrganizaciones({ pagina: 1, limite: 20, ...(texto ? { busqueda: texto } : {}) })).organizaciones;
+const opcionOrganizacion = (o: Organizacion) => ({ value: o._id, label: o.nombre });
 
-// la tabla de adentro: q se lleva de cada lote
-const COLUMNAS_ITEMS: TableColumnsType<ItemEntrega> = [
-  { title: "Producto", dataIndex: "producto" },
-  { title: "Cantidad", dataIndex: "cantidad" },
-  { title: "Unidad", dataIndex: "unidadMedida" },
-];
-
-// listado de entregas a las organizaciones, cada una se despliega y muestra sus items
 export default function Entregas() {
-  const [entregas, setEntregas] = useState<Entrega[]>([]);
-  const [cargando, setCargando] = useState(true);
-  const [busqueda, setBusqueda] = useState("");
+  const { usuario } = useAuth();
+  const esCoordinador = usuario?.rol === ROL.COORDINADOR;
 
-  useEffect(() => {
-    async function cargar() {
-      const datos = await obtenerEntregas();
-      setEntregas(datos);
-      setCargando(false);
+  const [organizacion, setOrganizacion] = useState<string | undefined>(undefined);
+  const [estado, setEstado] = useState<EstadoEntrega | undefined>(undefined);
+  const [rango, setRango] = useState<{ desde: string; hasta: string } | undefined>(undefined);
+  const listado = useListadoPaginado(cargarEntregas, { organizacion, estado, ...rango });
+  const [armando, setArmando] = useState(false);
+
+  const cambiarEstado = async (entrega: ResumenEntrega, nuevo: "ENTREGADA" | "CANCELADA") => {
+    try {
+      await cambiarEstadoEntrega(entrega._id, nuevo);
+      listado.recargar();
+    } catch (e) {
+      // ej 409: otro coordinador ya la cambio
+      listado.setError(mensajeDeError(e));
     }
-    cargar();
-  }, []);
+  };
 
-  // busco por el nombre de la organizacion
-  const entregasFiltradas = entregas.filter((entrega) =>
-    entrega.organizacion.toLowerCase().includes(busqueda.toLowerCase()),
-  );
+  const columnas: TableColumnsType<ResumenEntrega> = [
+    { title: "Organización", key: "organizacion", render: (_, entrega) => entrega.organizacion.nombre },
+    { title: "Fecha", dataIndex: "fecha", render: (fecha: string) => formatearFecha(fecha) },
+    {
+      title: "Estado",
+      dataIndex: "estado",
+      render: (valor: EstadoEntrega) => <Tag color={COLOR_ESTADO[valor]}>{TEXTO_ESTADO_ENTREGA[valor]}</Tag>,
+    },
+    { title: "Productos", dataIndex: "cantidadProductos" },
+    ...(esCoordinador
+      ? [
+          {
+            title: "Acciones",
+            key: "acciones",
+            // solo las pendientes: entregada y cancelada son estados finales
+            render: (_: unknown, entrega: ResumenEntrega) =>
+              entrega.estado === ESTADO_ENTREGA.PENDIENTE && (
+                <Space>
+                  <Popconfirm
+                    title="¿Marcar como entregada?"
+                    okText="Sí, marcar entregada"
+                    cancelText="No"
+                    onConfirm={() => cambiarEstado(entrega, "ENTREGADA")}
+                  >
+                    <Button size="small" icon={<CheckOutlined />} aria-label={`Marcar entregada a ${entrega.organizacion.nombre}`}>
+                      Marcar entregada
+                    </Button>
+                  </Popconfirm>
+                  <Popconfirm
+                    title="¿Cancelar la entrega?"
+                    description="Lo reservado vuelve al stock."
+                    okText="Sí, cancelar"
+                    cancelText="No"
+                    okButtonProps={{ danger: true }}
+                    onConfirm={() => cambiarEstado(entrega, "CANCELADA")}
+                  >
+                    <Button
+                      size="small"
+                      danger
+                      icon={<CloseOutlined />}
+                      aria-label={`Cancelar entrega a ${entrega.organizacion.nombre}`}
+                    >
+                      Cancelar
+                    </Button>
+                  </Popconfirm>
+                </Space>
+              ),
+          },
+        ]
+      : []),
+  ];
 
   return (
-    <Card title="Entregas">
-      <Input.Search
-        placeholder="Buscar por organización"
-        allowClear
-        onChange={(evento) => setBusqueda(evento.target.value)}
-        style={{ maxWidth: 300, marginBottom: 16 }}
-      />
+    <Card
+      title="Entregas"
+      extra={
+        esCoordinador && (
+          <Button type="primary" icon={<PlusOutlined />} onClick={() => setArmando(true)}>
+            Nueva entrega
+          </Button>
+        )
+      }
+    >
+      <Space wrap style={{ marginBottom: 16 }}>
+        <SelectConBusqueda
+          buscar={buscarOrganizaciones}
+          aOpcion={opcionOrganizacion}
+          value={organizacion}
+          onChange={setOrganizacion}
+          placeholder="Todas las organizaciones"
+          allowClear
+          aria-label="Filtrar por organización"
+          style={{ width: 260 }}
+        />
+        <Select<EstadoEntrega>
+          aria-label="Filtrar por estado"
+          placeholder="Todos los estados"
+          allowClear
+          options={OPCIONES_ESTADO_ENTREGA}
+          value={estado}
+          onChange={(valor) => setEstado(valor)}
+          style={{ width: 180 }}
+        />
+        <DatePicker.RangePicker
+          format="DD/MM/YYYY"
+          placeholder={["Fecha desde", "Fecha hasta"]}
+          onChange={(fechas) =>
+            setRango(fechas?.[0] && fechas[1] ? { desde: aFechaApi(fechas[0]), hasta: aFechaApi(fechas[1]) } : undefined)
+          }
+        />
+      </Space>
+
+      {listado.error && (
+        <Alert
+          type="error"
+          showIcon
+          title={listado.error}
+          closable
+          onClose={() => listado.setError(null)}
+          style={{ marginBottom: 16 }}
+        />
+      )}
+
       <Table
         rowKey="_id"
-        columns={COLUMNAS_ENTREGAS}
-        dataSource={entregasFiltradas}
-        loading={cargando}
-        pagination={{ pageSize: 5, showTotal: (total) => `${total} entregas` }}
-        expandable={{
-          // los items no tienen _id (en el back es _id false), uso el id del lote como key
-          expandedRowRender: (entrega) => (
-            <Table
-              rowKey="lote"
-              columns={COLUMNAS_ITEMS}
-              dataSource={entrega.items}
-              pagination={false}
-              size="small"
-            />
-          ),
+        columns={columnas}
+        dataSource={listado.items}
+        loading={listado.cargando}
+        expandable={{ expandedRowRender: (entrega) => <ItemsDeEntrega id={entrega._id} /> }}
+        pagination={{
+          current: listado.pagina,
+          pageSize: listado.limite,
+          total: listado.total,
+          showSizeChanger: false,
+          showTotal: (total) => (total === 1 ? "1 entrega" : `${total} entregas`),
+          onChange: (nueva) => listado.setPagina(nueva),
         }}
       />
+
+      {armando && (
+        <FormularioEntrega
+          onCerrar={() => setArmando(false)}
+          onGuardado={() => {
+            setArmando(false);
+            listado.recargar();
+          }}
+        />
+      )}
     </Card>
   );
 }
