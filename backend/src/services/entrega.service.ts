@@ -1,15 +1,24 @@
 // la logica de entregas: armar una entrega para una organizacion sacando stock de los lotes
 // el coordinador pide PRODUCTOS ("7 kg de arroz") y aca se eligen los lotes: primero el q vence antes (FEFO)
 // el stock se descuenta al crearla (es una RESERVA): asi dos entregas pendientes no prometen el mismo arroz
-import mongoose, { Types } from "mongoose";
-import { Entrega, ESTADO_ENTREGA } from "../models/entrega.model.js";
+import mongoose, { Types, type PipelineStage } from "mongoose";
+import { Entrega, ESTADO_ENTREGA, type EstadoEntrega } from "../models/entrega.model.js";
 import { Lote, type ILote } from "../models/lote.model.js";
 import { Organizacion } from "../models/organizacion.model.js";
 import { Producto, UNIDAD_MEDIDA, type IProducto } from "../models/producto.model.js";
 import { ErrorHttp } from "../utils/error-http.js";
-import { hoyEnArgentina } from "../utils/fechas.js";
+import { hoyEnArgentina, rangoDeFechas } from "../utils/fechas.js";
+import { filtroDeId, filtroDeLista } from "../utils/filtros.js";
+import type { Paginacion } from "../utils/paginacion.js";
 import { formatearCantidad, redondear } from "../utils/unidades.js";
 import { erroresDeValidacion } from "../utils/validacion.js";
+
+export interface FiltrosEntregas {
+  organizacion?: unknown;
+  estado?: unknown;
+  desde?: unknown;
+  hasta?: unknown;
+}
 
 export interface DatosItem {
   producto?: unknown;
@@ -125,6 +134,68 @@ export async function crear(datos: DatosEntrega) {
   });
 
   return obtener(entrega._id.toString());
+}
+
+// el listado: cada entrega con su organizacion y cuantos productos distintos lleva (sin los items enteros)
+export async function listar(filtros: FiltrosEntregas, { pagina, limite, salto }: Paginacion) {
+  const condiciones: Record<string, unknown> = {};
+  const organizacion = filtroDeId(filtros.organizacion, "La organización elegida no es válida");
+  if (organizacion) condiciones.organizacion = organizacion;
+  const estado = filtroDeLista(filtros.estado, Object.values(ESTADO_ENTREGA), (v) => `El estado ${v} no existe`);
+  if (estado) condiciones.estado = estado;
+  const fecha = rangoDeFechas(filtros.desde, filtros.hasta);
+  if (fecha) condiciones.fecha = fecha;
+
+  const pasos: PipelineStage[] = [
+    { $match: condiciones },
+    // la de fecha mas nueva primero (las programadas para adelante arriba, el historial abajo)
+    { $sort: { fecha: -1, _id: -1 } },
+    // pagino ANTES de buscar organizaciones y lotes: solo se buscan los de las entregas q se muestran
+    { $skip: salto },
+    { $limit: limite },
+    { $lookup: { from: Organizacion.collection.name, localField: "organizacion", foreignField: "_id", as: "organizacion" } },
+    { $unwind: "$organizacion" },
+    // los lotes de los items, solo para contar productos distintos: 9 kg de arroz de 2 lotes = 1 producto
+    { $lookup: { from: Lote.collection.name, localField: "items.lote", foreignField: "_id", as: "lotes" } },
+    { $addFields: { cantidadProductos: { $size: { $setUnion: ["$lotes.producto", []] } } } },
+    { $project: { items: 0, lotes: 0 } },
+  ];
+
+  const [entregas, total] = await Promise.all([Entrega.aggregate(pasos), Entrega.countDocuments(condiciones)]);
+  return { entregas, total, pagina, limite };
+}
+
+// PENDIENTE -> ENTREGADA: no toca el stock (ya se reservo al crearla)
+// PENDIENTE -> CANCELADA: el stock vuelve a cada lote
+// ENTREGADA y CANCELADA son finales: volver atras obligaria a reservar de nuevo un stock q quizas ya se uso
+const ESTADOS_NUEVOS: readonly EstadoEntrega[] = [ESTADO_ENTREGA.ENTREGADA, ESTADO_ENTREGA.CANCELADA];
+
+export async function cambiarEstado(id: string, estadoNuevo: unknown) {
+  if (typeof estadoNuevo !== "string" || !ESTADOS_NUEVOS.includes(estadoNuevo as EstadoEntrega)) {
+    throw new ErrorHttp(400, "El estado nuevo tiene que ser ENTREGADA o CANCELADA");
+  }
+
+  // todo adentro de la transaccion, incluso LEER el estado: si dos coordinadores la cancelan a la vez,
+  // mongo detecta el conflicto, reintenta, y el segundo ya la ve cancelada (el stock vuelve una sola vez)
+  await mongoose.connection.transaction(async (session) => {
+    const entrega = await Entrega.findById(id).session(session);
+    if (!entrega) throw new ErrorHttp(404, "No existe la entrega");
+    if (entrega.estado !== ESTADO_ENTREGA.PENDIENTE) {
+      throw new ErrorHttp(409, `La entrega ya está ${entrega.estado.toLowerCase()} y no se puede cambiar`);
+    }
+
+    if (estadoNuevo === ESTADO_ENTREGA.CANCELADA) {
+      // de a uno (no en paralelo): la transaccion no admite consultas en paralelo
+      // si el lote ya vencio igual se devuelve: el producto esta en el deposito (y Stock lo muestra como vencido)
+      for (const item of entrega.items) {
+        await Lote.updateOne({ _id: item.lote }, { $inc: { cantidadDisponible: item.cantidad } }, { session });
+      }
+    }
+    entrega.estado = estadoNuevo as EstadoEntrega;
+    await entrega.save({ session });
+  });
+
+  return obtener(id);
 }
 
 // la entrega con su organizacion y, por cada item, el lote (con su producto) del q salio

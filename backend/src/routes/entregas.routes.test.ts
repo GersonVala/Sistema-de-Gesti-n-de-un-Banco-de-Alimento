@@ -228,3 +228,162 @@ describe("GET /api/entregas/:id", () => {
     expect(res.body.error).toBe("No existe la entrega");
   });
 });
+
+// arma una entrega por la api (asi pasa por toda la logica real) y devuelve su id
+async function crearEntrega(organizacion: Types.ObjectId, items: { producto: Types.ObjectId; cantidad: number }[], fecha?: string) {
+  const res = await request(app)
+    .post(URL)
+    .set("Authorization", COORDINADOR)
+    .send({ organizacion, items, ...(fecha ? { fecha } : {}) });
+  expect(res.status).toBe(201);
+  return res.body.entrega._id as string;
+}
+
+describe("GET /api/entregas (listado)", () => {
+  async function cargar() {
+    const datos = await preparar();
+    const merendero = await Organizacion.create({ nombre: "Merendero Rayito", direccion: "Ñandú 1320", personasAsistidas: 65 });
+    const hoy = await crearEntrega(datos.comedor._id, [
+      { producto: datos.arroz._id, cantidad: 1 },
+      { producto: datos.leche._id, cantidad: 1 },
+    ]);
+    const enDos = await crearEntrega(merendero._id, [{ producto: datos.arroz._id, cantidad: 2 }], diaApi(2));
+    const enCinco = await crearEntrega(datos.comedor._id, [{ producto: datos.arroz._id, cantidad: 9 }], diaApi(5));
+    await Entrega.updateOne({ _id: enDos }, { estado: "ENTREGADA" });
+    return { ...datos, merendero, hoy, enDos, enCinco };
+  }
+
+  it("lista paginado, la de fecha mas nueva primero, con la organizacion y cuantos productos lleva", async () => {
+    const { hoy, enCinco } = await cargar();
+
+    const res = await request(app).get(`${URL}?limite=2`).set("Authorization", VOLUNTARIO);
+
+    expect(res.status).toBe(200);
+    expect(res.body).toMatchObject({ total: 3, pagina: 1, limite: 2 });
+    expect(res.body.entregas.map((e: { _id: string }) => e._id)[0]).toBe(enCinco);
+    // la del arroz de 9 kg sale de 2 lotes, pero es 1 solo producto
+    expect(res.body.entregas[0]).toMatchObject({
+      organizacion: { nombre: "Comedor Los Pibes" },
+      fecha: dia(5).toISOString(),
+      estado: "PENDIENTE",
+      cantidadProductos: 1,
+    });
+    expect(res.body.entregas[0].items).toBeUndefined();
+    const pagina2 = await request(app).get(`${URL}?limite=2&pagina=2`).set("Authorization", VOLUNTARIO);
+    expect(pagina2.body.entregas[0]).toMatchObject({ _id: hoy, cantidadProductos: 2 });
+  });
+
+  it("filtra por organizacion, por estado y por fechas", async () => {
+    const { merendero, enDos, enCinco } = await cargar();
+
+    const porOrganizacion = await request(app).get(`${URL}?organizacion=${merendero._id}`).set("Authorization", VOLUNTARIO);
+    const porEstado = await request(app).get(`${URL}?estado=ENTREGADA`).set("Authorization", VOLUNTARIO);
+    const porFechas = await request(app).get(`${URL}?desde=${diaApi(1)}&hasta=${diaApi(5)}`).set("Authorization", VOLUNTARIO);
+
+    expect(porOrganizacion.body.entregas.map((e: { _id: string }) => e._id)).toEqual([enDos]);
+    expect(porEstado.body.entregas.map((e: { _id: string }) => e._id)).toEqual([enDos]);
+    expect(porFechas.body.entregas.map((e: { _id: string }) => e._id)).toEqual([enCinco, enDos]);
+  });
+
+  it.each([
+    ["organizacion=cualquiera", "La organización elegida no es válida"],
+    ["estado=PERDIDA", "El estado PERDIDA no existe"],
+    ["desde=ayer", "La fecha desde no es válida (usá el formato AAAA-MM-DD)"],
+  ])("con %s responde 400", async (query, mensaje) => {
+    const res = await request(app).get(`${URL}?${query}`).set("Authorization", VOLUNTARIO);
+
+    expect(res.status).toBe(400);
+    expect(res.body.error).toBe(mensaje);
+  });
+});
+
+describe("PATCH /api/entregas/:id/estado", () => {
+  const cambiar = (id: string, estado: unknown, como = COORDINADOR) =>
+    request(app).patch(`${URL}/${id}/estado`).set("Authorization", como).send({ estado });
+
+  it("solo el coordinador cambia el estado", async () => {
+    const { comedor, arroz } = await preparar();
+    const id = await crearEntrega(comedor._id, [{ producto: arroz._id, cantidad: 1 }]);
+
+    expect((await cambiar(id, "ENTREGADA", VOLUNTARIO)).status).toBe(403);
+  });
+
+  it("marcarla como entregada no toca el stock (ya se habia reservado al crearla)", async () => {
+    const { comedor, arroz, lotes } = await preparar();
+    const id = await crearEntrega(comedor._id, [{ producto: arroz._id, cantidad: 7 }]);
+
+    const res = await cambiar(id, "ENTREGADA");
+
+    expect(res.status).toBe(200);
+    expect(res.body.entrega.estado).toBe("ENTREGADA");
+    expect(await disponible(lotes.arrozB._id)).toBe(0);
+    expect(await disponible(lotes.arrozA._id)).toBe(2);
+  });
+
+  it("cancelarla le devuelve a cada lote lo q se le habia sacado", async () => {
+    const { comedor, arroz, leche, lotes } = await preparar();
+    const id = await crearEntrega(comedor._id, [
+      { producto: arroz._id, cantidad: 7 },
+      { producto: leche._id, cantidad: 2.5 },
+    ]);
+
+    const res = await cambiar(id, "CANCELADA");
+
+    expect(res.status).toBe(200);
+    expect(res.body.entrega.estado).toBe("CANCELADA");
+    expect(await disponible(lotes.arrozB._id)).toBe(4);
+    expect(await disponible(lotes.arrozA._id)).toBe(5);
+    expect(await disponible(lotes.leche._id)).toBe(6);
+  });
+
+  it.each(["ENTREGADA", "CANCELADA"])("una entrega %s ya no se puede cambiar (409)", async (final) => {
+    const { comedor, arroz, lotes } = await preparar();
+    const id = await crearEntrega(comedor._id, [{ producto: arroz._id, cantidad: 4 }]);
+    await cambiar(id, final);
+
+    const res = await cambiar(id, "CANCELADA");
+
+    expect(res.status).toBe(409);
+    expect(res.body.error).toBe(`La entrega ya está ${final.toLowerCase()} y no se puede cambiar`);
+    // si ya estaba cancelada, cancelar de nuevo NO devuelve el stock dos veces
+    expect(await disponible(lotes.arrozB._id)).toBe(final === "CANCELADA" ? 4 : 0);
+  });
+
+  // una carrera de verdad: mientras se cancela, otro coordinador la cancela primero (por fuera de esta transaccion)
+  it("si dos la cancelan al mismo tiempo, el stock vuelve una sola vez", async () => {
+    const { comedor, arroz, lotes } = await preparar();
+    const id = await crearEntrega(comedor._id, [{ producto: arroz._id, cantidad: 4 }]);
+    const original = Lote.updateOne.bind(Lote);
+    let primera = true;
+    vi.spyOn(Lote, "updateOne").mockImplementation((async (...args: Parameters<typeof Lote.updateOne>) => {
+      if (primera) {
+        primera = false;
+        // el "otro coordinador": cancela y devuelve el stock
+        await Entrega.collection.updateOne({ _id: new Types.ObjectId(id) }, { $set: { estado: "CANCELADA" } });
+        await Lote.collection.updateOne({ _id: lotes.arrozB._id }, { $inc: { cantidadDisponible: 4 } });
+      }
+      return original(...args);
+    }) as unknown as typeof Lote.updateOne);
+
+    const res = await cambiar(id, "CANCELADA");
+
+    expect(res.status).toBe(409);
+    expect(await disponible(lotes.arrozB._id)).toBe(4);
+  });
+
+  it.each([["PENDIENTE"], ["PERDIDA"], [undefined]])("con estado %s responde 400", async (estado) => {
+    const { comedor, arroz } = await preparar();
+    const id = await crearEntrega(comedor._id, [{ producto: arroz._id, cantidad: 1 }]);
+
+    const res = await cambiar(id, estado);
+
+    expect(res.status).toBe(400);
+    expect(res.body.error).toBe("El estado nuevo tiene que ser ENTREGADA o CANCELADA");
+  });
+
+  it("responde 404 si la entrega no existe", async () => {
+    const res = await cambiar(new Types.ObjectId().toString(), "ENTREGADA");
+
+    expect(res.status).toBe(404);
+  });
+});
