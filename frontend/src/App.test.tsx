@@ -103,6 +103,12 @@ describe("con sesion", () => {
     expect(await screen.findByText("Panel del coordinador")).toBeInTheDocument();
   });
 
+  it("existe la pantalla de productos", async () => {
+    abrir("/productos", voluntario);
+
+    expect(await screen.findByText("Productos", { selector: ".ant-card-head-title" })).toBeInTheDocument();
+  });
+
   it("el voluntario NO puede ver el panel: le muestra q no tiene permiso", async () => {
     abrir("/panel", voluntario);
 

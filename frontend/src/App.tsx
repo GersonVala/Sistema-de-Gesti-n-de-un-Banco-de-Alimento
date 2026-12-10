@@ -12,6 +12,7 @@ import RecuperarContrasena from "./routes/RecuperarContrasena";
 import Panel from "./routes/Panel";
 import Donantes from "./routes/Donantes";
 import Organizaciones from "./routes/Organizaciones";
+import Productos from "./routes/Productos";
 import Donaciones from "./routes/Donaciones";
 import Entregas from "./routes/Entregas";
 import Campanias from "./routes/Campanias";
@@ -45,6 +46,7 @@ export default function App() {
           />
           <Route path="donantes" element={<Donantes />} />
           <Route path="organizaciones" element={<Organizaciones />} />
+          <Route path="productos" element={<Productos />} />
           <Route path="donaciones" element={<Donaciones />} />
           <Route path="entregas" element={<Entregas />} />
           <Route path="campanias" element={<Campanias />} />

@@ -1,3 +1,6 @@
+// todo lo de donantes contra el back. la pantalla no sabe de axios ni de urls
+import { api } from "./api";
+
 // mismo patron q en el back: objeto con los valores + tipo sacado del objeto
 export const TIPO_DONANTE = {
   EMPRESA: "EMPRESA",
@@ -6,20 +9,64 @@ export const TIPO_DONANTE = {
 
 export type TipoDonante = (typeof TIPO_DONANTE)[keyof typeof TIPO_DONANTE];
 
-// como viene un donante desde la api (igual al modelo del back)
-// _id con guion bajo xq asi lo devuelve mongo
-export interface Donante {
-  _id: string;
+// como se muestra cada tipo. Record<TipoDonante, string> obliga a tener un texto para CADA tipo
+export const TEXTO_TIPO_DONANTE: Record<TipoDonante, string> = {
+  EMPRESA: "Empresa",
+  PARTICULAR: "Particular",
+};
+
+// las opciones para los Select de tipo (el del filtro y el del formulario), armadas desde los textos
+export const OPCIONES_TIPO_DONANTE = Object.values(TIPO_DONANTE).map((tipo) => ({
+  value: tipo,
+  label: TEXTO_TIPO_DONANTE[tipo],
+}));
+
+// lo q se carga en el formulario (y se manda al back al crear o editar)
+export interface DatosDonante {
   nombre: string;
   tipo: TipoDonante;
   email?: string;
   telefono?: string;
 }
 
-// la pantalla llama a esta funcion y no sabe de donde salen los datos
-// PENDIENTE: el back todavia no tiene la ruta /api/donantes
-// cuando este, aca va la llamada a la api y la pantalla no cambia. mientras tanto devuelve vacio
-// es async xq una llamada a la api tarda, asi la pantalla ya la usa con await desde ahora
-export async function obtenerDonantes(): Promise<Donante[]> {
-  return [];
+// como viene un donante desde la api: sus datos + el _id q le pone mongo
+export interface Donante extends DatosDonante {
+  _id: string;
+}
+
+// lo q se le pide al listado: q pagina y, si hay, los filtros
+export interface FiltrosDonantes {
+  pagina: number;
+  limite: number;
+  tipo?: TipoDonante;
+  busqueda?: string;
+}
+
+// lo q devuelve el listado: una pagina de donantes + el total (para saber cuantas paginas hay)
+export interface PaginaDonantes {
+  donantes: Donante[];
+  total: number;
+  pagina: number;
+  limite: number;
+}
+
+// GET /donantes?pagina=1&limite=10&tipo=EMPRESA&busqueda=super
+// params = axios arma el query string solo (y los q son undefined no los manda)
+export async function listarDonantes(filtros: FiltrosDonantes): Promise<PaginaDonantes> {
+  const { data } = await api.get<PaginaDonantes>("/donantes", { params: filtros });
+  return data;
+}
+
+export async function crearDonante(datos: DatosDonante): Promise<Donante> {
+  const { data } = await api.post<{ donante: Donante }>("/donantes", datos);
+  return data.donante;
+}
+
+export async function actualizarDonante(id: string, datos: DatosDonante): Promise<Donante> {
+  const { data } = await api.put<{ donante: Donante }>(`/donantes/${id}`, datos);
+  return data.donante;
+}
+
+export async function eliminarDonante(id: string): Promise<void> {
+  await api.delete(`/donantes/${id}`);
 }
