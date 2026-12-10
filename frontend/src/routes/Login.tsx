@@ -5,14 +5,16 @@ import { Link, useLocation, useNavigate } from "react-router-dom";
 import PantallaAcceso from "../components/PantallaAcceso";
 import { useAuth } from "../hooks/useAuth";
 import { mensajeDeError, type DatosLogin } from "../services/auth";
+import { destinoAlIngresar } from "../utils/rutas";
 
 // pantalla de login, va fuera del Layout (sin menu, pantalla completa)
 export default function Login() {
   const navigate = useNavigate();
   // ingresar viene del contexto: llama al back, guarda el token y deja el usuario para toda la app
   const { ingresar } = useAuth();
-  // otras pantallas me mandan avisos en el state de la navegacion (asi no quedan en la URL):
-  // el registro { registrado: true } y el contexto de auth { sesionVencida: true }
+  // otras pantallas me mandan datos en el state de la navegacion (asi no quedan en la URL):
+  // el registro { registrado: true }, el contexto de auth { sesionVencida: true }
+  // y RequireAuth { desde: "/donantes" } (a donde queria ir antes de q lo mandaran aca)
   const location = useLocation();
   const avisos = location.state as { registrado?: boolean; sesionVencida?: boolean } | null;
   // mientras se manda el formulario el boton muestra el spinner y no se puede apretar de nuevo
@@ -25,9 +27,9 @@ export default function Login() {
     setEnviando(true);
     setError(null);
     try {
-      await ingresar(valores);
-      // replace: true = "atras" no vuelve al login despues de entrar
-      navigate("/panel", { replace: true });
+      const usuario = await ingresar(valores);
+      // vuelvo a donde queria ir, o al inicio de su rol. replace: "atras" no vuelve al login
+      navigate(destinoAlIngresar(usuario.rol, location.state), { replace: true });
     } catch (e) {
       // ej "Credenciales inválidas" (401) o "No se pudo conectar con el servidor"
       setError(mensajeDeError(e));

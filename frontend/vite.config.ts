@@ -14,6 +14,8 @@ export default defineConfig({
     // node 25 trae su propio localStorage (experimental) y, sin un archivo configurado, queda roto
     // y tapa al de jsdom (localStorage.getItem is not a function). lo apago para los tests
     execArgv: ['--no-experimental-webstorage'],
+    // antd es pesado para el navegador simulado: con varios archivos en paralelo, 5s (el default) no alcanza
+    testTimeout: 15_000,
     // la url del back en los tests: una de mentira, los tests nunca le pegan al back real
     env: {
       VITE_API_URL: 'http://api-de-prueba/api',

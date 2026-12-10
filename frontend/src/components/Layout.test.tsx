@@ -1,7 +1,7 @@
 // tests de la barra superior: muestra quien esta logueado y cierra la sesion
 // el back esta simulado: /auth/yo devuelve a Ana (como si recargara la pagina con su token guardado)
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { render, screen } from "@testing-library/react";
+import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
 import Layout from "./Layout";
@@ -16,9 +16,9 @@ vi.mock("../services/auth", async (original) => ({
 
 const ana: Usuario = { _id: "1", nombre: "Ana Pérez", email: "ana@mail.com", rol: "COORDINADOR" };
 
-function dibujar() {
+function dibujar(usuario: Usuario = ana) {
   guardarToken("abc123");
-  vi.mocked(obtenerUsuarioActual).mockResolvedValue(ana);
+  vi.mocked(obtenerUsuarioActual).mockResolvedValue(usuario);
   render(
     <MemoryRouter initialEntries={["/panel"]}>
       <AuthProvider>
@@ -56,5 +56,18 @@ describe("Layout", () => {
 
     expect(await screen.findByText("pantalla de login")).toBeInTheDocument();
     expect(obtenerToken()).toBeNull();
+  });
+
+  it.each([
+    ["COORDINADOR", true],
+    ["VOLUNTARIO", false],
+  ] as const)("con rol %s, la opcion Panel se ve: %s", async (rol, seVe) => {
+    dibujar({ ...ana, rol });
+
+    // espero a q llegue el usuario (aparece su nombre) y despues miro la barra
+    await screen.findByRole("button", { name: /Ana Pérez/ });
+
+    const navegacion = screen.getByRole("navigation", { name: "Principal" });
+    expect(within(navegacion).queryByRole("link", { name: "Panel" }) !== null).toBe(seVe);
   });
 });

@@ -24,7 +24,8 @@ function dibujar(state?: unknown) {
       <AuthProvider>
         <Routes>
           <Route path="/login" element={<Login />} />
-          <Route path="/panel" element={<p>pantalla del panel</p>} />
+          <Route path="/donaciones" element={<p>pantalla de donaciones</p>} />
+          <Route path="/donantes" element={<p>pantalla de donantes</p>} />
         </Routes>
       </AuthProvider>
     </MemoryRouter>,
@@ -43,13 +44,13 @@ afterEach(() => {
 });
 
 describe("Login", () => {
-  it("con datos correctos manda email y contraseña al back y entra al panel", async () => {
+  it("con datos correctos manda email y contraseña al back y entra a su inicio (voluntario: donaciones)", async () => {
     vi.mocked(iniciarSesion).mockResolvedValue(ana);
     dibujar();
 
     await completarYEnviar("ana@mail.com", "clave1234");
 
-    expect(await screen.findByText("pantalla del panel")).toBeInTheDocument();
+    expect(await screen.findByText("pantalla de donaciones")).toBeInTheDocument();
     expect(iniciarSesion).toHaveBeenCalledWith({ email: "ana@mail.com", password: "clave1234" });
   });
 
@@ -67,9 +68,18 @@ describe("Login", () => {
     await completarYEnviar("ana@mail.com", "clavemal1");
 
     expect(await screen.findByText(mensaje)).toBeInTheDocument();
-    expect(screen.queryByText("pantalla del panel")).not.toBeInTheDocument();
+    expect(screen.queryByText("pantalla de donaciones")).not.toBeInTheDocument();
     // el boton vuelve a estar disponible para intentar de nuevo
     expect(screen.getByRole("button", { name: "Ingresar" })).toBeEnabled();
+  });
+
+  it("si lo mandaron al login desde otra pantalla, al ingresar vuelve a esa", async () => {
+    vi.mocked(iniciarSesion).mockResolvedValue(ana);
+    dibujar({ desde: "/donantes" });
+
+    await completarYEnviar("ana@mail.com", "clave1234");
+
+    expect(await screen.findByText("pantalla de donantes")).toBeInTheDocument();
   });
 
   it("con el form vacio no llama al back y marca los campos", async () => {
