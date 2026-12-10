@@ -1,8 +1,11 @@
 // tests del panel del coordinador. el back esta simulado (vi.mock del service)
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { render, screen, waitFor, within } from "@testing-library/react";
-import { MemoryRouter } from "react-router-dom";
+import userEvent from "@testing-library/user-event";
+import { MemoryRouter, Route, Routes, useLocation } from "react-router-dom";
 import Panel from "./Panel";
+import { useAuth } from "../hooks/useAuth";
+import type { ValorAuth } from "../context/AuthContext";
 import { obtenerResumenPanel, type ResumenPanel } from "../services/panel";
 import { errorDelBack } from "../test/errores";
 
@@ -10,6 +13,7 @@ vi.mock("../services/panel", async (original) => ({
   ...(await original<typeof import("../services/panel")>()),
   obtenerResumenPanel: vi.fn(),
 }));
+vi.mock("../hooks/useAuth", () => ({ useAuth: vi.fn() }));
 
 const UN_DIA = 24 * 60 * 60 * 1000;
 // una fecha de calendario (00:00 UTC) a n dias de hoy en Argentina
@@ -54,13 +58,30 @@ const resumen: ResumenPanel = {
   ],
 };
 
+// la pantalla a la q lleva un boton: muestra a donde llego y q le mandaron
+function Destino() {
+  const { pathname, state } = useLocation();
+  return <p>{`en ${pathname} ${JSON.stringify(state)}`}</p>;
+}
+
 function dibujar() {
+  vi.mocked(useAuth).mockReturnValue({
+    usuario: { _id: "u1", nombre: "Carla Gómez", email: "carla@mail.com", rol: "COORDINADOR" },
+    cargando: false,
+  } as ValorAuth);
   render(
-    <MemoryRouter>
-      <Panel />
+    <MemoryRouter initialEntries={["/panel"]}>
+      <Routes>
+        <Route path="/panel" element={<Panel />} />
+        <Route path="*" element={<Destino />} />
+      </Routes>
     </MemoryRouter>,
   );
+  return userEvent.setup({ delay: null });
 }
+
+// un indicador: es un link, se busca por lo q dice
+const indicador = (nombre: string) => screen.getByRole("link", { name: new RegExp(nombre) });
 
 // el renglon donde esta un texto: un elemento de una lista (entregas, lotes, barras) o una fila de una tabla
 const fila = (texto: string) => screen.getByText(texto).closest("li, tr")! as HTMLElement;
@@ -74,13 +95,38 @@ afterEach(() => {
 });
 
 describe("Panel", () => {
-  it("muestra los numeros del resumen que manda el back", async () => {
+  it("saluda por el nombre y muestra la fecha de hoy", async () => {
     dibujar();
 
-    await waitFor(() => expect(screen.getByText("Donaciones del mes").closest(".ant-statistic")).toHaveTextContent("8"));
-    expect(screen.getByText("Entregas pendientes").closest(".ant-statistic")).toHaveTextContent("3");
-    expect(screen.getByText("Lotes por vencer (7 días)").closest(".ant-statistic")).toHaveTextContent("1");
-    expect(screen.getByText("Productos con stock").closest(".ant-statistic")).toHaveTextContent("12");
+    expect(screen.getByRole("heading", { level: 1, name: "Hola, Carla" })).toBeInTheDocument();
+    await screen.findByText("Comedor Los Pibes");
+  });
+
+  it("los indicadores muestran los numeros del back y llevan a su pantalla", async () => {
+    dibujar();
+
+    await waitFor(() => expect(indicador("Donaciones del mes")).toHaveTextContent("8"));
+    expect(indicador("Donaciones del mes")).toHaveAttribute("href", "/donaciones");
+    expect(indicador("Entregas pendientes")).toHaveTextContent("3");
+    expect(indicador("Entregas pendientes")).toHaveAttribute("href", "/entregas");
+    expect(indicador("Lotes por vencer")).toHaveTextContent("1");
+    expect(indicador("Productos con stock")).toHaveTextContent("12");
+  });
+
+  it("las donaciones del mes se comparan con el mes anterior (sale del grafico por mes)", async () => {
+    dibujar();
+
+    // diciembre 8, noviembre 6
+    await waitFor(() => expect(indicador("Donaciones del mes")).toHaveTextContent("2 más que noviembre"));
+  });
+
+  it("los botones del saludo abren el formulario de la otra pantalla", async () => {
+    const user = dibujar();
+    await screen.findByText("Comedor Los Pibes");
+
+    await user.click(screen.getByRole("button", { name: /Registrar donación/ }));
+
+    expect(await screen.findByText('en /donaciones {"nuevo":true}')).toBeInTheDocument();
   });
 
   it("avisa las solicitudes de contraseña pendientes, con un link a la pantalla", async () => {
@@ -113,6 +159,8 @@ describe("Panel", () => {
     await screen.findByText("Leche larga vida");
     expect(within(fila("Leche larga vida")).getByText("14 litros")).toBeInTheDocument();
     expect(within(fila("Leche larga vida")).getByText("Vence mañana")).toBeInTheDocument();
+    // el icono de su categoria (decorativo: el nombre ya dice q es)
+    expect(fila("Leche larga vida").querySelector(".lote-icono svg")).not.toBeNull();
   });
 
   it("ya no repite el stock (esta en su pantalla): en su lugar van los graficos con los datos del back", async () => {
@@ -149,6 +197,6 @@ describe("Panel", () => {
     dibujar();
 
     expect(await screen.findByText("Error interno del servidor")).toBeInTheDocument();
-    expect(screen.queryByText("Donaciones del mes")).toBeNull();
+    expect(screen.queryByRole("link", { name: /Donaciones del mes/ })).toBeNull();
   });
 });

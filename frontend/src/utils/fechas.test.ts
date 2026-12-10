@@ -2,7 +2,7 @@
 // en Argentina (UTC-3) eso es el dia ANTERIOR a las 21 hs: si se formatea con la hora local, se ve un dia menos
 import { afterEach, describe, expect, it, vi } from "vitest";
 import dayjs from "dayjs";
-import { textoMes, partesDeFecha, aFechaApi, deFechaApi, diasHasta, formatearFecha, formatearFechaHora } from "./fechas";
+import { textoHoy, textoMes, partesDeFecha, aFechaApi, deFechaApi, diasHasta, formatearFecha, formatearFechaHora } from "./fechas";
 
 afterEach(() => {
   vi.useRealTimers();
@@ -68,5 +68,15 @@ describe("textoMes", () => {
     expect(textoMes("2026-07", "corto")).toBe("Jul");
     expect(textoMes("2026-07", "largo")).toBe("Julio 2026");
     expect(textoMes("2027-01", "largo")).toBe("Enero 2027");
+  });
+});
+
+describe("textoHoy", () => {
+  it("el dia de hoy en Argentina, para el saludo del panel", () => {
+    expect(textoHoy(new Date("2026-12-10T15:00:00Z"))).toBe("Jueves 10 de diciembre");
+  });
+
+  it("a las 23 hs de Argentina sigue siendo el mismo dia (aunque en UTC ya sea el siguiente)", () => {
+    expect(textoHoy(new Date("2026-12-11T02:00:00Z"))).toBe("Jueves 10 de diciembre");
   });
 });

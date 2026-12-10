@@ -67,13 +67,14 @@ const detalle: DetalleDonacion = {
   ],
 };
 
-function dibujar() {
+// estado: lo q manda otra pantalla al navegar (ej el panel con { nuevo: true })
+function dibujar(estado?: unknown) {
   vi.mocked(useAuth).mockReturnValue({
     usuario: { _id: "u1", nombre: "Ana", email: "ana@mail.com", rol: "VOLUNTARIO" },
     cargando: false,
   } as ValorAuth);
   render(
-    <MemoryRouter>
+    <MemoryRouter initialEntries={[{ pathname: "/donaciones", state: estado }]}>
       <Donaciones />
     </MemoryRouter>,
   );
@@ -148,5 +149,12 @@ describe("listado", () => {
     const modal = await screen.findByRole("dialog");
     expect(within(modal).getByText("Registrar donación")).toBeInTheDocument();
     expect(within(modal).getByRole("combobox", { name: "Donante" })).toBeInTheDocument();
+  });
+
+  it("si llega desde el boton del panel, el formulario ya esta abierto", async () => {
+    dibujar({ nuevo: true });
+
+    const modal = await screen.findByRole("dialog");
+    expect(within(modal).getByText("Registrar donación")).toBeInTheDocument();
   });
 });

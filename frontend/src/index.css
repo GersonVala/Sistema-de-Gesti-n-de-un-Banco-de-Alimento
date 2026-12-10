@@ -772,7 +772,7 @@ h2.ant-typography.seccion-titulo {
 /* el lugar de las barras: a la izquierda queda espacio para los numeros de las lineas */
 .grafico-area {
   position: relative;
-  height: 200px;
+  height: 180px;
   margin-left: 32px;
 }
 .grafico-linea {
@@ -960,4 +960,159 @@ a:focus-visible,
 .tarjeta-menu {
   flex-shrink: 0;
   margin: -6px -8px 0 0;
+}
+
+/* ---------- panel del coordinador (Panel.tsx) ---------- */
+/* se monta 48px sobre la banda del saludo, como la hoja de las otras pantallas */
+.panel-cuerpo {
+  position: relative;
+  max-width: 1200px;
+  margin: -48px auto 0;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+/* cada bloque es una hoja blanca chica (grilla tipo "bento") */
+.panel-bloque {
+  height: 100%;
+  padding: 20px;
+  background: #ffffff;
+  border: 1px solid var(--color-borde-suave);
+  border-radius: 16px;
+  box-shadow: 0 1px 2px rgba(40, 20, 60, 0.05);
+}
+
+/* los indicadores (TarjetaKpi.tsx): un link con forma de tarjeta */
+.kpi {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  height: 100%;
+  padding: 18px 20px;
+  background: #ffffff;
+  border: 1px solid var(--color-borde-suave);
+  border-radius: 16px;
+  box-shadow: 0 4px 16px rgba(40, 20, 60, 0.08);
+  color: var(--color-texto-marca);
+  transition:
+    transform 0.18s ease-out,
+    box-shadow 0.18s ease-out;
+}
+.kpi:hover {
+  color: var(--color-texto-marca);
+  transform: translateY(-2px);
+  box-shadow: 0 10px 24px rgba(40, 20, 60, 0.12);
+}
+.kpi:focus-visible {
+  outline: 2px solid var(--color-violeta);
+  outline-offset: 2px;
+}
+.kpi-icono {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  font-size: 20px;
+  background: var(--kpi-fondo);
+  color: var(--kpi-color);
+}
+.kpi-textos {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.kpi-numero {
+  font-size: 30px;
+  font-weight: 700;
+  line-height: 1.1;
+  font-variant-numeric: tabular-nums;
+}
+/* el de alerta: el numero tambien en su color (naranja oscuro, pasa AA) */
+.kpi[data-tono="alerta"] .kpi-numero {
+  color: var(--kpi-color);
+}
+.kpi-etiqueta {
+  font-size: 14px;
+  font-weight: 600;
+}
+.kpi-contexto {
+  font-size: 13px;
+  color: rgba(0, 0, 0, 0.62);
+}
+@media (prefers-reduced-motion: reduce) {
+  .kpi {
+    transition: none;
+  }
+  .kpi:hover {
+    transform: none;
+  }
+}
+
+/* los lotes por vencer del panel: icono de la categoria en un circulo pastel, el producto, la cantidad y cuando vence */
+.lista-lotes {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.lista-lotes-item {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 12px;
+  border: 1px solid var(--color-borde-suave);
+  border-radius: 12px;
+}
+.lote-icono {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  font-size: 16px;
+}
+.lista-lotes-textos {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+.lista-lotes-nombre {
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+.lista-lotes-textos strong {
+  font-variant-numeric: tabular-nums;
+}
+
+/* todos los valores iguales: sin barra, el nombre y el valor en una fila */
+.grafico-barras.sin-barras li {
+  grid-template-columns: 1fr auto;
+}
+/* en el celu las tarjetas son angostas (2 por fila): el icono arriba, asi el texto usa todo el ancho */
+@media (max-width: 575px) {
+  .kpi {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 8px;
+    padding: 14px;
+  }
+  .kpi-icono {
+    width: 36px;
+    height: 36px;
+    font-size: 17px;
+  }
+  .kpi-numero {
+    font-size: 26px;
+  }
+}
+/* el link de cada bloque ("Ver todas") no se corta en dos renglones */
+.seccion-encabezado > a {
+  flex: none;
+  white-space: nowrap;
 }

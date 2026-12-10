@@ -62,13 +62,14 @@ const detalle: DetalleEntrega = {
   ],
 };
 
-function dibujarComo(rol: Rol) {
+// estado: lo q manda otra pantalla al navegar (ej el panel con { nuevo: true })
+function dibujarComo(rol: Rol, estado?: unknown) {
   vi.mocked(useAuth).mockReturnValue({
     usuario: { _id: "u1", nombre: "Ana", email: "ana@mail.com", rol },
     cargando: false,
   } as ValorAuth);
   render(
-    <MemoryRouter>
+    <MemoryRouter initialEntries={[{ pathname: "/entregas", state: estado }]}>
       <Entregas />
     </MemoryRouter>,
   );
@@ -173,5 +174,12 @@ describe("permisos y estados", () => {
 
     expect(cambiarEstadoEntrega).toHaveBeenCalledWith("e1", "CANCELADA");
     expect(await screen.findByText("La entrega ya está cancelada y no se puede cambiar")).toBeInTheDocument();
+  });
+
+  it("si llega desde el boton del panel, el formulario de nueva entrega ya esta abierto", async () => {
+    dibujarComo("COORDINADOR", { nuevo: true });
+
+    const modal = await screen.findByRole("dialog");
+    expect(within(modal).getByText("Nueva entrega")).toBeInTheDocument();
   });
 });

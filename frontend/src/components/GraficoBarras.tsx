@@ -19,18 +19,22 @@ interface GraficoBarrasProps {
 export default function GraficoBarras({ etiqueta, datos, textoValor }: GraficoBarrasProps) {
   // la mas larga llena todo el ancho y el resto es proporcional (si todas valen 0, ninguna se dibuja)
   const maximo = Math.max(0, ...datos.map((d) => d.valor));
+  // si todos valen lo mismo, todas las barras quedarian al 100%: no dicen nada, queda la lista con el valor
+  const iguales = datos.length > 1 && datos.every((d) => d.valor === datos[0]!.valor);
 
   return (
-    <ul aria-label={etiqueta} className="grafico-barras">
+    <ul aria-label={etiqueta} className={iguales ? "grafico-barras sin-barras" : "grafico-barras"}>
       {datos.map((dato) => (
         <li key={dato.clave}>
           <span className="grafico-barras-nombre">{dato.nombre}</span>
-          <div className="grafico-barras-pista" aria-hidden="true">
-            <div
-              className="grafico-barras-relleno"
-              style={{ width: `${maximo > 0 ? (dato.valor / maximo) * 100 : 0}%`, background: COLORES.violeta }}
-            />
-          </div>
+          {!iguales && (
+            <div className="grafico-barras-pista" aria-hidden="true">
+              <div
+                className="grafico-barras-relleno"
+                style={{ width: `${maximo > 0 ? (dato.valor / maximo) * 100 : 0}%`, background: COLORES.violeta }}
+              />
+            </div>
+          )}
           <span className="grafico-barras-valor">{textoValor(dato.valor)}</span>
         </li>
       ))}

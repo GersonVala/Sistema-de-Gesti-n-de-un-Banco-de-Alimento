@@ -2,6 +2,7 @@
 // cada fila se despliega y muestra sus lotes (se piden al back recien ahi)
 // permisos: todos ven y todos registran (es la tarea diaria del voluntario)
 import { useState } from "react";
+import { useLocation } from "react-router-dom";
 import { Alert, Button, DatePicker, Table } from "antd";
 import EncabezadoPagina from "../components/EncabezadoPagina";
 import Vacio from "../components/Vacio";
@@ -42,7 +43,9 @@ export default function Donaciones() {
   const [donante, setDonante] = useState<string | undefined>(undefined);
   const [rango, setRango] = useState<{ desde: string; hasta: string } | undefined>(undefined);
   const listado = useListadoPaginado(cargarDonaciones, { donante, ...rango });
-  const [registrando, setRegistrando] = useState(false);
+  // si llega desde un boton del panel ("Registrar donación", "Nueva entrega"), el formulario ya arranca abierto
+  const location = useLocation();
+  const [registrando, setRegistrando] = useState(() => (location.state as { nuevo?: boolean } | null)?.nuevo === true);
 
   return (
     <>

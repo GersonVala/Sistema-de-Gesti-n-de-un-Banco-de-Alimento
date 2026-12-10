@@ -2,6 +2,7 @@
 // cada fila se despliega y muestra de q lote sale cada producto
 // permisos: todos ven. el coordinador arma entregas y cambia el estado de las pendientes
 import { useState } from "react";
+import { useLocation } from "react-router-dom";
 import { Alert, Button, DatePicker, Popconfirm, Select, Space, Table } from "antd";
 import EncabezadoPagina from "../components/EncabezadoPagina";
 import Vacio from "../components/Vacio";
@@ -47,7 +48,9 @@ export default function Entregas() {
   const [estado, setEstado] = useState<EstadoEntrega | undefined>(undefined);
   const [rango, setRango] = useState<{ desde: string; hasta: string } | undefined>(undefined);
   const listado = useListadoPaginado(cargarEntregas, { organizacion, estado, ...rango });
-  const [armando, setArmando] = useState(false);
+  // si llega desde un boton del panel ("Registrar donación", "Nueva entrega"), el formulario ya arranca abierto
+  const location = useLocation();
+  const [armando, setArmando] = useState(() => (location.state as { nuevo?: boolean } | null)?.nuevo === true);
 
   const cambiarEstado = async (entrega: ResumenEntrega, nuevo: "ENTREGADA" | "CANCELADA") => {
     try {

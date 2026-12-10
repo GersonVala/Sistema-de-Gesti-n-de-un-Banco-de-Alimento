@@ -80,3 +80,17 @@ export function textoMes(mes: string, forma: "corto" | "largo"): string {
   // el corto con mayuscula inicial ("Jul"): es la etiqueta de una columna, no una palabra en el medio de una frase
   return forma === "corto" ? MESES_LARGOS[indice]!.slice(0, 3) : `${MESES_LARGOS[indice]} ${anio}`;
 }
+
+// el dia de hoy en Argentina, para el saludo del panel ("Miércoles 10 de diciembre")
+// con la zona horaria fija: a las 23 hs de aca en UTC ya es el dia siguiente
+export function textoHoy(ahora: Date = new Date()): string {
+  const partes = new Intl.DateTimeFormat("es-AR", {
+    timeZone: "America/Argentina/Buenos_Aires",
+    weekday: "long",
+    day: "numeric",
+    month: "long",
+  }).formatToParts(ahora);
+  const parte = (tipo: Intl.DateTimeFormatPartTypes) => partes.find((p) => p.type === tipo)!.value;
+  const dia = parte("weekday");
+  return `${dia[0]!.toUpperCase()}${dia.slice(1)} ${parte("day")} de ${parte("month")}`;
+}
