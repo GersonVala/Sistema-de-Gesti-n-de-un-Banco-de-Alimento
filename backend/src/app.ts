@@ -4,6 +4,7 @@ import express from "express";
 import cors from "cors";
 import { manejarErrores, rutaNoEncontrada } from "./middleware/errores.js";
 import { authRoutes } from "./routes/auth.routes.js";
+import { donantesRoutes } from "./routes/donantes.routes.js";
 
 // aca se crea la app. este archivo solo la CONFIGURA, no la arranca (eso esta en index.ts)
 // lo separo asi para q despues los tests con supertest puedan usar la app sin levantar el server
@@ -23,6 +24,7 @@ app.get("/api/health", (_req, res) => {
 
 // rutas de la api: cada grupo tiene su archivo en routes/ y se monta con un prefijo
 app.use("/api/auth", authRoutes);
+app.use("/api/donantes", donantesRoutes);
 
 // ---- estos dos van SIEMPRE al final, despues de todas las rutas ----
 // el orden importa: express prueba los app.use/app.get de arriba hacia abajo

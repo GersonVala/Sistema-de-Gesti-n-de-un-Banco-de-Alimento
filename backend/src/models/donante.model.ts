@@ -17,13 +17,26 @@ export interface IDonante {
   telefono?: string;
 }
 
+// [valor, "mensaje"] = la regla y el mensaje en español q devuelve la api si no se cumple
 const donanteSchema = new Schema<IDonante>(
   {
-    nombre: { type: String, required: true, trim: true },
-    tipo: { type: String, enum: Object.values(TIPO_DONANTE), required: true },
+    nombre: {
+      type: String,
+      required: [true, "El nombre es obligatorio"],
+      trim: true,
+      maxlength: [100, "El nombre puede tener hasta 100 caracteres"],
+    },
+    // {VALUE} lo reemplaza mongoose por lo q vino (ej "El tipo ONG no existe")
+    tipo: {
+      type: String,
+      enum: { values: Object.values(TIPO_DONANTE), message: "El tipo {VALUE} no existe" },
+      required: [true, "El tipo es obligatorio"],
+    },
     // email y telefono no tienen required xq son opcionales (coincide con el ? de la interface)
-    email: { type: String, lowercase: true, trim: true },
-    telefono: { type: String, trim: true },
+    // match solo se valida si viene un valor: si no viene, no se queja
+    email: { type: String, lowercase: true, trim: true, match: [/^\S+@\S+\.\S+$/, "El email no es válido"] },
+    // numeros, espacios, guiones, parentesis y el + de los internacionales. entre 6 y 20 caracteres
+    telefono: { type: String, trim: true, match: [/^[\d\s()+-]{6,20}$/, "El teléfono no es válido"] },
   },
   { timestamps: true },
 );
