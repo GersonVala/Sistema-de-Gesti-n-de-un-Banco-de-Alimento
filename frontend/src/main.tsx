@@ -6,6 +6,7 @@ import { ConfigProvider } from "antd";
 // textos de antd en español (paginacion, botones de las tablas, etc)
 import esES from "antd/locale/es_ES";
 import App from "./App";
+import { AuthProvider } from "./context/AuthProvider";
 import { tema } from "./configs/tema";
 import "./index.css";
 
@@ -18,7 +19,10 @@ createRoot(document.getElementById("root")!).render(
     <ConfigProvider locale={esES} theme={tema}>
       {/* BrowserRouter habilita las rutas, todo lo q este adentro puede usar Routes, useNavigate, etc */}
       <BrowserRouter>
-        <App />
+        {/* AuthProvider comparte quien esta logueado con toda la app. va ADENTRO del router xq usa useNavigate */}
+        <AuthProvider>
+          <App />
+        </AuthProvider>
       </BrowserRouter>
     </ConfigProvider>
   </StrictMode>,
