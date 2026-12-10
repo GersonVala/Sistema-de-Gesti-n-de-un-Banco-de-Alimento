@@ -23,7 +23,9 @@ const TEMA_BANDA = {
 export default function EncabezadoPagina({ titulo, ilustracion, acciones, children }: EncabezadoPaginaProps) {
   // index.css no lee tema.ts: le paso los colores y el espacio como variables de CSS
   const variables = {
-    "--banda-fondo": COLORES.violeta,
+    // degrade del violeta oscuro del logo al violeta del sitio
+    "--banda-desde": COLORES.violetaOscuro,
+    "--banda-hasta": COLORES.violeta,
     "--banda-acento": COLORES.dorado,
     "--fondo-ilustracion": COLORES.violeta,
     "--espacio-pagina": `${ESPACIO_PAGINA}px`,
@@ -42,7 +44,7 @@ export default function EncabezadoPagina({ titulo, ilustracion, acciones, childr
             </ConfigProvider>
           )}
         </div>
-        <Ilustracion nombre={ilustracion} ancho={176} className="encabezado-ilustracion" />
+        <Ilustracion nombre={ilustracion} ancho={120} className="encabezado-ilustracion" />
       </div>
       {children && <div className="encabezado-extra">{children}</div>}
     </header>

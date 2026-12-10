@@ -144,7 +144,8 @@ export default function Panel() {
                         <BloqueFecha fecha={entrega.fecha} />
                         <div className="lista-entregas-textos">
                           <span className="lista-entregas-nombre">{entrega.organizacion.nombre}</span>
-                          <Typography.Text type="secondary">{formatearFecha(entrega.fecha)}</Typography.Text>
+                          {/* la fecha ya se ve en el bloque de calendario: escrita, solo para el lector de pantalla */}
+                          <span className="solo-lector">{formatearFecha(entrega.fecha)}</span>
                         </div>
                         <TagCuando fecha={entrega.fecha} />
                       </li>

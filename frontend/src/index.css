@@ -377,8 +377,11 @@ h1.login-titulo.ant-typography {
 /* el padding de abajo es mas grande xq la hoja blanca se monta encima (ver .hoja) */
 .encabezado-pagina {
   margin: calc(var(--espacio-pagina) * -1) calc(var(--espacio-pagina) * -1) 0;
-  padding: 32px var(--espacio-pagina) 72px;
-  background: var(--banda-fondo);
+  padding: 20px var(--espacio-pagina) 64px;
+  /* un patron de puntos muy suave arriba del degrade: le da textura sin competir con el titulo */
+  background:
+    radial-gradient(rgba(255, 255, 255, 0.1) 1px, transparent 1.5px) 0 0 / 18px 18px,
+    linear-gradient(120deg, var(--banda-desde), var(--banda-hasta));
   color: #ffffff;
 }
 .encabezado-contenido {
@@ -394,11 +397,11 @@ h1.login-titulo.ant-typography {
 }
 h1.ant-typography.encabezado-titulo {
   color: #ffffff;
-  margin: 0 0 6px;
-  font-size: clamp(30px, 4vw, 40px);
+  margin: 0;
+  font-size: clamp(26px, 3vw, 34px);
 }
 .encabezado-acciones {
-  margin-top: 16px;
+  margin-top: 12px;
   display: flex;
   flex-wrap: wrap;
   gap: 8px;
@@ -427,7 +430,7 @@ h1.ant-typography.encabezado-titulo {
   margin: -48px auto 0;
   padding: 20px;
   background: #ffffff;
-  border-radius: 10px;
+  border-radius: 16px;
   box-shadow:
     0 1px 2px rgba(40, 20, 60, 0.06),
     0 8px 24px rgba(40, 20, 60, 0.08);
@@ -500,16 +503,19 @@ h2.ant-typography.seccion-titulo {
   flex-direction: column;
   padding: 16px;
   background: #ffffff;
-  border: 1px solid rgba(40, 20, 60, 0.1);
-  border-radius: 10px;
+  border: 1px solid rgba(40, 20, 60, 0.08);
+  border-radius: 14px;
+  box-shadow: 0 1px 2px rgba(40, 20, 60, 0.04);
   transition:
-    box-shadow 0.15s ease,
-    border-color 0.15s ease;
+    transform 0.18s ease-out,
+    box-shadow 0.18s ease-out,
+    border-color 0.18s ease-out;
 }
-/* al pasar el mouse se "levanta" un poco: avisa q es una pieza aparte, sin moverla de lugar */
+/* al pasar el mouse se levanta 2px: avisa q es una pieza aparte */
 .tarjeta:hover {
-  border-color: color-mix(in srgb, var(--color-violeta) 35%, transparent);
-  box-shadow: 0 6px 18px rgba(40, 20, 60, 0.08);
+  transform: translateY(-2px);
+  border-color: color-mix(in srgb, var(--color-violeta) 30%, transparent);
+  box-shadow: 0 10px 24px rgba(40, 20, 60, 0.1);
 }
 .tarjeta-cabecera {
   display: flex;
@@ -546,9 +552,9 @@ h2.ant-typography.seccion-titulo {
 .tarjeta-acciones {
   display: flex;
   justify-content: flex-end;
-  gap: 8px;
-  margin-top: 16px;
-  padding-top: 12px;
+  gap: 4px;
+  margin-top: 12px;
+  padding-top: 8px;
   border-top: 1px solid rgba(40, 20, 60, 0.08);
 }
 /* un dato con su icono (email, telefono, direccion) */
@@ -775,5 +781,43 @@ h2.ant-typography.seccion-titulo {
 @media (prefers-reduced-motion: reduce) {
   .grafico-columna {
     transition: none;
+  }
+}
+
+/* ---------- detalles de todo el sitio ---------- */
+/* foco violeta bien visible para quien navega con el teclado (el mouse no lo muestra: es :focus-visible) */
+a:focus-visible,
+[tabindex]:focus-visible {
+  outline: 2px solid var(--color-violeta);
+  outline-offset: 2px;
+  border-radius: 4px;
+}
+/* un dato q falta ("Sin email") se dice, pero mas chico y con el icono apagado: no compite con los q si estan */
+.dato:has(.ant-typography-secondary) {
+  font-size: 12px;
+}
+.dato:has(.ant-typography-secondary) .dato-icono {
+  opacity: 0.5;
+}
+/* los recuadros entran de a uno al cargar (8px de abajo, 40ms entre cada uno) */
+.grilla > li {
+  animation: grilla-entrar 0.28s ease-out both;
+  animation-delay: calc(var(--i, 0) * 40ms);
+}
+@keyframes grilla-entrar {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+/* quien pidio menos movimiento en su compu: nada se mueve */
+@media (prefers-reduced-motion: reduce) {
+  .grilla > li {
+    animation: none;
+  }
+  .tarjeta,
+  .tarjeta:hover {
+    transition: none;
+    transform: none;
   }
 }

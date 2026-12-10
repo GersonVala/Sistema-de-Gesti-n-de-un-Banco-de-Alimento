@@ -43,8 +43,11 @@ export default function Grilla<T>({
       ) : (
         // ul + li: el lector de pantalla anuncia "lista, 10 elementos"
         <ul aria-label={etiqueta} className="grilla" style={{ "--grilla-min": `${anchoMinimo}px` } as CSSProperties}>
-          {items.map((item) => (
-            <li key={clave(item)}>{children(item)}</li>
+          {/* --i: el orden de cada recuadro, para q entren uno atras del otro (ver .grilla en index.css) */}
+          {items.map((item, i) => (
+            <li key={clave(item)} style={{ "--i": Math.min(i, 12) } as CSSProperties}>
+              {children(item)}
+            </li>
           ))}
         </ul>
       )}

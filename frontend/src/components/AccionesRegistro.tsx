@@ -1,6 +1,8 @@
 // editar y borrar un registro, con la pregunta antes de borrar
 // antes estaba copiado igual en donantes, organizaciones y productos: ahora se escribe una sola vez
-import { Button, Popconfirm, Space } from "antd";
+// son botones de icono (asi no le ganan al contenido de la tarjeta): el tooltip dice q hacen al pasar el mouse
+// y el aria-label se lo dice al lector de pantalla
+import { Button, Popconfirm, Space, Tooltip } from "antd";
 import { DeleteOutlined, EditOutlined } from "@ant-design/icons";
 
 interface AccionesRegistroProps {
@@ -14,10 +16,10 @@ interface AccionesRegistroProps {
 
 export default function AccionesRegistro({ nombre, preguntaBorrar, onEditar, onBorrar }: AccionesRegistroProps) {
   return (
-    <Space>
-      <Button size="small" icon={<EditOutlined />} aria-label={`Editar ${nombre}`} onClick={onEditar}>
-        Editar
-      </Button>
+    <Space size={4}>
+      <Tooltip title="Editar">
+        <Button type="text" icon={<EditOutlined />} aria-label={`Editar ${nombre}`} onClick={onEditar} />
+      </Tooltip>
       <Popconfirm
         title={preguntaBorrar}
         description="Esta acción no se puede deshacer."
@@ -26,9 +28,9 @@ export default function AccionesRegistro({ nombre, preguntaBorrar, onEditar, onB
         okButtonProps={{ danger: true }}
         onConfirm={onBorrar}
       >
-        <Button size="small" danger icon={<DeleteOutlined />} aria-label={`Borrar ${nombre}`}>
-          Borrar
-        </Button>
+        <Tooltip title="Borrar">
+          <Button type="text" danger icon={<DeleteOutlined />} aria-label={`Borrar ${nombre}`} />
+        </Tooltip>
       </Popconfirm>
     </Space>
   );
