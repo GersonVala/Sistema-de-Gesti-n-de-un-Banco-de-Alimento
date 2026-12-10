@@ -14,17 +14,19 @@ interface TarjetaProps {
   children?: ReactNode;
   // el menu "⋯" (editar, eliminar): arriba a la derecha, asi no ocupa un renglon entero
   menu?: ReactNode;
+  // algo q ya paso (ej una campaña finalizada): se ve mas apagado
+  apagada?: boolean;
   // botones grandes abajo (ej "Asignar contraseña"). si no hay, no se dibuja la linea de separacion
   acciones?: ReactNode;
   // 2 en las grillas de una pantalla (abajo del h1), 3 si va adentro de una seccion con su h2 (ej el panel)
   nivelTitulo?: 2 | 3;
 }
 
-export default function Tarjeta({ titulo, subtitulo, marca, etiqueta, children, menu, acciones, nivelTitulo = 2 }: TarjetaProps) {
+export default function Tarjeta({ titulo, subtitulo, marca, etiqueta, children, menu, acciones, nivelTitulo = 2, apagada = false }: TarjetaProps) {
   const Titulo = nivelTitulo === 3 ? "h3" : "h2";
   return (
     // article = una pieza de contenido completa por si sola (el lector de pantalla la puede recorrer de a una)
-    <article className="tarjeta">
+    <article className={apagada ? "tarjeta tarjeta-apagada" : "tarjeta"}>
       <div className="tarjeta-cabecera">
         {marca}
         <div className="tarjeta-titulos">

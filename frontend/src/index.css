@@ -612,10 +612,33 @@ h2.ant-typography.seccion-titulo {
   border-color: color-mix(in srgb, var(--color-violeta) 30%, transparent);
   box-shadow: 0 10px 24px rgba(40, 20, 60, 0.1);
 }
+/* cabecera en grilla: [marca] [titulo] [menu], y la etiqueta abajo del titulo
+   asi el titulo usa todo el ancho y no se parte a mitad de palabra */
 .tarjeta-cabecera {
-  display: flex;
-  align-items: flex-start;
-  gap: 12px;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  grid-template-areas:
+    "marca titulos menu"
+    "marca etiqueta menu";
+  align-items: start;
+  column-gap: 12px;
+  row-gap: 6px;
+}
+/* sin marca (ej organizaciones): no deja una columna vacia */
+.tarjeta-cabecera:has(> .tarjeta-titulos:first-child) {
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-areas:
+    "titulos menu"
+    "etiqueta menu";
+}
+.tarjeta-cabecera > :first-child:not(.tarjeta-titulos) {
+  grid-area: marca;
+}
+.tarjeta-titulos {
+  grid-area: titulos;
+}
+.tarjeta-menu {
+  grid-area: menu;
 }
 .tarjeta-titulos {
   flex: 1;
@@ -634,7 +657,8 @@ h2.ant-typography.seccion-titulo {
   font-size: 13px;
 }
 .tarjeta-etiqueta {
-  flex: none;
+  grid-area: etiqueta;
+  justify-self: start;
 }
 .tarjeta-cuerpo {
   flex: 1;
@@ -1277,4 +1301,48 @@ h2.fila-lista-titulo {
   .barra-herramientas .ant-segmented-item-label {
     padding-inline: 7px;
   }
+}
+
+/* ---------- una grilla partida en secciones (Grilla.tsx con grupos, ej campañas) ---------- */
+.grilla-grupo + .grilla-grupo {
+  margin-top: 24px;
+}
+h2.grilla-grupo-titulo {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0 0 12px;
+  font-size: 16px;
+  font-weight: 600;
+  color: var(--color-texto-marca);
+}
+.grilla-grupo-cantidad {
+  min-width: 22px;
+  padding: 0 7px;
+  border-radius: 11px;
+  background: color-mix(in srgb, var(--color-violeta) 10%, #ffffff);
+  font-size: 12px;
+  line-height: 22px;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+
+/* ---------- una tarjeta de algo q ya paso (ej campaña finalizada) ---------- */
+/* fondo gris y la fecha sin color; el texto sigue con su contraste (no uso opacity, q lo bajaria) */
+.tarjeta-apagada {
+  background: #faf9fc;
+  box-shadow: none;
+}
+.tarjeta-apagada .bloque-fecha {
+  filter: grayscale(1);
+}
+
+/* ---------- cuanto lleva una campaña en curso (ProgresoCampania.tsx) ---------- */
+.progreso-campania {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--color-texto-marca);
+}
+.progreso-campania .ant-progress {
+  margin: 0;
 }

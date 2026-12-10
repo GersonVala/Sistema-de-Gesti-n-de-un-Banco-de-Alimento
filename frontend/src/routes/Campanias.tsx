@@ -11,6 +11,7 @@ import Tarjeta from "../components/Tarjeta";
 import Vacio from "../components/Vacio";
 import { CalendarOutlined, EnvironmentOutlined, PlusOutlined, TeamOutlined } from "@ant-design/icons";
 import FormularioCampania from "../components/FormularioCampania";
+import ProgresoCampania from "../components/ProgresoCampania";
 import { useAuth } from "../hooks/useAuth";
 import { useListadoPaginado } from "../hooks/useListadoPaginado";
 import { useValorDemorado } from "../hooks/useValorDemorado";
@@ -40,6 +41,13 @@ const cargarCampanias = async (filtros: FiltrosCampanias) => {
 function textoFechas({ fechaInicio, fechaFin }: Campania): string {
   return fechaInicio === fechaFin ? formatearFecha(fechaInicio) : `${formatearFecha(fechaInicio)} al ${formatearFecha(fechaFin)}`;
 }
+
+// las secciones, en el orden en q se muestran
+const GRUPOS: { clave: EstadoCampania; titulo: string }[] = [
+  { clave: "EN_CURSO", titulo: "En curso" },
+  { clave: "PROXIMA", titulo: "Próximas" },
+  { clave: "FINALIZADA", titulo: "Finalizadas" },
+];
 
 export default function Campanias() {
   const { usuario } = useAuth();
@@ -128,9 +136,15 @@ export default function Campanias() {
           )
         }
         anchoMinimo={300}
+        // la pagina partida por estado: lo q esta pasando ahora arriba, lo q ya paso al final
+        grupos={GRUPOS}
+        grupoDe={estadoCampania}
       >
         {(campania) => (
           <Tarjeta
+            // h3: adentro de la seccion de su estado (h2)
+            nivelTitulo={3}
+            apagada={estadoCampania(campania) === "FINALIZADA"}
             titulo={campania.nombre}
             subtitulo={campania.descripcion}
             marca={<BloqueFecha fecha={campania.fechaInicio} />}
@@ -150,6 +164,9 @@ export default function Campanias() {
           >
             <Dato icono={<EnvironmentOutlined />}>{campania.lugar}</Dato>
             <Dato icono={<CalendarOutlined />}>{textoFechas(campania)}</Dato>
+            {estadoCampania(campania) === "EN_CURSO" && (
+              <ProgresoCampania fechaInicio={campania.fechaInicio} fechaFin={campania.fechaFin} />
+            )}
             <Dato icono={<TeamOutlined />} faltante="Sin voluntarios">
               {campania.voluntarios.length > 0 && (
                 <Flex wrap gap={4}>

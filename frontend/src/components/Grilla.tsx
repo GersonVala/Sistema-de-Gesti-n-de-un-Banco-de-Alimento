@@ -21,6 +21,9 @@ interface GrillaProps<T> {
   anchoMinimo?: number;
   // "grilla" (recuadros) o "lista" (renglones compactos): cambia solo como se acomodan
   forma?: "grilla" | "lista";
+  // opcional: partir la pagina en secciones (ej campañas en curso / proximas / finalizadas), en este orden
+  grupos?: { clave: string; titulo: string }[];
+  grupoDe?: (item: T) => string;
   children: (item: T) => ReactNode;
 }
 
@@ -36,8 +39,26 @@ export default function Grilla<T>({
   vacio,
   anchoMinimo = 280,
   forma = "grilla",
+  grupos,
+  grupoDe,
   children,
 }: GrillaProps<T>) {
+  // una lista de recuadros (la misma con o sin grupos)
+  const lista = (elementos: T[], nombre: string) => (
+    <ul
+      aria-label={nombre}
+      className={forma === "lista" ? "lista-filas" : "grilla"}
+      style={{ "--grilla-min": `${anchoMinimo}px` } as CSSProperties}
+    >
+      {/* --i: el orden de cada recuadro, para q entren uno atras del otro (ver .grilla en index.css) */}
+      {elementos.map((item, i) => (
+        <li key={clave(item)} style={{ "--i": Math.min(i, 12) } as CSSProperties}>
+          {children(item)}
+        </li>
+      ))}
+    </ul>
+  );
+
   // la primera carga (todavia sin nada): recuadros esqueleto con la forma de las tarjetas
   if (cargando && items.length === 0) {
     return <EsqueletoListado forma={forma === "lista" ? "tabla" : "tarjetas"} anchoMinimo={anchoMinimo} />;
@@ -49,18 +70,24 @@ export default function Grilla<T>({
         vacio
       ) : (
         // ul + li: el lector de pantalla anuncia "lista, 10 elementos"
-        <ul
-          aria-label={etiqueta}
-          className={forma === "lista" ? "lista-filas" : "grilla"}
-          style={{ "--grilla-min": `${anchoMinimo}px` } as CSSProperties}
-        >
-          {/* --i: el orden de cada recuadro, para q entren uno atras del otro (ver .grilla en index.css) */}
-          {items.map((item, i) => (
-            <li key={clave(item)} style={{ "--i": Math.min(i, 12) } as CSSProperties}>
-              {children(item)}
-            </li>
-          ))}
-        </ul>
+        grupos && grupoDe ? (
+          // solo los grupos q tienen algo en esta pagina
+          grupos.map((grupo) => {
+            const delGrupo = items.filter((item) => grupoDe(item) === grupo.clave);
+            if (delGrupo.length === 0) return null;
+            return (
+              <section key={grupo.clave} className="grilla-grupo">
+                <h2 className="grilla-grupo-titulo">
+                  {grupo.titulo}
+                  <span className="grilla-grupo-cantidad">{delGrupo.length}</span>
+                </h2>
+                {lista(delGrupo, grupo.titulo)}
+              </section>
+            );
+          })
+        ) : (
+          lista(items, etiqueta)
+        )
       )}
       {total > 0 && (
         <Pagination

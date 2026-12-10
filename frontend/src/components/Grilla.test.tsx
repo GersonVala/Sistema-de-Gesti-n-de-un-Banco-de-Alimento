@@ -1,6 +1,6 @@
 // la grilla de recuadros: lo mismo q una tabla con paginacion del back, pero en tarjetas
 import { describe, expect, it, vi } from "vitest";
-import { render, screen } from "@testing-library/react";
+import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import Grilla from "./Grilla";
 
@@ -72,5 +72,42 @@ describe("Grilla", () => {
     const lista = screen.getByRole("list", { name: "Organizaciones" });
     expect(lista).toHaveClass("lista-filas");
     expect(lista).not.toHaveClass("grilla");
+  });
+});
+
+describe("Grilla agrupada", () => {
+  const frutas = [
+    { id: "1", nombre: "Manzana", tipo: "fruta" },
+    { id: "2", nombre: "Lechuga", tipo: "verdura" },
+    { id: "3", nombre: "Pera", tipo: "fruta" },
+  ];
+
+  it("arma una seccion por grupo, en el orden dado, con cuantos tiene, y saltea los vacios", () => {
+    render(
+      <Grilla
+        etiqueta="Alimentos"
+        items={frutas}
+        clave={(f) => f.id}
+        cargando={false}
+        total={3}
+        pagina={1}
+        limite={10}
+        onPagina={() => {}}
+        vacio={null}
+        grupos={[
+          { clave: "verdura", titulo: "Verduras" },
+          { clave: "carne", titulo: "Carnes" },
+          { clave: "fruta", titulo: "Frutas" },
+        ]}
+        grupoDe={(f) => f.tipo}
+      >
+        {(f) => <span>{f.nombre}</span>}
+      </Grilla>,
+    );
+
+    const titulos = screen.getAllByRole("heading", { level: 2 }).map((h) => h.textContent);
+    expect(titulos).toEqual(["Verduras1", "Frutas2"]);
+    expect(within(screen.getByRole("list", { name: "Frutas" })).getAllByRole("listitem")).toHaveLength(2);
+    expect(screen.queryByRole("list", { name: "Carnes" })).toBeNull();
   });
 });

@@ -19,6 +19,12 @@ vi.mock("../services/campanias", async (original) => ({
 }));
 vi.mock("../hooks/useAuth", () => ({ useAuth: vi.fn() }));
 
+// un dia contado desde hoy (en Argentina), en el formato del back
+function diaDesdeHoy(n: number) {
+  const hoy = new Intl.DateTimeFormat("en-CA", { timeZone: "America/Argentina/Buenos_Aires" }).format(new Date());
+  return new Date(new Date(`${hoy}T00:00:00.000Z`).getTime() + n * 86_400_000).toISOString();
+}
+
 // fechas lejanas: el estado no depende del dia en q se corre el test
 const colecta: Campania = {
   _id: "c1",
@@ -38,6 +44,15 @@ const vieja: Campania = {
   lugar: "Plaza Flores",
   fechaInicio: "2020-07-01T00:00:00.000Z",
   fechaFin: "2020-07-01T00:00:00.000Z",
+  voluntarios: [],
+};
+// en curso: empezo hace 2 dias y termina en 2 (va por el dia 3 de 5)
+const enCurso: Campania = {
+  _id: "c3",
+  nombre: "Colecta en la escuela",
+  lugar: "Escuela N° 12",
+  fechaInicio: diaDesdeHoy(-2),
+  fechaFin: diaDesdeHoy(2),
   voluntarios: [],
 };
 
@@ -85,6 +100,22 @@ describe("listado", () => {
     expect(within(fila("Colecta de invierno")).getByText("01/07/2020")).toBeInTheDocument();
     expect(within(fila("Colecta de invierno")).getByText("Finalizada")).toBeInTheDocument();
     expect(within(fila("Colecta de invierno")).getByText("Sin voluntarios")).toBeInTheDocument();
+  });
+
+  it("agrupa la pagina en secciones: primero las en curso, despues las proximas y al final las finalizadas", async () => {
+    vi.mocked(listarCampanias).mockResolvedValue({ campanias: [colecta, enCurso, vieja], total: 3, pagina: 1, limite: 10 });
+    dibujarComo("COORDINADOR");
+    await listadoListo();
+
+    const secciones = screen.getAllByRole("heading", { level: 2, name: /^(En curso|Próximas|Finalizadas)/ });
+    expect(secciones.map((h) => h.textContent)).toEqual(["En curso1", "Próximas1", "Finalizadas1"]);
+    expect(within(screen.getByRole("list", { name: "En curso" })).getByText("Colecta en la escuela")).toBeInTheDocument();
+    // la en curso dice en q dia va
+    expect(within(fila("Colecta en la escuela")).getByText("Día 3 de 5")).toBeInTheDocument();
+    expect(within(fila("Colecta en el club")).queryByText(/^Día /)).toBeNull();
+    // la finalizada queda apagada (ya no hay nada q hacer con ella)
+    expect(fila("Colecta de invierno")).toHaveClass("tarjeta-apagada");
+    expect(fila("Colecta en el club")).not.toHaveClass("tarjeta-apagada");
   });
 
   it("filtrar por estado se lo pide al back", async () => {
