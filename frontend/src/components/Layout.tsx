@@ -1,8 +1,24 @@
 // el Layout de antd lo renombro a AntLayout xq mi componente tambien se llama Layout
 import { Layout as AntLayout, Avatar, Button, Drawer, Dropdown, Grid, Menu } from "antd";
 import type { MenuProps } from "antd";
-import { DownOutlined, LogoutOutlined, MenuOutlined, UserOutlined } from "@ant-design/icons";
-import { useState, type CSSProperties } from "react";
+import {
+  AppstoreOutlined,
+  CarOutlined,
+  DashboardOutlined,
+  DatabaseOutlined,
+  DownOutlined,
+  ExportOutlined,
+  GiftOutlined,
+  HomeOutlined,
+  ImportOutlined,
+  KeyOutlined,
+  LogoutOutlined,
+  MenuOutlined,
+  NotificationOutlined,
+  TeamOutlined,
+  UserOutlined,
+} from "@ant-design/icons";
+import { useState, type CSSProperties, type ReactNode } from "react";
 import { Link, NavLink, Outlet, useLocation } from "react-router-dom";
 import { COLORES, ESPACIO_PAGINA } from "../configs/tema";
 import { useAuth } from "../hooks/useAuth";
@@ -14,11 +30,14 @@ const { Header, Content } = AntLayout;
 interface OpcionMenu {
   ruta: string;
   texto: string;
+  // el icono ayuda a reconocer la pantalla de un vistazo (siempre va con el texto, nunca solo)
+  icono: ReactNode;
   // q roles la ven. si no tiene, la ven todos
   roles?: Rol[];
 }
 interface GrupoMenu {
   texto: string;
+  icono: ReactNode;
   opciones: OpcionMenu[];
 }
 type ItemNavegacion = OpcionMenu | GrupoMenu;
@@ -26,28 +45,30 @@ type ItemNavegacion = OpcionMenu | GrupoMenu;
 // toda la navegacion de la app en un solo lugar. la usan la barra (compu) y el menu lateral (celu)
 // agrupo las pantallas q van juntas en el trabajo: lo q entra (donantes y donaciones) y lo q sale (organizaciones y entregas)
 const NAVEGACION: ItemNavegacion[] = [
-  { ruta: "/panel", texto: "Panel", roles: [ROL.COORDINADOR] },
+  { ruta: "/panel", texto: "Panel", icono: <DashboardOutlined />, roles: [ROL.COORDINADOR] },
   {
     texto: "Donaciones",
+    icono: <GiftOutlined />,
     opciones: [
-      { ruta: "/donantes", texto: "Donantes" },
-      { ruta: "/donaciones", texto: "Donaciones recibidas" },
+      { ruta: "/donantes", texto: "Donantes", icono: <TeamOutlined /> },
+      { ruta: "/donaciones", texto: "Donaciones recibidas", icono: <ImportOutlined /> },
       // el catalogo de lo q se puede donar: va con las donaciones
-      { ruta: "/productos", texto: "Productos" },
+      { ruta: "/productos", texto: "Productos", icono: <AppstoreOutlined /> },
       // cuanto hay de cada producto: lo q entro con las donaciones menos lo q salio en entregas
-      { ruta: "/stock", texto: "Stock" },
+      { ruta: "/stock", texto: "Stock", icono: <DatabaseOutlined /> },
     ],
   },
   {
     texto: "Distribución",
+    icono: <CarOutlined />,
     opciones: [
-      { ruta: "/organizaciones", texto: "Organizaciones" },
-      { ruta: "/entregas", texto: "Entregas" },
+      { ruta: "/organizaciones", texto: "Organizaciones", icono: <HomeOutlined /> },
+      { ruta: "/entregas", texto: "Entregas", icono: <ExportOutlined /> },
     ],
   },
-  { ruta: "/campanias", texto: "Campañas" },
+  { ruta: "/campanias", texto: "Campañas", icono: <NotificationOutlined /> },
   // los pedidos de "olvide mi contraseña": los atiende el coordinador
-  { ruta: "/solicitudes", texto: "Contraseñas", roles: [ROL.COORDINADOR] },
+  { ruta: "/solicitudes", texto: "Contraseñas", icono: <KeyOutlined />, roles: [ROL.COORDINADOR] },
 ];
 
 // "type guard": le dice a TS q si devuelve true, el item es un GrupoMenu (y ahi me deja usar .opciones)
@@ -68,7 +89,11 @@ function navegacionPara(rol: Rol): ItemNavegacion[] {
 
 // convierte opciones en items del Menu/Dropdown de antd. el label es un <Link> para q anden ctrl+click y el clic del medio
 function aItemsDeAntd(opciones: OpcionMenu[]): MenuProps["items"] {
-  return opciones.map((opcion) => ({ key: opcion.ruta, label: <Link to={opcion.ruta}>{opcion.texto}</Link> }));
+  return opciones.map((opcion) => ({
+    key: opcion.ruta,
+    icon: opcion.icono,
+    label: <Link to={opcion.ruta}>{opcion.texto}</Link>,
+  }));
 }
 
 // la misma navegacion pero para el menu lateral del celu: los grupos se muestran como titulos con sus opciones abajo
@@ -76,13 +101,17 @@ function aItemsCelular(navegacion: ItemNavegacion[]): MenuProps["items"] {
   return navegacion.map((item) =>
     esGrupo(item)
       ? { key: item.texto, type: "group" as const, label: item.texto, children: aItemsDeAntd(item.opciones) }
-      : { key: item.ruta, label: <Link to={item.ruta}>{item.texto}</Link> },
+      : { key: item.ruta, icon: item.icono, label: <Link to={item.ruta}>{item.texto}</Link> },
   );
 }
 
-// el index.css no puede leer tema.ts, asi q le paso el dorado como variable de CSS desde aca
-// (sigue habiendo un solo lugar donde se define el color)
-const VARIABLES_CSS = { "--nav-acento": COLORES.dorado } as CSSProperties;
+// el index.css no puede leer tema.ts, asi q le paso los colores como variables de CSS desde aca
+// (sigue habiendo un solo lugar donde se define cada color)
+const VARIABLES_CSS = {
+  "--nav-acento": COLORES.dorado,
+  "--color-violeta": COLORES.violeta,
+  "--color-violeta-oscuro": COLORES.violetaOscuro,
+} as CSSProperties;
 
 // el "marco" de la app: barra violeta arriba (logo + navegacion + cuenta) y abajo el contenido q cambia segun la ruta
 export default function Layout() {
@@ -108,7 +137,7 @@ export default function Layout() {
   ];
 
   return (
-    <AntLayout style={{ minHeight: "100vh" }}>
+    <AntLayout style={{ ...VARIABLES_CSS, minHeight: "100vh" }}>
       {/* link invisible q aparece al apretar Tab: deja saltar el menu e ir directo al contenido (accesibilidad) */}
       <a href="#contenido" className="saltar-contenido">
         Saltar al contenido
@@ -120,7 +149,6 @@ export default function Layout() {
       <Header
         className="barra-superior"
         style={{
-          ...VARIABLES_CSS,
           position: "sticky",
           top: 0,
           zIndex: 10,
@@ -155,6 +183,9 @@ export default function Layout() {
                         item.opciones.some((opcion) => opcion.ruta === location.pathname) ? "nav-item activo" : "nav-item"
                       }
                     >
+                      <span className="nav-icono" aria-hidden="true">
+                        {item.icono}
+                      </span>
                       {item.texto}
                       {/* la flechita avisa q tiene opciones adentro. aria-hidden: es decorativa para el lector de pantalla */}
                       <DownOutlined aria-hidden className="nav-flecha" />
@@ -167,6 +198,9 @@ export default function Layout() {
                     to={item.ruta}
                     className={({ isActive }) => (isActive ? "nav-item activo" : "nav-item")}
                   >
+                    <span className="nav-icono" aria-hidden="true">
+                      {item.icono}
+                    </span>
                     {item.texto}
                   </NavLink>
                 ),

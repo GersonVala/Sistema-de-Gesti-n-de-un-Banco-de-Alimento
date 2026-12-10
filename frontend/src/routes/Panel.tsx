@@ -1,11 +1,14 @@
 // panel del coordinador: los numeros del dia, lo q hay q atender y las tablas de stock, entregas y vencimientos
 // todo sale de un solo pedido al back (GET /api/panel)
 import { useEffect, useState } from "react";
-import { Alert, Card, Col, Row, Statistic, Table, Tag, Typography, theme } from "antd";
+import type { ReactNode } from "react";
+import { Alert, Col, Row, Statistic, Table, Tag, Typography, theme } from "antd";
 import type { TableColumnsType } from "antd";
 import { Link } from "react-router-dom";
+import EncabezadoPagina from "../components/EncabezadoPagina";
 import TagVencimiento from "../components/TagVencimiento";
-import { COLORES, ESPACIO_PAGINA } from "../configs/tema";
+import Vacio from "../components/Vacio";
+import { COLORES } from "../configs/tema";
 import { mensajeDeError } from "../services/auth";
 import { formatearCantidad } from "../services/productos";
 import { obtenerResumenPanel, type EntregaProxima, type ResumenPanel } from "../services/panel";
@@ -45,6 +48,21 @@ const COLUMNAS_VENCER: TableColumnsType<LotePorVencer> = [
   { title: "Vence", key: "vence", render: (_, l) => <TagVencimiento fecha={l.fechaVencimiento} /> },
 ];
 
+// una seccion de la hoja del panel: titulo a la izquierda, link a la pantalla completa a la derecha, la tabla abajo
+function SeccionPanel({ titulo, link, children }: { titulo: string; link: ReactNode; children: ReactNode }) {
+  return (
+    <section>
+      <div className="seccion-encabezado">
+        <Typography.Title level={2} className="seccion-titulo">
+          {titulo}
+        </Typography.Title>
+        {link}
+      </div>
+      {children}
+    </section>
+  );
+}
+
 export default function Panel() {
   const [resumen, setResumen] = useState<ResumenPanel | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -59,12 +77,17 @@ export default function Panel() {
 
   const cargando = resumen === null && error === null;
 
-  // los numeros de la banda: en blanco sobre el violeta y centrados
+  // los numeros de la banda: en blanco sobre el violeta
   // tabular-nums = todos los digitos del mismo ancho, asi los numeros no "bailan" cuando cambian
   const estiloNumero = {
-    root: { textAlign: "center" as const },
     title: { color: token.colorTextLightSolid, opacity: 0.85 },
-    content: { color: token.colorTextLightSolid, fontVariantNumeric: "tabular-nums" },
+    content: {
+      color: token.colorTextLightSolid,
+      fontVariantNumeric: "tabular-nums",
+      fontFamily: '"Anton", sans-serif',
+      fontSize: 40,
+      lineHeight: 1.15,
+    },
   };
 
   // [titulo, valor]. no sumo cantidades de stock: hay kg, litros y unidades mezclados, cuento productos
@@ -76,106 +99,93 @@ export default function Panel() {
 
   return (
     <>
-      {/* banda violeta de borde a borde, solo en el panel */}
-      {/* el margen negativo "deshace" el padding del Layout para q llegue a los bordes de la pantalla */}
-      <section
-        style={{
-          background: COLORES.violeta,
-          margin: `-${ESPACIO_PAGINA}px -${ESPACIO_PAGINA}px ${ESPACIO_PAGINA}px`,
-          padding: `48px ${ESPACIO_PAGINA}px`,
-          textAlign: "center",
-        }}
-      >
-        <div style={{ maxWidth: 960, margin: "0 auto" }}>
-          <Typography.Title level={1} style={{ color: token.colorTextLightSolid, margin: 0 }}>
-            Panel del coordinador
-          </Typography.Title>
-          <Typography.Paragraph style={{ color: token.colorTextLightSolid, opacity: 0.85, marginBottom: error ? 0 : 32 }}>
-            Resumen al {hoyEnTexto()}
-          </Typography.Paragraph>
-
-          {/* si fallo, no muestro ceros: daria a entender q no hay nada cuando en realidad no se pudo saber */}
-          {!error && (
-            <Row gutter={[16, 24]} justify="center">
-              {numeros.map(([titulo, campo]) => (
-                <Col key={campo} xs={12} md={6}>
-                  <Statistic title={titulo} value={resumen?.[campo] as number | undefined} loading={cargando} styles={estiloNumero} />
-                </Col>
-              ))}
-              <Col xs={12} md={6}>
-                {/* los lotes por vencer van en dorado para q resalten (es lo urgente del panel) */}
-                <Statistic
-                  title="Lotes por vencer (7 días)"
-                  value={resumen?.lotesPorVencer.length}
-                  loading={cargando}
-                  styles={{ ...estiloNumero, content: { ...estiloNumero.content, color: COLORES.dorado } }}
-                />
+      <EncabezadoPagina titulo="Panel del coordinador" descripcion={`Resumen al ${hoyEnTexto()}`} ilustracion="panel">
+        {/* si fallo, no muestro ceros: daria a entender q no hay nada cuando en realidad no se pudo saber */}
+        {!error && (
+          <Row gutter={[16, 24]}>
+            {numeros.map(([titulo, campo]) => (
+              <Col key={campo} xs={12} md={6}>
+                <Statistic title={titulo} value={resumen?.[campo] as number | undefined} loading={cargando} styles={estiloNumero} />
               </Col>
-            </Row>
-          )}
-        </div>
-      </section>
+            ))}
+            <Col xs={12} md={6}>
+              {/* los lotes por vencer van en dorado para q resalten (es lo urgente del panel) */}
+              <Statistic
+                title="Lotes por vencer (7 días)"
+                value={resumen?.lotesPorVencer.length}
+                loading={cargando}
+                styles={{ ...estiloNumero, content: { ...estiloNumero.content, color: COLORES.dorado } }}
+              />
+            </Col>
+          </Row>
+        )}
+      </EncabezadoPagina>
 
-      {error && <Alert type="error" showIcon role="alert" title={error} style={{ marginBottom: 16 }} />}
+      <section className="hoja">
+        {error && <Alert type="error" showIcon role="alert" title={error} />}
 
-      {resumen && resumen.solicitudesPendientes > 0 && (
-        <Alert
-          type="warning"
-          showIcon
-          style={{ marginBottom: 16 }}
-          title={
-            resumen.solicitudesPendientes === 1
-              ? "Hay 1 solicitud de contraseña pendiente."
-              : `Hay ${resumen.solicitudesPendientes} solicitudes de contraseña pendientes.`
-          }
-          action={<Link to="/solicitudes">Atender</Link>}
-        />
-      )}
+        {resumen && resumen.solicitudesPendientes > 0 && (
+          <Alert
+            type="warning"
+            showIcon
+            style={{ marginBottom: 24 }}
+            title={
+              resumen.solicitudesPendientes === 1
+                ? "Hay 1 solicitud de contraseña pendiente."
+                : `Hay ${resumen.solicitudesPendientes} solicitudes de contraseña pendientes.`
+            }
+            action={<Link to="/solicitudes">Atender</Link>}
+          />
+        )}
 
-      {!error && (
-        <>
-          <Row gutter={[16, 16]}>
+        {!error && (
+          // tres secciones en la misma hoja (no tres tarjetas): cada una con su titulo y un link a la pantalla completa
+          <Row gutter={[32, 32]}>
             <Col xs={24} lg={12}>
-              <Card title="Próximas entregas pendientes" extra={<Link to="/entregas">Ver todas</Link>}>
+              <SeccionPanel titulo="Próximas entregas pendientes" link={<Link to="/entregas">Ver todas</Link>}>
                 <Table
                   rowKey="_id"
+                  scroll={{ x: "max-content" }}
                   columns={COLUMNAS_ENTREGAS}
                   dataSource={resumen?.proximasEntregas}
                   loading={cargando}
                   pagination={false}
                   size="small"
-                  locale={{ emptyText: "No hay entregas pendientes" }}
+                  locale={{ emptyText: <Vacio texto="No hay entregas pendientes" /> }}
                 />
-              </Card>
+              </SeccionPanel>
             </Col>
             <Col xs={24} lg={12}>
-              <Card title="Lotes que vencen en 7 días" extra={<Link to="/stock">Ver stock</Link>}>
+              <SeccionPanel titulo="Lotes que vencen en 7 días" link={<Link to="/stock">Ver stock</Link>}>
                 <Table
                   rowKey="_id"
+                  scroll={{ x: "max-content" }}
                   columns={COLUMNAS_VENCER}
                   dataSource={resumen?.lotesPorVencer}
                   loading={cargando}
                   pagination={false}
                   size="small"
-                  locale={{ emptyText: "Ningún lote vence esta semana" }}
+                  locale={{ emptyText: <Vacio texto="Ningún lote vence esta semana" /> }}
                 />
-              </Card>
+              </SeccionPanel>
+            </Col>
+            <Col span={24}>
+              <SeccionPanel titulo="Stock disponible" link={<Link to="/stock">Ver todo</Link>}>
+                <Table
+                  rowKey="_id"
+                  scroll={{ x: "max-content" }}
+                  columns={COLUMNAS_STOCK}
+                  dataSource={resumen?.stock}
+                  loading={cargando}
+                  pagination={false}
+                  size="small"
+                  locale={{ emptyText: <Vacio texto="No hay stock cargado" /> }}
+                />
+              </SeccionPanel>
             </Col>
           </Row>
-
-          <Card title="Stock disponible" extra={<Link to="/stock">Ver todo</Link>} style={{ marginTop: 16 }}>
-            <Table
-              rowKey="_id"
-              columns={COLUMNAS_STOCK}
-              dataSource={resumen?.stock}
-              loading={cargando}
-              pagination={false}
-              size="small"
-              locale={{ emptyText: "No hay stock cargado" }}
-            />
-          </Card>
-        </>
-      )}
+        )}
+      </section>
     </>
   );
 }

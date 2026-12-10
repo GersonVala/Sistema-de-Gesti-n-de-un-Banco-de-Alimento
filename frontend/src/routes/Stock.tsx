@@ -1,13 +1,16 @@
 // el stock: cuanto hay de cada producto, separando lo vencido (q no se puede entregar)
 // solo lectura y para todos: el stock cambia solo con donaciones y entregas
 import { useState } from "react";
-import { Alert, Card, Input, Select, Space, Table, Typography } from "antd";
+import { Alert, Input, Select, Space, Table, Typography } from "antd";
+import EncabezadoPagina from "../components/EncabezadoPagina";
+import TagCategoria from "../components/TagCategoria";
+import Vacio from "../components/Vacio";
 import type { TableColumnsType } from "antd";
 import AvisoPorVencer from "../components/AvisoPorVencer";
 import TagVencimiento from "../components/TagVencimiento";
 import { useListadoPaginado } from "../hooks/useListadoPaginado";
 import { useValorDemorado } from "../hooks/useValorDemorado";
-import { formatearCantidad, OPCIONES_CATEGORIA, TEXTO_CATEGORIA, type CategoriaProducto } from "../services/productos";
+import { formatearCantidad, OPCIONES_CATEGORIA, type CategoriaProducto } from "../services/productos";
 import { listarStock, type FiltrosStock, type StockProducto } from "../services/stock";
 
 // afuera del componente para q sea siempre la misma funcion (lo pide useListadoPaginado)
@@ -18,7 +21,7 @@ const cargarStock = async (filtros: FiltrosStock) => {
 
 const COLUMNAS: TableColumnsType<StockProducto> = [
   { title: "Producto", dataIndex: "nombre" },
-  { title: "Categoría", dataIndex: "categoria", render: (valor: CategoriaProducto) => TEXTO_CATEGORIA[valor] },
+  { title: "Categoría", dataIndex: "categoria", render: (valor: CategoriaProducto) => <TagCategoria categoria={valor} /> },
   { title: "Disponible", key: "disponible", render: (_, p) => formatearCantidad(p.disponible, p.unidadMedida) },
   {
     title: "Vencido",
@@ -41,10 +44,17 @@ export default function Stock() {
   const listado = useListadoPaginado(cargarStock, { categoria, busqueda: busqueda || undefined });
 
   return (
-    <Card title="Stock">
+    <>
+      <EncabezadoPagina
+        titulo="Stock"
+        descripcion={"Cuánto hay disponible de cada producto. Lo vencido se muestra aparte, para descartarlo."}
+        ilustracion="stock"
+      />
+
+      <section className="hoja">
       <AvisoPorVencer />
 
-      <Space wrap style={{ marginBottom: 16 }}>
+      <Space wrap className="hoja-filtros">
         <Input.Search
           placeholder="Buscar por producto"
           aria-label="Buscar producto por nombre"
@@ -77,10 +87,11 @@ export default function Stock() {
 
       <Table
         rowKey="_id"
+        scroll={{ x: "max-content" }}
         columns={COLUMNAS}
         dataSource={listado.items}
         loading={listado.cargando}
-        locale={{ emptyText: "No hay stock cargado. El stock aparece al registrar donaciones." }}
+        locale={{ emptyText: <Vacio texto="No hay stock cargado" ayuda="El stock aparece al registrar donaciones." /> }}
         pagination={{
           current: listado.pagina,
           pageSize: listado.limite,
@@ -90,6 +101,7 @@ export default function Stock() {
           onChange: (nueva) => listado.setPagina(nueva),
         }}
       />
-    </Card>
+      </section>
+    </>
   );
 }

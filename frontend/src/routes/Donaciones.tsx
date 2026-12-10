@@ -2,7 +2,9 @@
 // cada fila se despliega y muestra sus lotes (se piden al back recien ahi)
 // permisos: todos ven y todos registran (es la tarea diaria del voluntario)
 import { useState } from "react";
-import { Alert, Button, Card, DatePicker, Space, Table } from "antd";
+import { Alert, Button, DatePicker, Space, Table } from "antd";
+import EncabezadoPagina from "../components/EncabezadoPagina";
+import Vacio from "../components/Vacio";
 import type { TableColumnsType } from "antd";
 import { PlusOutlined } from "@ant-design/icons";
 import FormularioDonacion from "../components/FormularioDonacion";
@@ -41,15 +43,20 @@ export default function Donaciones() {
   const [registrando, setRegistrando] = useState(false);
 
   return (
-    <Card
-      title="Donaciones recibidas"
-      extra={
-        <Button type="primary" icon={<PlusOutlined />} onClick={() => setRegistrando(true)}>
-          Registrar donación
-        </Button>
-      }
-    >
-      <Space wrap style={{ marginBottom: 16 }}>
+    <>
+      <EncabezadoPagina
+        titulo="Donaciones recibidas"
+        descripcion={"Cada donación que ingresó al depósito, con sus lotes y vencimientos."}
+        ilustracion="donaciones"
+        acciones={
+      <Button type="primary" icon={<PlusOutlined />} onClick={() => setRegistrando(true)}>
+        Registrar donación
+      </Button>
+        }
+      />
+
+      <section className="hoja">
+      <Space wrap className="hoja-filtros">
         <SelectConBusqueda
           buscar={buscarDonantes}
           aOpcion={opcionDonante}
@@ -83,7 +90,9 @@ export default function Donaciones() {
       )}
 
       <Table
+        locale={{ emptyText: <Vacio texto="No hay donaciones para mostrar" ayuda="Las donaciones se cargan con Registrar donación." /> }}
         rowKey="_id"
+        scroll={{ x: "max-content" }}
         columns={COLUMNAS}
         dataSource={listado.items}
         loading={listado.cargando}
@@ -107,6 +116,7 @@ export default function Donaciones() {
           }}
         />
       )}
-    </Card>
+      </section>
+    </>
   );
 }

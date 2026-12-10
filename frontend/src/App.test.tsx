@@ -62,7 +62,7 @@ describe("sin sesion", () => {
     await user.type(screen.getByLabelText("Contraseña"), "clave1234");
     await user.click(screen.getByRole("button", { name: "Ingresar" }));
 
-    expect(await screen.findByText("Donantes", { selector: ".ant-card-head-title" })).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { level: 1, name: "Donantes" })).toBeInTheDocument();
   });
 
   it("registro y recuperar contraseña se pueden ver", async () => {
@@ -106,13 +106,13 @@ describe("con sesion", () => {
   it("existe la pantalla de stock", async () => {
     abrir("/stock", voluntario);
 
-    expect(await screen.findByText("Stock", { selector: ".ant-card-head-title" })).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { level: 1, name: "Stock" })).toBeInTheDocument();
   });
 
   it("existe la pantalla de productos", async () => {
     abrir("/productos", voluntario);
 
-    expect(await screen.findByText("Productos", { selector: ".ant-card-head-title" })).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { level: 1, name: "Productos" })).toBeInTheDocument();
   });
 
   it("el voluntario NO puede ver las solicitudes de contraseña", async () => {

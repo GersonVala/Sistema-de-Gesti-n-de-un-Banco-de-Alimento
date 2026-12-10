@@ -2,7 +2,9 @@
 // paginado y con busqueda del lado del back (useListadoPaginado, igual q donantes)
 // permisos: todos ven, solo el coordinador crea, edita y borra (igual q en el back)
 import { useState } from "react";
-import { Alert, Button, Card, Input, Popconfirm, Space, Table } from "antd";
+import { Alert, Button, Input, Popconfirm, Space, Table } from "antd";
+import EncabezadoPagina from "../components/EncabezadoPagina";
+import Vacio from "../components/Vacio";
 import type { TableColumnsType } from "antd";
 import { DeleteOutlined, EditOutlined, PlusOutlined } from "@ant-design/icons";
 import FormularioOrganizacion from "../components/FormularioOrganizacion";
@@ -86,23 +88,29 @@ export default function Organizaciones() {
   ];
 
   return (
-    <Card
-      title="Organizaciones"
-      extra={
-        esCoordinador && (
-          <Button type="primary" icon={<PlusOutlined />} onClick={() => setFormulario({})}>
-            Nueva organización
-          </Button>
-        )
-      }
-    >
+    <>
+      <EncabezadoPagina
+        titulo="Organizaciones"
+        descripcion={"Comedores, merenderos y hogares que reciben las entregas del banco."}
+        ilustracion="organizaciones"
+        acciones={
+      esCoordinador && (
+        <Button type="primary" icon={<PlusOutlined />} onClick={() => setFormulario({})}>
+          Nueva organización
+        </Button>
+      )
+        }
+      />
+
+      <section className="hoja">
       <Input.Search
         placeholder="Buscar por nombre"
         aria-label="Buscar organización por nombre"
         allowClear
         value={textoBusqueda}
         onChange={(evento) => setTextoBusqueda(evento.target.value)}
-        style={{ width: 260, marginBottom: 16 }}
+        className="hoja-filtros"
+        style={{ width: 260 }}
       />
 
       {listado.error && (
@@ -118,7 +126,9 @@ export default function Organizaciones() {
       )}
 
       <Table
+        locale={{ emptyText: <Vacio texto="No hay organizaciones para mostrar" ayuda="Si buscaste algo, probá con otro nombre." /> }}
         rowKey="_id"
+        scroll={{ x: "max-content" }}
         columns={columnas}
         dataSource={listado.items}
         loading={listado.cargando}
@@ -142,6 +152,7 @@ export default function Organizaciones() {
           }}
         />
       )}
-    </Card>
+      </section>
+    </>
   );
 }

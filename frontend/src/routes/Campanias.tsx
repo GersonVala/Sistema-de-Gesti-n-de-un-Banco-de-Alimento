@@ -1,7 +1,9 @@
 // campañas de recoleccion: paginado y filtrado por el back (useListadoPaginado)
 // permisos: el coordinador ve todas y las maneja. el voluntario ve SOLO las suyas ("Mis campañas") y no edita
 import { useState } from "react";
-import { Alert, Button, Card, Flex, Input, Popconfirm, Select, Space, Table, Tag, Typography } from "antd";
+import { Alert, Button, Flex, Input, Popconfirm, Select, Space, Table, Tag, Typography } from "antd";
+import EncabezadoPagina from "../components/EncabezadoPagina";
+import Vacio from "../components/Vacio";
 import type { TableColumnsType } from "antd";
 import { DeleteOutlined, EditOutlined, PlusOutlined } from "@ant-design/icons";
 import FormularioCampania from "../components/FormularioCampania";
@@ -134,17 +136,24 @@ export default function Campanias() {
   const sinFiltros = !estado && !busqueda;
 
   return (
-    <Card
-      title={esCoordinador ? "Campañas" : "Mis campañas"}
-      extra={
-        esCoordinador && (
-          <Button type="primary" icon={<PlusOutlined />} onClick={() => setFormulario({})}>
-            Nueva campaña
-          </Button>
-        )
-      }
-    >
-      <Space wrap style={{ marginBottom: 16 }}>
+    <>
+      <EncabezadoPagina
+        titulo={esCoordinador ? "Campañas" : "Mis campañas"}
+        descripcion={esCoordinador
+            ? "Colectas y recolecciones, con su lugar, sus fechas y los voluntarios asignados."
+            : "Las colectas y recolecciones en las que estás asignado."}
+        ilustracion="campanias"
+        acciones={
+      esCoordinador && (
+        <Button type="primary" icon={<PlusOutlined />} onClick={() => setFormulario({})}>
+          Nueva campaña
+        </Button>
+      )
+        }
+      />
+
+      <section className="hoja">
+      <Space wrap className="hoja-filtros">
         <Input.Search
           placeholder="Buscar por nombre"
           aria-label="Buscar campaña por nombre"
@@ -178,11 +187,19 @@ export default function Campanias() {
 
       <Table
         rowKey="_id"
+        scroll={{ x: "max-content" }}
         columns={columnas}
         dataSource={listado.items}
         loading={listado.cargando}
         // al voluntario sin campañas se le explica por q no ve nada
-        {...(!esCoordinador && sinFiltros ? { locale: { emptyText: "No estás asignado a ninguna campaña" } } : {})}
+        locale={{
+          emptyText:
+            !esCoordinador && sinFiltros ? (
+              <Vacio texto="No estás asignado a ninguna campaña" ayuda="Cuando un coordinador te asigne a una, aparece acá." />
+            ) : (
+              <Vacio texto="No hay campañas para mostrar" ayuda="Si buscaste o filtraste, probá sacando el filtro." />
+            ),
+        }}
         pagination={{
           current: listado.pagina,
           pageSize: listado.limite,
@@ -203,6 +220,7 @@ export default function Campanias() {
           }}
         />
       )}
-    </Card>
+      </section>
+    </>
   );
 }
