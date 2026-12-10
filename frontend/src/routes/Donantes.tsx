@@ -1,12 +1,13 @@
 // listado de donantes con paginacion y filtros DEL LADO DEL BACK (lo pide la consigna en al menos un listado)
 // la pantalla no guarda "todos los donantes": guarda q pagina, q tipo y q busqueda se esta mirando,
-// y cada vez q cambia alguna de esas cosas le pide al back esa pagina
-import { useEffect, useState } from "react";
+// y cada vez q cambia alguna de esas cosas le pide al back esa pagina (eso lo hace useListadoPaginado)
+import { useState } from "react";
 import { Alert, Button, Card, Input, Popconfirm, Select, Space, Table, Tag } from "antd";
 import type { TableColumnsType } from "antd";
 import { DeleteOutlined, EditOutlined, PlusOutlined } from "@ant-design/icons";
 import FormularioDonante from "../components/FormularioDonante";
 import { useAuth } from "../hooks/useAuth";
+import { useListadoPaginado } from "../hooks/useListadoPaginado";
 import { useValorDemorado } from "../hooks/useValorDemorado";
 import { mensajeDeError, ROL } from "../services/auth";
 import {
@@ -16,79 +17,42 @@ import {
   TEXTO_TIPO_DONANTE,
   TIPO_DONANTE,
   type Donante,
-  type PaginaDonantes,
+  type FiltrosDonantes,
   type TipoDonante,
 } from "../services/donantes";
 
-// de a cuantos por pagina
-const LIMITE = 10;
+// como pedir una pagina de donantes, en el formato q espera useListadoPaginado ({ items, total })
+// esta AFUERA del componente para q sea siempre la misma funcion (si no, el hook pediria en cada render)
+const cargarDonantes = async (filtros: FiltrosDonantes) => {
+  const { donantes, total } = await listarDonantes(filtros);
+  return { items: donantes, total };
+};
 
 export default function Donantes() {
   const { usuario } = useAuth();
   // editar y borrar son solo del coordinador (igual q en el back, q es el q de verdad lo impide)
   const esCoordinador = usuario?.rol === ROL.COORDINADOR;
 
-  // q se esta mirando
-  const [pagina, setPagina] = useState(1);
+  // los filtros q elige la persona
   const [tipo, setTipo] = useState<TipoDonante | undefined>(undefined);
   const [textoBusqueda, setTextoBusqueda] = useState("");
   // la busqueda q de verdad se manda: espera 300ms sin cambios (asi no hay un pedido por letra)
   const busqueda = useValorDemorado(textoBusqueda.trim(), 300);
 
-  // sumarle 1 fuerza a pedir de nuevo la misma pagina (despues de crear, editar o borrar)
-  const [recargas, setRecargas] = useState(0);
-  const recargar = () => setRecargas((n) => n + 1);
-
-  // lo q devolvio el back
-  const [resultado, setResultado] = useState<PaginaDonantes | null>(null);
-  const [error, setError] = useState<string | null>(null);
-  // "cargando" no se guarda: se DEDUCE. cada pedido tiene una clave (q pagina, tipo, busqueda y recarga)
-  // y guardo la clave del ultimo pedido q respondio. si no coincide con la actual, hay uno en camino
-  // (asi no hace falta un setCargando(true) adentro del effect, q provocaria un render de mas)
-  const clave = `${pagina}|${tipo ?? ""}|${busqueda}|${recargas}`;
-  const [claveRespondida, setClaveRespondida] = useState<string | null>(null);
-  const cargando = claveRespondida !== clave;
+  // la pagina, los datos, el cargando y el error los maneja el hook
+  // si cambian los filtros, el hook vuelve solo a la pagina 1. "|| undefined" = una busqueda vacia no se manda
+  const listado = useListadoPaginado(cargarDonantes, { tipo, busqueda: busqueda || undefined });
 
   // el formulario: null = cerrado, {} = nuevo donante, { donante } = editar ese donante
   const [formulario, setFormulario] = useState<{ donante?: Donante } | null>(null);
 
-  // cada vez q cambia la pagina, el tipo, la busqueda (o pido recargar), le pido al back
-  useEffect(() => {
-    // "cancelado": si cambio de pagina rapido, la respuesta vieja no pisa a la nueva
-    let cancelado = false;
-    // solo mando los filtros q tienen valor
-    listarDonantes({ pagina, limite: LIMITE, ...(tipo ? { tipo } : {}), ...(busqueda ? { busqueda } : {}) })
-      // marco la clave como respondida JUNTO con los datos (no en un .finally aparte):
-      // asi react lo dibuja en un solo render y nunca hay datos nuevos con la tabla todavia "cargando"
-      .then((datos) => {
-        if (cancelado) return;
-        setResultado(datos);
-        setError(null);
-        setClaveRespondida(clave);
-      })
-      .catch((e: unknown) => {
-        if (cancelado) return;
-        setError(mensajeDeError(e));
-        setClaveRespondida(clave);
-      });
-    return () => {
-      cancelado = true;
-    };
-    // clave ya resume pagina, tipo, busqueda y recargas: si cambia alguna, cambia la clave
-  }, [clave, pagina, tipo, busqueda]);
-
   const borrar = async (donante: Donante) => {
     try {
       await eliminarDonante(donante._id);
-      // si era el ultimo de una pagina (q no es la 1ra), vuelvo una pagina: sino quedaria mirando una pagina vacia
-      if (resultado?.donantes.length === 1 && pagina > 1) {
-        setPagina(pagina - 1);
-      } else {
-        recargar();
-      }
+      listado.recargarTrasBorrar();
     } catch (e) {
       // ej 409: "No se puede borrar el donante porque tiene donaciones registradas"
-      setError(mensajeDeError(e));
+      listado.setError(mensajeDeError(e));
     }
   };
 
@@ -150,17 +114,14 @@ export default function Donantes() {
         </Button>
       }
     >
-      {/* filtros. al cambiar cualquiera vuelvo a la pagina 1 (la pagina 3 de otra busqueda no tiene sentido) */}
+      {/* filtros. al cambiar cualquiera, el hook vuelve a la pagina 1 */}
       <Space wrap style={{ marginBottom: 16 }}>
         <Input.Search
           placeholder="Buscar por nombre"
           aria-label="Buscar donante por nombre"
           allowClear
           value={textoBusqueda}
-          onChange={(evento) => {
-            setTextoBusqueda(evento.target.value);
-            setPagina(1);
-          }}
+          onChange={(evento) => setTextoBusqueda(evento.target.value)}
           style={{ width: 260 }}
         />
         <Select<TipoDonante>
@@ -169,16 +130,21 @@ export default function Donantes() {
           allowClear
           options={OPCIONES_TIPO_DONANTE}
           value={tipo}
-          onChange={(valor) => {
-            setTipo(valor);
-            setPagina(1);
-          }}
+          onChange={(valor) => setTipo(valor)}
           style={{ width: 180 }}
         />
       </Space>
 
-      {error && (
-        <Alert type="error" showIcon role="alert" title={error} closable onClose={() => setError(null)} style={{ marginBottom: 16 }} />
+      {listado.error && (
+        <Alert
+          type="error"
+          showIcon
+          role="alert"
+          title={listado.error}
+          closable
+          onClose={() => listado.setError(null)}
+          style={{ marginBottom: 16 }}
+        />
       )}
 
       {/* pagination con current y total = paginacion "controlada": la tabla no corta los datos, solo muestra
@@ -186,15 +152,15 @@ export default function Donantes() {
       <Table
         rowKey="_id"
         columns={columnas}
-        dataSource={resultado?.donantes ?? []}
-        loading={cargando}
+        dataSource={listado.items}
+        loading={listado.cargando}
         pagination={{
-          current: pagina,
-          pageSize: LIMITE,
-          total: resultado?.total ?? 0,
+          current: listado.pagina,
+          pageSize: listado.limite,
+          total: listado.total,
           showSizeChanger: false,
           showTotal: (total) => (total === 1 ? "1 donante" : `${total} donantes`),
-          onChange: (nueva) => setPagina(nueva),
+          onChange: (nueva) => listado.setPagina(nueva),
         }}
       />
 
@@ -205,7 +171,7 @@ export default function Donantes() {
           onCerrar={() => setFormulario(null)}
           onGuardado={() => {
             setFormulario(null);
-            recargar();
+            listado.recargar();
           }}
         />
       )}
