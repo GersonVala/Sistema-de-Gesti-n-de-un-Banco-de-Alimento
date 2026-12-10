@@ -2,7 +2,7 @@
 // en Argentina (UTC-3) eso es el dia ANTERIOR a las 21 hs: si se formatea con la hora local, se ve un dia menos
 import { afterEach, describe, expect, it, vi } from "vitest";
 import dayjs from "dayjs";
-import { aFechaApi, deFechaApi, diasHasta, formatearFecha, formatearFechaHora } from "./fechas";
+import { partesDeFecha, aFechaApi, deFechaApi, diasHasta, formatearFecha, formatearFechaHora } from "./fechas";
 
 afterEach(() => {
   vi.useRealTimers();
@@ -53,5 +53,12 @@ describe("formatearFechaHora", () => {
   // un MOMENTO (ej cuando se pidio algo) se muestra con la hora de Argentina, no la de UTC
   it("01:30 UTC del 11/12 son las 22:30 del 10/12 en Argentina", () => {
     expect(formatearFechaHora("2026-12-11T01:30:00.000Z")).toBe("10/12/2026 22:30");
+  });
+});
+
+describe("partesDeFecha", () => {
+  it("dia y mes cortos de una fecha de calendario (sin correrla por el huso horario)", () => {
+    expect(partesDeFecha("2020-07-01T00:00:00.000Z")).toEqual({ dia: "1", mes: "jul" });
+    expect(partesDeFecha("2026-12-25T00:00:00.000Z")).toEqual({ dia: "25", mes: "dic" });
   });
 });

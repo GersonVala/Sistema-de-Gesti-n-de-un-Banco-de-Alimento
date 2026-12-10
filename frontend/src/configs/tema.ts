@@ -11,6 +11,7 @@ export const COLORES = {
   magenta: "#cd265f", // botones rojos del sitio, lo uso para errores y para borrar
   verde: "#769e5d",
   turquesa: "#66b5ad",
+  blanco: "#ffffff",
   textoOscuro: "rgba(0, 0, 0, 0.88)", // el mismo color de texto q usa antd por defecto
 } as const;
 

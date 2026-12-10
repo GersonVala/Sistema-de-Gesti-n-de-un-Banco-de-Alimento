@@ -64,3 +64,11 @@ export function formatearFechaHora(iso: string): string {
   const parte = (tipo: Intl.DateTimeFormatPartTypes) => partes.find((p) => p.type === tipo)?.value;
   return `${parte("day")}/${parte("month")}/${parte("year")} ${parte("hour")}:${parte("minute")}`;
 }
+
+// el dia y el mes corto de una fecha de calendario, para el "bloque de calendario" de las tarjetas
+// ej "2020-07-01T00:00:00.000Z" -> { dia: "1", mes: "jul" }. en UTC: es una fecha de calendario, no un momento
+const MESES_CORTOS = ["ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "sep", "oct", "nov", "dic"];
+export function partesDeFecha(iso: string): { dia: string; mes: string } {
+  const fecha = new Date(iso);
+  return { dia: String(fecha.getUTCDate()), mes: MESES_CORTOS[fecha.getUTCMonth()] };
+}
