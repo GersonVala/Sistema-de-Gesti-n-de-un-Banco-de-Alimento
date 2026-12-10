@@ -2,7 +2,7 @@
 // paginado y con filtros del lado del back (useListadoPaginado)
 // permisos: todos ven, solo el coordinador arma el catalogo (igual q en el back)
 import { useState } from "react";
-import { Alert, Button, Input, Select } from "antd";
+import { Alert, Button, Input, Segmented, Select } from "antd";
 import EncabezadoPagina from "../components/EncabezadoPagina";
 import AccionesRegistro from "../components/AccionesRegistro";
 import Dato from "../components/Dato";
@@ -10,7 +10,9 @@ import Grilla from "../components/Grilla";
 import Tarjeta from "../components/Tarjeta";
 import TagCategoria from "../components/TagCategoria";
 import Vacio from "../components/Vacio";
-import { ColumnWidthOutlined, PlusOutlined } from "@ant-design/icons";
+import { AppstoreOutlined, BarsOutlined, ColumnWidthOutlined, PlusOutlined } from "@ant-design/icons";
+import CirculoCategoria from "../components/CirculoCategoria";
+import FilaLista from "../components/FilaLista";
 import FormularioProducto from "../components/FormularioProducto";
 import { useAuth } from "../hooks/useAuth";
 import { useListadoPaginado } from "../hooks/useListadoPaginado";
@@ -44,6 +46,8 @@ export default function Productos() {
 
   // null = cerrado, {} = nuevo, { producto } = editar ese
   const [formulario, setFormulario] = useState<{ producto?: Producto } | null>(null);
+  // como se ven: en lista (compacta, entran mas) o en recuadros. solo cambia el dibujo, no lo q se pide al back
+  const [vista, setVista] = useState<"lista" | "grilla">("lista");
 
   const borrar = async (producto: Producto) => {
     try {
@@ -71,7 +75,22 @@ export default function Productos() {
       />
 
       <section className="hoja">
-      <BarraHerramientas total={listado.total} cargando={listado.cargando} textoTotal={(total) => (total === 1 ? "1 producto" : `${total} productos`)}>
+      <BarraHerramientas
+        total={listado.total}
+        cargando={listado.cargando}
+        textoTotal={(total) => (total === 1 ? "1 producto" : `${total} productos`)}
+        extra={
+          <Segmented<"lista" | "grilla">
+            aria-label="Ver como"
+            value={vista}
+            onChange={setVista}
+            options={[
+              { value: "lista", label: "Lista", icon: <BarsOutlined aria-hidden="true" /> },
+              { value: "grilla", label: "Grilla", icon: <AppstoreOutlined aria-hidden="true" /> },
+            ]}
+          />
+        }
+      >
         <Input.Search
           placeholder="Buscar por nombre"
           aria-label="Buscar producto por nombre"
@@ -114,26 +133,37 @@ export default function Productos() {
         onPagina={listado.setPagina}
         vacio={<Vacio texto="No hay productos para mostrar" ayuda="Si buscaste o filtraste, probá sacando el filtro." />}
         anchoMinimo={220}
+        forma={vista}
       >
-        {(producto) => (
+        {(producto) => {
+          const menu = esCoordinador && (
+            <AccionesRegistro
+              nombre={producto.nombre}
+              preguntaBorrar={`¿Borrar ${producto.nombre}?`}
+              onEditar={() => setFormulario({ producto })}
+              onBorrar={() => borrar(producto)}
+            />
+          );
+          return vista === "lista" ? (
+            <FilaLista
+              marca={<CirculoCategoria categoria={producto.categoria} />}
+              titulo={producto.nombre}
+              detalle={TEXTO_UNIDAD_MEDIDA[producto.unidadMedida]}
+              etiqueta={<TagCategoria categoria={producto.categoria} />}
+              acciones={menu}
+            />
+          ) : (
           <Tarjeta
             titulo={producto.nombre}
             subtitulo={<TagCategoria categoria={producto.categoria} />}
-              menu={
-                esCoordinador && (
-                  <AccionesRegistro
-                    nombre={producto.nombre}
-                    preguntaBorrar={`¿Borrar ${producto.nombre}?`}
-                    onEditar={() => setFormulario({ producto })}
-                    onBorrar={() => borrar(producto)}
-                  />
-                )
-              }
+            marca={<CirculoCategoria categoria={producto.categoria} />}
+            menu={menu}
           >
             {/* la unidad en la q se cuenta su stock */}
             <Dato icono={<ColumnWidthOutlined />}>{TEXTO_UNIDAD_MEDIDA[producto.unidadMedida]}</Dato>
           </Tarjeta>
-        )}
+          );
+        }}
       </Grilla>
 
       {formulario && (

@@ -44,7 +44,7 @@ async function listadoListo() {
   await waitFor(() => expect(document.querySelector(".ant-spin-spinning")).toBeNull());
 }
 
-const fila = (texto: string) => screen.getByText(texto).closest("article")!;
+const fila = (texto: string) => screen.getByText(texto).closest("li")!;
 const ultimoPedido = () => vi.mocked(listarSolicitudes).mock.lastCall?.[0];
 
 async function asignar(user: Usuario, password: string, confirmacion = password) {

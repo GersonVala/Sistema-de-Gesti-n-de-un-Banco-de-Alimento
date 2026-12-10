@@ -160,7 +160,7 @@ describe("Panel", () => {
     expect(within(fila("Leche larga vida")).getByText("14 litros")).toBeInTheDocument();
     expect(within(fila("Leche larga vida")).getByText("Vence mañana")).toBeInTheDocument();
     // el icono de su categoria (decorativo: el nombre ya dice q es)
-    expect(fila("Leche larga vida").querySelector(".lote-icono svg")).not.toBeNull();
+    expect(fila("Leche larga vida").querySelector(".circulo-categoria svg")).not.toBeNull();
   });
 
   it("ya no repite el stock (esta en su pantalla): en su lugar van los graficos con los datos del back", async () => {

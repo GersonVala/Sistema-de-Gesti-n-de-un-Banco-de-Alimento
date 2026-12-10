@@ -61,4 +61,16 @@ describe("Grilla", () => {
     expect(container.querySelector(".ant-spin-spinning")).toBeNull();
     expect(screen.queryByText("No hay nada")).toBeNull();
   });
+
+  it("en forma de lista: renglones en vez de recuadros (el mismo paginado y el mismo vacio)", () => {
+    render(
+      <Grilla {...props} forma="lista" items={[{ id: "a" }]} total={1} onPagina={() => {}}>
+        {(x) => <span>item {x.id}</span>}
+      </Grilla>,
+    );
+
+    const lista = screen.getByRole("list", { name: "Organizaciones" });
+    expect(lista).toHaveClass("lista-filas");
+    expect(lista).not.toHaveClass("grilla");
+  });
 });

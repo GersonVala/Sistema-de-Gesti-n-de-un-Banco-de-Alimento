@@ -72,6 +72,15 @@ describe("listado", () => {
     expect(ultimoPedido()).toEqual({ pagina: 1, limite: 10 });
   });
 
+  it("el email y el telefono se pueden tocar para escribir o llamar", async () => {
+    dibujarComo("VOLUNTARIO");
+    await screen.findByText("Supermercado Día");
+
+    expect(screen.getByRole("link", { name: "dona@dia.com" })).toHaveAttribute("href", "mailto:dona@dia.com");
+    // el tel: sin espacios ni guiones (el celu marca solo los numeros)
+    expect(screen.getByRole("link", { name: "11 4567-8901" })).toHaveAttribute("href", "tel:1145678901");
+  });
+
   it("al cambiar de pagina le pide esa pagina al back (la paginacion la hace el back)", async () => {
     vi.mocked(listarDonantes).mockResolvedValue(respuesta([dia, juan], 25));
     const user = dibujarComo("VOLUNTARIO");

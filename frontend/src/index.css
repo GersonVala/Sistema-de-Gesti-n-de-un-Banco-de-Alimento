@@ -895,8 +895,9 @@ a:focus-visible,
 .dato-faltante .dato-icono {
   opacity: 0.5;
 }
-/* los recuadros entran de a uno al cargar (8px de abajo, 40ms entre cada uno) */
-.grilla > li {
+/* los recuadros (y los renglones de las listas) entran de a uno al cargar (8px de abajo, 40ms entre cada uno) */
+.grilla > li,
+.lista-filas > li {
   animation: grilla-entrar 0.28s ease-out both;
   animation-delay: calc(var(--i, 0) * 40ms);
 }
@@ -908,7 +909,8 @@ a:focus-visible,
 }
 /* quien pidio menos movimiento en su compu: nada se mueve */
 @media (prefers-reduced-motion: reduce) {
-  .grilla > li {
+  .grilla > li,
+  .lista-filas > li {
     animation: none;
   }
   .tarjeta,
@@ -1067,15 +1069,6 @@ a:focus-visible,
   border: 1px solid var(--color-borde-suave);
   border-radius: 12px;
 }
-.lote-icono {
-  flex: none;
-  display: grid;
-  place-items: center;
-  width: 36px;
-  height: 36px;
-  border-radius: 50%;
-  font-size: 16px;
-}
 .lista-lotes-textos {
   flex: 1;
   min-width: 0;
@@ -1115,4 +1108,83 @@ a:focus-visible,
 .seccion-encabezado > a {
   flex: none;
   white-space: nowrap;
+}
+
+/* ---------- listas compactas (Grilla con forma="lista" y FilaLista.tsx) ---------- */
+.lista-filas {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.fila-lista {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 14px;
+  background: #ffffff;
+  border: 1px solid var(--color-borde-suave);
+  border-radius: 12px;
+  transition: background-color 0.18s ease-out;
+}
+.fila-lista:hover {
+  background: color-mix(in srgb, var(--color-violeta) 5%, #ffffff);
+}
+.fila-lista-textos {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+h2.fila-lista-titulo {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.4;
+  color: var(--color-texto-marca);
+  overflow-wrap: anywhere;
+}
+.fila-lista-detalle {
+  font-size: 13px;
+  color: rgba(0, 0, 0, 0.62);
+}
+.fila-lista-etiqueta,
+.fila-lista-acciones {
+  flex: none;
+}
+/* en el celu la etiqueta baja abajo del titulo, asi el nombre tiene lugar */
+@media (max-width: 575px) {
+  .fila-lista {
+    flex-wrap: wrap;
+  }
+  .fila-lista-textos {
+    flex-basis: calc(100% - 100px);
+  }
+  .fila-lista-etiqueta {
+    order: 3;
+    width: 100%;
+    padding-left: 48px;
+  }
+}
+
+/* el icono de la categoria en su circulo pastel (CirculoCategoria.tsx) */
+.circulo-categoria {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  font-size: 16px;
+}
+
+/* el icono de personas al lado del numero de organizaciones */
+.cifra-icono {
+  margin-right: 8px;
+  font-size: 0.7em;
+  vertical-align: 0.15em;
+  opacity: 0.8;
 }

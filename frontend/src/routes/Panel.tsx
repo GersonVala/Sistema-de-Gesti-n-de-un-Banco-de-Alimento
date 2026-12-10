@@ -5,7 +5,7 @@
 // 4. los graficos de los ultimos meses
 // el stock completo no va aca: ya esta en su pantalla. todo sale de un solo pedido al back (GET /api/panel)
 import { useEffect, useState } from "react";
-import type { CSSProperties, ReactNode } from "react";
+import type { ReactNode } from "react";
 import { Alert, Button, Col, Row, Skeleton, Typography } from "antd";
 import { ClockCircleOutlined, DatabaseOutlined, ExportOutlined, ImportOutlined, PlusOutlined } from "@ant-design/icons";
 import { Link, useNavigate } from "react-router-dom";
@@ -13,7 +13,7 @@ import BloqueFecha from "../components/BloqueFecha";
 import EncabezadoPagina from "../components/EncabezadoPagina";
 import GraficoBarras from "../components/GraficoBarras";
 import GraficoPorMes from "../components/GraficoPorMes";
-import IconoCategoria from "../components/IconoCategoria";
+import CirculoCategoria from "../components/CirculoCategoria";
 import Iniciales from "../components/Iniciales";
 import TagVencimiento from "../components/TagVencimiento";
 import TarjetaKpi from "../components/TarjetaKpi";
@@ -23,7 +23,7 @@ import { useAuth } from "../hooks/useAuth";
 import { mensajeDeError } from "../services/auth";
 import { formatearCantidad, TEXTO_CATEGORIA } from "../services/productos";
 import { obtenerResumenPanel, type ResumenPanel } from "../services/panel";
-import { TONO_CATEGORIA, TONOS } from "../utils/colores";
+import { TONOS } from "../utils/colores";
 import { diasHasta, formatearFecha, textoHoy, textoMes } from "../utils/fechas";
 
 // cuando es una entrega pendiente: las atrasadas en rojo (lo primero q hay q resolver), las de hoy en naranja
@@ -201,12 +201,9 @@ export default function Panel() {
                   ) : resumen?.lotesPorVencer.length ? (
                     <ul className="lista-lotes" aria-label="Lotes que vencen en 7 días">
                       {resumen.lotesPorVencer.map((lote) => {
-                        const tono = TONO_CATEGORIA[lote.producto.categoria];
                         return (
                           <li key={lote._id} className="lista-lotes-item">
-                            <span className="lote-icono" style={{ background: tono.fondo, color: tono.texto } as CSSProperties}>
-                              <IconoCategoria categoria={lote.producto.categoria} />
-                            </span>
+                            <CirculoCategoria categoria={lote.producto.categoria} />
                             <div className="lista-lotes-textos">
                               <span className="lista-lotes-nombre">{lote.producto.nombre}</span>
                               <strong>{formatearCantidad(lote.cantidadDisponible, lote.producto.unidadMedida)}</strong>

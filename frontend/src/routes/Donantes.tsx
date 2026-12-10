@@ -2,7 +2,7 @@
 // la pantalla no guarda "todos los donantes": guarda q pagina, q tipo y q busqueda se esta mirando,
 // y cada vez q cambia alguna de esas cosas le pide al back esa pagina (eso lo hace useListadoPaginado)
 import { useState } from "react";
-import { Alert, Button, Input, Select } from "antd";
+import { Alert, Button, Input, Select, Typography } from "antd";
 import EncabezadoPagina from "../components/EncabezadoPagina";
 import AccionesRegistro from "../components/AccionesRegistro";
 import Dato from "../components/Dato";
@@ -12,7 +12,7 @@ import Etiqueta from "../components/Etiqueta";
 import Tarjeta from "../components/Tarjeta";
 import { COLORES } from "../configs/tema";
 import Vacio from "../components/Vacio";
-import { MailOutlined, PhoneOutlined, PlusOutlined } from "@ant-design/icons";
+import { MailOutlined, PhoneOutlined, PlusOutlined, ShopOutlined, UserOutlined } from "@ant-design/icons";
 import FormularioDonante from "../components/FormularioDonante";
 import { useAuth } from "../hooks/useAuth";
 import { useListadoPaginado } from "../hooks/useListadoPaginado";
@@ -133,10 +133,14 @@ export default function Donantes() {
       >
         {(donante) => (
           <Tarjeta
-            titulo={donante.nombre}
+            // en una linea: si no entra, termina en "..." y el nombre completo aparece al pasar el mouse
+            titulo={<Typography.Text ellipsis={{ tooltip: donante.nombre }}>{donante.nombre}</Typography.Text>}
             marca={<Iniciales nombre={donante.nombre} {...COLOR_INICIALES[donante.tipo]} />}
             subtitulo={
-              <Etiqueta tono={donante.tipo === TIPO_DONANTE.EMPRESA ? "violeta" : "amarillo"}>
+              <Etiqueta
+                tono={donante.tipo === TIPO_DONANTE.EMPRESA ? "violeta" : "amarillo"}
+                icono={donante.tipo === TIPO_DONANTE.EMPRESA ? <ShopOutlined aria-hidden="true" /> : <UserOutlined aria-hidden="true" />}
+              >
                 {TEXTO_TIPO_DONANTE[donante.tipo]}
               </Etiqueta>
             }
@@ -152,11 +156,12 @@ export default function Donantes() {
               }
           >
             {/* email y telefono son opcionales: si faltan, se dice (asi no parece q se perdio el dato) */}
+            {/* se pueden tocar: abren el correo o llaman (en el tel: solo los numeros) */}
             <Dato icono={<MailOutlined />} faltante="Sin email">
-              {donante.email}
+              {donante.email && <a href={`mailto:${donante.email}`}>{donante.email}</a>}
             </Dato>
             <Dato icono={<PhoneOutlined />} faltante="Sin teléfono">
-              {donante.telefono}
+              {donante.telefono && <a href={`tel:${donante.telefono.replace(/[^\d+]/g, "")}`}>{donante.telefono}</a>}
             </Dato>
           </Tarjeta>
         )}

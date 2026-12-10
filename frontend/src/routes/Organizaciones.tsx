@@ -9,7 +9,7 @@ import Dato from "../components/Dato";
 import Grilla from "../components/Grilla";
 import Tarjeta from "../components/Tarjeta";
 import Vacio from "../components/Vacio";
-import { EnvironmentOutlined, PhoneOutlined, PlusOutlined } from "@ant-design/icons";
+import { EnvironmentOutlined, PhoneOutlined, PlusOutlined, TeamOutlined } from "@ant-design/icons";
 import FormularioOrganizacion from "../components/FormularioOrganizacion";
 import { useAuth } from "../hooks/useAuth";
 import { useListadoPaginado } from "../hooks/useListadoPaginado";
@@ -119,7 +119,10 @@ export default function Organizaciones() {
               }
           >
             <div className="cifra">
-              <span className="cifra-numero">{organizacion.personasAsistidas}</span>
+              <span className="cifra-numero">
+                <TeamOutlined aria-hidden="true" className="cifra-icono" />
+                {organizacion.personasAsistidas}
+              </span>
               <span className="cifra-texto">personas asistidas</span>
             </div>
             <Dato icono={<PhoneOutlined />} faltante="Sin teléfono">

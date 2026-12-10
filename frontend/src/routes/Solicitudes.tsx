@@ -7,7 +7,7 @@ import Dato from "../components/Dato";
 import Grilla from "../components/Grilla";
 import Iniciales from "../components/Iniciales";
 import Etiqueta from "../components/Etiqueta";
-import Tarjeta from "../components/Tarjeta";
+import FilaLista from "../components/FilaLista";
 import { COLORES } from "../configs/tema";
 import Vacio from "../components/Vacio";
 import { ClockCircleOutlined, KeyOutlined } from "@ant-design/icons";
@@ -84,15 +84,22 @@ export default function Solicitudes() {
         onPagina={listado.setPagina}
         vacio={<Vacio texto="No hay solicitudes" ayuda="Cuando alguien pida restablecer su contraseña, aparece acá." />}
         anchoMinimo={300}
+        forma="lista"
       >
         {(solicitud) => (
-          <Tarjeta
+          // una lista simple: quien la pidio, cuando, el estado y el boton para atenderla
+          <FilaLista
             // si el usuario se borro despues de pedirla, la solicitud queda pero sin a quien asignarle nada
             titulo={solicitud.usuario?.nombre ?? <Typography.Text type="secondary">Usuario eliminado</Typography.Text>}
-            subtitulo={solicitud.usuario?.email}
+            detalle={
+              <>
+                {solicitud.usuario?.email && <div>{solicitud.usuario.email}</div>}
+                <Dato icono={<ClockCircleOutlined />}>Pedida el {formatearFechaHora(solicitud.createdAt)}</Dato>
+              </>
+            }
             marca={
               solicitud.usuario && (
-                <Iniciales nombre={solicitud.usuario.nombre} fondo={COLORES.violeta} color={COLORES.blanco} />
+                <Iniciales nombre={solicitud.usuario.nombre} fondo={COLORES.violeta} color={COLORES.blanco} tamano={36} />
               )
             }
             etiqueta={
@@ -111,9 +118,7 @@ export default function Solicitudes() {
                 </Button>
               )
             }
-          >
-            <Dato icono={<ClockCircleOutlined />}>Pedida el {formatearFechaHora(solicitud.createdAt)}</Dato>
-          </Tarjeta>
+          />
         )}
       </Grilla>
 

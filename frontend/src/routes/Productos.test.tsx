@@ -57,10 +57,24 @@ describe("listado", () => {
     dibujarComo("VOLUNTARIO");
     await listadoListo();
 
-    const filaArroz = screen.getByText("Arroz").closest("article")!;
+    // de entrada en lista compacta: un renglon por producto
+    const filaArroz = screen.getByText("Arroz").closest("li")!;
     expect(within(filaArroz).getByText("Almacén")).toBeInTheDocument();
     expect(within(filaArroz).getByText("Kilos")).toBeInTheDocument();
     expect(screen.getByText("2 productos")).toBeInTheDocument();
+  });
+
+  it("se puede pasar a la grilla de recuadros (y volver a la lista)", async () => {
+    const user = dibujarComo("VOLUNTARIO");
+    await listadoListo();
+
+    expect(screen.getByRole("list", { name: "Productos" })).toHaveClass("lista-filas");
+    await user.click(screen.getByText("Grilla"));
+    expect(screen.getByRole("list", { name: "Productos" })).toHaveClass("grilla");
+    expect(within(screen.getByText("Arroz").closest("article")!).getByText("Kilos")).toBeInTheDocument();
+
+    await user.click(screen.getByText("Lista"));
+    expect(screen.getByRole("list", { name: "Productos" })).toHaveClass("lista-filas");
   });
 
   it("filtra por categoria", async () => {
