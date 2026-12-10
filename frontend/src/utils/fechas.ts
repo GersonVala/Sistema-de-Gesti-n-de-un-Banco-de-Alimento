@@ -3,7 +3,7 @@
 //
 // OJO con el huso horario: el back guarda las fechas "de calendario" (ingreso, vencimiento) a las 00:00 UTC
 // en Argentina (UTC-3) eso es el dia ANTERIOR a las 21 hs. por eso aca todo se calcula en UTC
-import type { Dayjs } from "dayjs";
+import dayjs, { type Dayjs } from "dayjs";
 
 const UN_DIA = 1000 * 60 * 60 * 24;
 
@@ -41,4 +41,10 @@ export function textoVencimiento(dias: number): string {
 // lo q devuelve un DatePicker de antd (un Dayjs) en el formato q espera el back
 export function aFechaApi(fecha: Dayjs): string {
   return fecha.format("YYYY-MM-DD");
+}
+
+// al reves: una fecha de calendario del back (00:00 UTC) para mostrarla en un DatePicker (ej al editar)
+// tomo solo AAAA-MM-DD: si dayjs leyera la hora UTC, en Argentina mostraria el dia anterior
+export function deFechaApi(iso: string): Dayjs {
+  return dayjs(iso.slice(0, 10));
 }

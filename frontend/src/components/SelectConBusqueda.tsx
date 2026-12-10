@@ -1,8 +1,8 @@
 // un Select q busca en el back mientras escribis (ej elegir un donante entre cientos)
 // trae los primeros resultados al abrir y, al escribir, espera q termines (debounce) antes de preguntar
-import { useEffect, useState, type CSSProperties } from "react";
+import { useState, type CSSProperties } from "react";
 import { Select } from "antd";
-import { useValorDemorado } from "../hooks/useValorDemorado";
+import { useBusquedaRemota } from "../hooks/useBusquedaRemota";
 
 interface SelectConBusquedaProps<T> {
   // OJO: tiene q ser una funcion fija (definida afuera del componente), si no se buscaria en cada render
@@ -28,22 +28,9 @@ export default function SelectConBusqueda<T>({
   alElegir,
   ...resto
 }: SelectConBusquedaProps<T>) {
-  const [texto, setTexto] = useState("");
-  const busqueda = useValorDemorado(texto.trim(), 300);
-  const [resultados, setResultados] = useState<T[]>([]);
+  const { resultados, setTexto } = useBusquedaRemota(buscar);
   // el elegido se guarda aparte: si despues se busca otra cosa, tiene q seguir mostrando su nombre (y no el id)
   const [elegido, setElegido] = useState<T>();
-
-  useEffect(() => {
-    // si llega la respuesta de una busqueda vieja (ya se escribio otra cosa), se descarta
-    let vigente = true;
-    buscar(busqueda)
-      .then((items) => vigente && setResultados(items))
-      .catch(() => vigente && setResultados([]));
-    return () => {
-      vigente = false;
-    };
-  }, [buscar, busqueda]);
 
   const opciones = resultados.map(aOpcion);
   if (elegido && !opciones.some((o) => o.value === aOpcion(elegido).value)) opciones.unshift(aOpcion(elegido));

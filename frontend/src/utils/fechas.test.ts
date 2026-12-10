@@ -2,7 +2,7 @@
 // en Argentina (UTC-3) eso es el dia ANTERIOR a las 21 hs: si se formatea con la hora local, se ve un dia menos
 import { afterEach, describe, expect, it, vi } from "vitest";
 import dayjs from "dayjs";
-import { aFechaApi, diasHasta, formatearFecha } from "./fechas";
+import { aFechaApi, deFechaApi, diasHasta, formatearFecha } from "./fechas";
 
 afterEach(() => {
   vi.useRealTimers();
@@ -36,5 +36,15 @@ describe("diasHasta", () => {
 describe("aFechaApi", () => {
   it("convierte la fecha elegida en un DatePicker al formato q espera el back", () => {
     expect(aFechaApi(dayjs("2027-06-30"))).toBe("2027-06-30");
+  });
+});
+
+describe("deFechaApi", () => {
+  // al editar, el DatePicker tiene q mostrar el MISMO dia q guardo el back (no el anterior por el huso horario)
+  it("una fecha del back (00:00 UTC) vuelve como ese mismo dia en el calendario", () => {
+    const fecha = deFechaApi("2026-12-20T00:00:00.000Z");
+
+    expect(fecha.format("DD/MM/YYYY")).toBe("20/12/2026");
+    expect(aFechaApi(fecha)).toBe("2026-12-20");
   });
 });
