@@ -3,7 +3,7 @@ import { Alert, Button, Form, Input, Typography } from "antd";
 import { MailOutlined } from "@ant-design/icons";
 import { Link } from "react-router-dom";
 import PantallaAcceso from "../components/PantallaAcceso";
-import { solicitarRestablecimiento } from "../services/auth";
+import { mensajeDeError, solicitarRestablecimiento } from "../services/auth";
 
 interface FormRecuperar {
   email: string;
@@ -13,15 +13,17 @@ interface FormRecuperar {
 // la solicitud le llega a un coordinador y el le asigna una contraseña nueva a la persona
 export default function RecuperarContrasena() {
   const [enviando, setEnviando] = useState(false);
-  // cuando ya se mando la solicitud, en vez del formulario muestro el aviso
-  const [enviado, setEnviado] = useState(false);
+  // el mensaje q devuelve el back. cuando llega, en vez del formulario muestro el aviso
+  const [respuesta, setRespuesta] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
 
-  // SIMULADO: solicitarRestablecimiento todavia no llama a la api
   const onFinish = async ({ email }: FormRecuperar) => {
     setEnviando(true);
+    setError(null);
     try {
-      await solicitarRestablecimiento(email);
-      setEnviado(true);
+      setRespuesta(await solicitarRestablecimiento(email));
+    } catch (e) {
+      setError(mensajeDeError(e));
     } finally {
       setEnviando(false);
     }
@@ -33,7 +35,7 @@ export default function RecuperarContrasena() {
         Recuperar acceso
       </Typography.Title>
 
-      {enviado ? (
+      {respuesta ? (
         // el mensaje NO confirma si el email existe: asi nadie puede usar esta pantalla para averiguar q emails estan registrados
         // (mismo criterio q el "Credenciales inválidas" del login q enseña el profe)
         <Alert
@@ -41,13 +43,15 @@ export default function RecuperarContrasena() {
           showIcon
           role="status"
           title="Solicitud enviada"
-          description="Si el email está registrado, un coordinador va a recibir tu pedido y te va a asignar una contraseña nueva."
+          description={respuesta}
         />
       ) : (
         <>
           <Typography.Paragraph type="secondary" className="login-bajada">
             Escribí el email de tu cuenta y le avisamos a un coordinador para que te asigne una contraseña nueva.
           </Typography.Paragraph>
+
+          {error && <Alert type="error" showIcon role="alert" title={error} style={{ marginBottom: 20 }} />}
 
           <Form<FormRecuperar> layout="vertical" onFinish={onFinish} requiredMark={false} size="large" variant="filled">
             <Form.Item<FormRecuperar>

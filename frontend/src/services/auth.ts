@@ -12,6 +12,13 @@ export const ROL = {
 
 export type Rol = (typeof ROL)[keyof typeof ROL];
 
+// como se muestra cada rol en pantalla. Record<Rol, string> obliga a tener un texto para CADA rol
+// (si mañana se agrega un rol y me olvido de ponerlo aca, TS no compila)
+export const TEXTO_ROL: Record<Rol, string> = {
+  COORDINADOR: "Coordinador",
+  VOLUNTARIO: "Voluntario",
+};
+
 // como viene un usuario desde el back (nunca trae la contraseña)
 export interface Usuario {
   _id: string;

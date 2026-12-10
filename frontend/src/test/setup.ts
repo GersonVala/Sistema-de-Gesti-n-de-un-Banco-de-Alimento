@@ -1,5 +1,5 @@
 // corre antes de cada archivo de tests (configurado en vite.config.ts, setupFiles)
-import { afterEach } from "vitest";
+import { afterEach, vi } from "vitest";
 import { cleanup } from "@testing-library/react";
 // suma los matchers para el DOM: toBeInTheDocument, toHaveValue, toBeDisabled, etc
 import "@testing-library/jest-dom/vitest";
@@ -10,3 +10,27 @@ afterEach(() => {
   cleanup();
   localStorage.clear();
 });
+
+// jsdom no trae window.matchMedia y antd lo usa para saber el tamaño de pantalla (Grid.useBreakpoint)
+// lo simulo diciendo q TODAS las medidas se cumplen = pantalla de compu
+vi.stubGlobal("matchMedia", (query: string) => ({
+  matches: true,
+  media: query,
+  onchange: null,
+  addListener: () => {},
+  removeListener: () => {},
+  addEventListener: () => {},
+  removeEventListener: () => {},
+  dispatchEvent: () => false,
+}));
+
+// jsdom tampoco trae ResizeObserver (avisa cuando un elemento cambia de tamaño)
+// antd lo usa en los menus desplegables. en los tests no hace falta q avise nada
+vi.stubGlobal(
+  "ResizeObserver",
+  class {
+    observe() {}
+    unobserve() {}
+    disconnect() {}
+  },
+);

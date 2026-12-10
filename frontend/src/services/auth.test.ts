@@ -1,8 +1,9 @@
 // tests del servicio de auth: no le pegan al back, reemplazo los metodos de api con vi.spyOn
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { AxiosError, type AxiosResponse } from "axios";
+import type { AxiosResponse } from "axios";
 import { api } from "./api";
 import { guardarToken, obtenerToken } from "./token";
+import { errorDeConexion, errorDelBack } from "../test/errores";
 import {
   cerrarSesion,
   iniciarSesion,
@@ -18,11 +19,6 @@ const ana: Usuario = { _id: "1", nombre: "Ana Pérez", email: "ana@mail.com", ro
 // una respuesta de axios de mentira con los datos q le paso
 function respuesta<T>(data: T) {
   return { data } as AxiosResponse<T>;
-}
-
-// un error de axios como el q llega cuando el back responde con un codigo de error
-function errorDelBack(status: number, data: unknown) {
-  return new AxiosError("error", "ERR_BAD_REQUEST", undefined, undefined, { status, data } as AxiosResponse);
 }
 
 afterEach(() => {
@@ -91,7 +87,7 @@ describe("mensajeDeError", () => {
     ],
     [
       "un aviso de conexion si el back no responde",
-      new AxiosError("Network Error", "ERR_NETWORK"),
+      errorDeConexion(),
       "No se pudo conectar con el servidor. Revisá tu conexión o probá de nuevo en un rato.",
     ],
     ["un mensaje generico para cualquier otro error", new Error("algo raro"), "Ocurrió un error inesperado. Probá de nuevo."],
