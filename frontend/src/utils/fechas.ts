@@ -9,7 +9,8 @@ const UN_DIA = 1000 * 60 * 60 * 24;
 
 // pasa la fecha ISO a formato argentino (dd/mm/aaaa), sin correrla por el huso horario del navegador
 export function formatearFecha(iso: string): string {
-  return new Date(iso).toLocaleDateString("es-AR", { timeZone: "UTC" });
+  // 2-digit = siempre dos cifras ("05/01/2027" y no "5/1/2027")
+  return new Date(iso).toLocaleDateString("es-AR", { timeZone: "UTC", day: "2-digit", month: "2-digit", year: "numeric" });
 }
 
 // la fecha de hoy escrita larga, ej: "martes, 9 de diciembre" (la usa la banda del panel)

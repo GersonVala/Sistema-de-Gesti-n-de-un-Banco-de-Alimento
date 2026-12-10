@@ -12,6 +12,10 @@ describe("formatearFecha", () => {
   it("muestra el mismo dia q guardo el back, sin correrlo por el huso horario", () => {
     expect(formatearFecha("2026-11-20T00:00:00.000Z")).toBe("20/11/2026");
   });
+
+  it("siempre con dos cifras en el dia y el mes (dd/mm/aaaa), asi las columnas quedan parejas", () => {
+    expect(formatearFecha("2027-01-05T00:00:00.000Z")).toBe("05/01/2027");
+  });
 });
 
 describe("diasHasta", () => {
