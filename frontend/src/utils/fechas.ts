@@ -29,6 +29,14 @@ export function diasHasta(iso: string): number {
   return Math.round((new Date(iso).getTime() - hoyEnArgentina()) / UN_DIA);
 }
 
+// cuanto falta, en palabras: "Vencido", "Vence hoy", "Vence mañana", "Vence en 5 días"
+export function textoVencimiento(dias: number): string {
+  if (dias < 0) return "Vencido";
+  if (dias === 0) return "Vence hoy";
+  if (dias === 1) return "Vence mañana";
+  return `Vence en ${dias} días`;
+}
+
 // lo q devuelve un DatePicker de antd (un Dayjs) en el formato q espera el back
 export function aFechaApi(fecha: Dayjs): string {
   return fecha.format("YYYY-MM-DD");

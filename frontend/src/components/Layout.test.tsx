@@ -79,5 +79,6 @@ describe("Layout", () => {
     await user.click(screen.getByRole("button", { name: /^Donaciones/ }));
 
     expect(await screen.findByRole("link", { name: "Productos" })).toHaveAttribute("href", "/productos");
+    expect(screen.getByRole("link", { name: "Stock" })).toHaveAttribute("href", "/stock");
   });
 });

@@ -103,6 +103,12 @@ describe("con sesion", () => {
     expect(await screen.findByText("Panel del coordinador")).toBeInTheDocument();
   });
 
+  it("existe la pantalla de stock", async () => {
+    abrir("/stock", voluntario);
+
+    expect(await screen.findByText("Stock", { selector: ".ant-card-head-title" })).toBeInTheDocument();
+  });
+
   it("existe la pantalla de productos", async () => {
     abrir("/productos", voluntario);
 
