@@ -1,21 +1,22 @@
-// panel del coordinador: los numeros del dia, lo q hay q atender y las tablas de stock, entregas y vencimientos
+// panel del coordinador: los numeros del dia, lo q hay q atender (entregas y vencimientos) y graficos de los ultimos meses
+// el stock completo no va aca: ya esta en su pantalla
 // todo sale de un solo pedido al back (GET /api/panel)
 import { useEffect, useState } from "react";
 import type { CSSProperties, ReactNode } from "react";
-import { Alert, Col, Row, Skeleton, Statistic, Table, Tag, Typography, theme } from "antd";
-import type { TableColumnsType } from "antd";
+import { Alert, Col, Row, Skeleton, Statistic, Tag, Typography, theme } from "antd";
 import { Link } from "react-router-dom";
 import BloqueFecha from "../components/BloqueFecha";
 import EncabezadoPagina from "../components/EncabezadoPagina";
+import GraficoBarras from "../components/GraficoBarras";
+import GraficoPorMes from "../components/GraficoPorMes";
 import Tarjeta from "../components/Tarjeta";
 import TagVencimiento from "../components/TagVencimiento";
 import Vacio from "../components/Vacio";
 import { COLORES } from "../configs/tema";
 import { mensajeDeError } from "../services/auth";
-import { formatearCantidad } from "../services/productos";
+import { formatearCantidad, TEXTO_CATEGORIA } from "../services/productos";
 import { obtenerResumenPanel, type ResumenPanel } from "../services/panel";
-import type { StockProducto } from "../services/stock";
-import { diasHasta, formatearFecha, hoyEnTexto } from "../utils/fechas";
+import { diasHasta, formatearFecha } from "../utils/fechas";
 
 // cuando es una entrega pendiente: las atrasadas en rojo, q son lo primero q hay q resolver
 function TagCuando({ fecha }: { fecha: string }) {
@@ -26,20 +27,16 @@ function TagCuando({ fecha }: { fecha: string }) {
   return <Tag color="blue">En {dias} días</Tag>;
 }
 
-const COLUMNAS_STOCK: TableColumnsType<StockProducto> = [
-  { title: "Producto", dataIndex: "nombre" },
-  { title: "Disponible", key: "disponible", render: (_, p) => formatearCantidad(p.disponible, p.unidadMedida) },
-  {
-    title: "Vencido",
-    key: "vencido",
-    // en rojo: es lo q hay q sacar del deposito
-    render: (_, p) =>
-      p.vencido > 0 ? <Typography.Text type="danger">{formatearCantidad(p.vencido, p.unidadMedida)}</Typography.Text> : "-",
-  },
-];
+interface SeccionPanelProps {
+  titulo: string;
+  link: ReactNode;
+  // una aclaracion de q cuenta el grafico (ej "Últimos 6 meses"): va pegada al grafico, no en otro lado
+  nota?: string;
+  children: ReactNode;
+}
 
-// una seccion de la hoja del panel: titulo a la izquierda, link a la pantalla completa a la derecha, la tabla abajo
-function SeccionPanel({ titulo, link, children }: { titulo: string; link: ReactNode; children: ReactNode }) {
+// una seccion de la hoja del panel: titulo a la izquierda, link a la pantalla completa a la derecha, el contenido abajo
+function SeccionPanel({ titulo, link, nota, children }: SeccionPanelProps) {
   return (
     <section>
       <div className="seccion-encabezado">
@@ -48,10 +45,14 @@ function SeccionPanel({ titulo, link, children }: { titulo: string; link: ReactN
         </Typography.Title>
         {link}
       </div>
+      {nota && <Typography.Paragraph type="secondary">{nota}</Typography.Paragraph>}
       {children}
     </section>
   );
 }
+
+const productos = (valor: number) => (valor === 1 ? "1 producto" : `${valor} productos`);
+const entregas = (valor: number) => (valor === 1 ? "1 entrega" : `${valor} entregas`);
 
 export default function Panel() {
   const [resumen, setResumen] = useState<ResumenPanel | null>(null);
@@ -89,7 +90,7 @@ export default function Panel() {
 
   return (
     <>
-      <EncabezadoPagina titulo="Panel del coordinador" descripcion={`Resumen al ${hoyEnTexto()}`} ilustracion="panel">
+      <EncabezadoPagina titulo="Panel del coordinador" ilustracion="panel">
         {/* si fallo, no muestro ceros: daria a entender q no hay nada cuando en realidad no se pudo saber */}
         {!error && (
           <Row gutter={[16, 24]}>
@@ -129,7 +130,7 @@ export default function Panel() {
         )}
 
         {!error && (
-          // tres secciones en la misma hoja (no tres tarjetas): cada una con su titulo y un link a la pantalla completa
+          // las secciones en la misma hoja (no en tarjetas): cada una con su titulo y un link a la pantalla completa
           <Row gutter={[32, 32]}>
             <Col xs={24} lg={12}>
               <SeccionPanel titulo="Próximas entregas pendientes" link={<Link to="/entregas">Ver todas</Link>}>
@@ -179,17 +180,59 @@ export default function Panel() {
               </SeccionPanel>
             </Col>
             <Col span={24}>
-              <SeccionPanel titulo="Stock disponible" link={<Link to="/stock">Ver todo</Link>}>
-                <Table
-                  rowKey="_id"
-                  scroll={{ x: "max-content" }}
-                  columns={COLUMNAS_STOCK}
-                  dataSource={resumen?.stock}
-                  loading={cargando}
-                  pagination={false}
-                  size="small"
-                  locale={{ emptyText: <Vacio texto="No hay stock cargado" /> }}
-                />
+              <SeccionPanel
+                titulo="Donaciones y entregas por mes"
+                nota="Los últimos 6 meses. Una entrega cuenta cuando se marca como entregada."
+                link={<Link to="/donaciones">Ver donaciones</Link>}
+              >
+                {cargando ? (
+                  <Skeleton active paragraph={{ rows: 5 }} />
+                ) : (
+                  resumen && <GraficoPorMes titulo="Donaciones y entregas por mes" datos={resumen.porMes} />
+                )}
+              </SeccionPanel>
+            </Col>
+            <Col xs={24} lg={12}>
+              <SeccionPanel
+                titulo="Organizaciones que más recibieron"
+                nota="Entregas hechas en los últimos 6 meses."
+                link={<Link to="/entregas">Ver entregas</Link>}
+              >
+                {cargando ? (
+                  <Skeleton active paragraph={{ rows: 4 }} />
+                ) : resumen?.organizacionesConMasEntregas.length ? (
+                  <GraficoBarras
+                    etiqueta="Organizaciones que más recibieron"
+                    datos={resumen.organizacionesConMasEntregas.map((o) => ({ clave: o.nombre, nombre: o.nombre, valor: o.entregas }))}
+                    textoValor={entregas}
+                  />
+                ) : (
+                  <Vacio texto="Todavía no hay entregas hechas en los últimos 6 meses" />
+                )}
+              </SeccionPanel>
+            </Col>
+            <Col xs={24} lg={12}>
+              <SeccionPanel
+                titulo="Productos con stock por categoría"
+                nota="Cuántos productos tienen algo para entregar. Lo vencido no cuenta."
+                link={<Link to="/stock">Ver stock</Link>}
+              >
+                {cargando ? (
+                  <Skeleton active paragraph={{ rows: 4 }} />
+                ) : (
+                  resumen && (
+                    // todas las categorias, tambien las vacias: asi se ve de q falta
+                    <GraficoBarras
+                      etiqueta="Productos con stock por categoría"
+                      datos={resumen.productosPorCategoria.map((c) => ({
+                        clave: c.categoria,
+                        nombre: TEXTO_CATEGORIA[c.categoria],
+                        valor: c.productos,
+                      }))}
+                      textoValor={productos}
+                    />
+                  )
+                )}
               </SeccionPanel>
             </Col>
           </Row>

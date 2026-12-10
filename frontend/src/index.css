@@ -397,12 +397,6 @@ h1.ant-typography.encabezado-titulo {
   margin: 0 0 6px;
   font-size: clamp(30px, 4vw, 40px);
 }
-.ant-typography.encabezado-descripcion {
-  color: rgba(255, 255, 255, 0.85);
-  max-width: 62ch;
-  margin-bottom: 0;
-  font-size: 15px;
-}
 .encabezado-acciones {
   margin-top: 16px;
   display: flex;
@@ -640,4 +634,146 @@ h2.ant-typography.seccion-titulo {
 .lista-entregas-nombre {
   font-weight: 600;
   overflow-wrap: anywhere;
+}
+
+/* ---------- graficos del panel (GraficoPorMes.tsx y GraficoBarras.tsx) ---------- */
+/* oculto a la vista pero el lector de pantalla lo lee (ej la tabla con los numeros de un grafico) */
+.solo-lector {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+.grafico-leyenda {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px;
+  margin: 0 0 12px;
+  padding: 0;
+  list-style: none;
+  font-size: 13px;
+}
+.grafico-leyenda li {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.grafico-muestra {
+  width: 10px;
+  height: 10px;
+  border-radius: 2px;
+}
+/* el lugar de las barras: a la izquierda queda espacio para los numeros de las lineas */
+.grafico-area {
+  position: relative;
+  height: 200px;
+  margin-left: 32px;
+}
+.grafico-linea {
+  position: absolute;
+  left: 0;
+  right: 0;
+  border-top: 1px solid rgba(40, 20, 60, 0.08);
+}
+.grafico-linea span {
+  position: absolute;
+  left: -32px;
+  width: 24px;
+  text-align: right;
+  transform: translateY(-50%);
+  font-size: 12px;
+  color: rgba(0, 0, 0, 0.55);
+  font-variant-numeric: tabular-nums;
+}
+.grafico-columnas {
+  position: absolute;
+  inset: 0;
+  display: flex;
+}
+.grafico-columna {
+  flex: 1;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  /* 2px entre las dos barras de un mes */
+  gap: 2px;
+  height: 100%;
+  border-radius: 6px 6px 0 0;
+  transition: background 0.15s ease;
+}
+/* al pasar el mouse se marca el mes entero (el tooltip dice sus numeros) */
+.grafico-columna:hover {
+  background: color-mix(in srgb, var(--color-violeta) 6%, transparent);
+}
+.grafico-barra,
+.grafico-barra-vacia {
+  width: min(28px, 32%);
+}
+/* la punta redondeada y la base recta, apoyada en el piso */
+.grafico-barra {
+  border-radius: 4px 4px 0 0;
+}
+.grafico-eje-x {
+  display: flex;
+  margin: 6px 0 0 32px;
+  border-top: 1px solid rgba(40, 20, 60, 0.25);
+  padding-top: 6px;
+}
+.grafico-eje-x span {
+  flex: 1;
+  text-align: center;
+  font-size: 12px;
+  color: rgba(0, 0, 0, 0.6);
+}
+/* barras horizontales: nombre | barra | valor */
+.grafico-barras {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.grafico-barras li {
+  display: grid;
+  grid-template-columns: minmax(0, 11rem) 1fr minmax(5.5rem, auto);
+  align-items: center;
+  gap: 12px;
+  font-size: 13px;
+}
+.grafico-barras-nombre {
+  overflow-wrap: anywhere;
+}
+.grafico-barras-pista {
+  height: 10px;
+  border-radius: 0 4px 4px 0;
+  background: rgba(40, 20, 60, 0.06);
+}
+.grafico-barras-relleno {
+  height: 100%;
+  border-radius: 0 4px 4px 0;
+}
+.grafico-barras-valor {
+  color: rgba(0, 0, 0, 0.75);
+  font-variant-numeric: tabular-nums;
+}
+/* en el celular el nombre va arriba y la barra con su valor abajo */
+@media (max-width: 575px) {
+  .grafico-barras li {
+    grid-template-columns: 1fr auto;
+    row-gap: 4px;
+  }
+  .grafico-barras-nombre {
+    grid-column: 1 / -1;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .grafico-columna {
+    transition: none;
+  }
 }
