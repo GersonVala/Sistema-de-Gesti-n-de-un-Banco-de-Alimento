@@ -69,7 +69,7 @@ export function partesDeFecha(iso: string): { dia: string; mes: string } {
   return { dia: String(fecha.getUTCDate()), mes: MESES_CORTOS[fecha.getUTCMonth()] };
 }
 
-// un mes "AAAA-MM" en texto: corto para el eje de un grafico ("jul") o largo para leerlo entero ("Julio 2026")
+// un mes "AAAA-MM" en texto: corto para el eje de un grafico ("Jul") o largo para leerlo entero ("Julio 2026")
 const MESES_LARGOS = [
   "Enero", "Febrero", "Marzo", "Abril", "Mayo", "Junio",
   "Julio", "Agosto", "Septiembre", "Octubre", "Noviembre", "Diciembre",
@@ -77,5 +77,6 @@ const MESES_LARGOS = [
 export function textoMes(mes: string, forma: "corto" | "largo"): string {
   const [anio, numero] = mes.split("-");
   const indice = Number(numero) - 1;
-  return forma === "corto" ? MESES_CORTOS[indice]! : `${MESES_LARGOS[indice]} ${anio}`;
+  // el corto con mayuscula inicial ("Jul"): es la etiqueta de una columna, no una palabra en el medio de una frase
+  return forma === "corto" ? MESES_LARGOS[indice]!.slice(0, 3) : `${MESES_LARGOS[indice]} ${anio}`;
 }

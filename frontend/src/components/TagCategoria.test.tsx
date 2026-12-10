@@ -19,7 +19,15 @@ describe("TagCategoria", () => {
       </>,
     );
 
-    const [lacteos, carnes] = container.querySelectorAll(".ant-tag");
-    expect(lacteos.className).not.toBe(carnes.className);
+    const [lacteos, carnes] = container.querySelectorAll<HTMLElement>(".ant-tag");
+    expect(lacteos!.style.background).not.toBe(carnes!.style.background);
+  });
+
+  it("las categorias NO usan los colores de los estados (rojo, naranja, verde): esos quedan para vencido o alerta", () => {
+    const { container } = render(<TagCategoria categoria={CATEGORIA_PRODUCTO.CARNES} />);
+
+    const tag = container.querySelector<HTMLElement>(".ant-tag")!;
+    expect(tag.className).not.toMatch(/ant-tag-(red|orange|green|volcano|gold)/);
+    expect(tag.style.background).not.toBe("");
   });
 });

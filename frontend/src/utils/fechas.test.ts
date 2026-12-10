@@ -65,7 +65,7 @@ describe("partesDeFecha", () => {
 
 describe("textoMes", () => {
   it("un mes \"AAAA-MM\" corto para el eje del grafico y largo para leerlo entero", () => {
-    expect(textoMes("2026-07", "corto")).toBe("jul");
+    expect(textoMes("2026-07", "corto")).toBe("Jul");
     expect(textoMes("2026-07", "largo")).toBe("Julio 2026");
     expect(textoMes("2027-01", "largo")).toBe("Enero 2027");
   });
