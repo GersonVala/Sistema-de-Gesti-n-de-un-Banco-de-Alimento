@@ -32,6 +32,8 @@ const NAVEGACION: ItemNavegacion[] = [
     opciones: [
       { ruta: "/donantes", texto: "Donantes" },
       { ruta: "/donaciones", texto: "Donaciones recibidas" },
+      // el catalogo de lo q se puede donar: va con las donaciones
+      { ruta: "/productos", texto: "Productos" },
     ],
   },
   {

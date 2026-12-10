@@ -70,4 +70,14 @@ describe("Layout", () => {
     const navegacion = screen.getByRole("navigation", { name: "Principal" });
     expect(within(navegacion).queryByRole("link", { name: "Panel" }) !== null).toBe(seVe);
   });
+
+  it("el grupo Donaciones tiene la opcion Productos", async () => {
+    dibujar({ ...ana, rol: "VOLUNTARIO" });
+    const user = userEvent.setup({ delay: null });
+    await screen.findByRole("button", { name: /Ana Pérez/ });
+
+    await user.click(screen.getByRole("button", { name: /^Donaciones/ }));
+
+    expect(await screen.findByRole("link", { name: "Productos" })).toHaveAttribute("href", "/productos");
+  });
 });
