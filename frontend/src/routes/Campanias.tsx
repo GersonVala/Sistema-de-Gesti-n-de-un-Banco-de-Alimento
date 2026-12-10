@@ -72,9 +72,6 @@ export default function Campanias() {
     <>
       <EncabezadoPagina
         titulo={esCoordinador ? "Campañas" : "Mis campañas"}
-        descripcion={esCoordinador
-            ? "Colectas y recolecciones, con su lugar, sus fechas y los voluntarios asignados."
-            : "Las colectas y recolecciones en las que estás asignado."}
         ilustracion="campanias"
         acciones={
       esCoordinador && (

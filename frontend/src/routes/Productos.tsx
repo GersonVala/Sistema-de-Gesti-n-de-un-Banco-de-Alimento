@@ -58,7 +58,6 @@ export default function Productos() {
     <>
       <EncabezadoPagina
         titulo="Productos"
-        descripcion={"El catálogo de lo que se recibe y se entrega, con su categoría y su unidad de medida."}
         ilustracion="productos"
         acciones={
       esCoordinador && (

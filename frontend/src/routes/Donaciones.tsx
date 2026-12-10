@@ -46,7 +46,6 @@ export default function Donaciones() {
     <>
       <EncabezadoPagina
         titulo="Donaciones recibidas"
-        descripcion={"Cada donación que ingresó al depósito, con sus lotes y vencimientos."}
         ilustracion="donaciones"
         acciones={
       <Button type="primary" icon={<PlusOutlined />} onClick={() => setRegistrando(true)}>

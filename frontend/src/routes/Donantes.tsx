@@ -74,7 +74,6 @@ export default function Donantes() {
     <>
       <EncabezadoPagina
         titulo="Donantes"
-        descripcion={"Personas, empresas e instituciones que donan alimentos al banco."}
         ilustracion="donantes"
         acciones={
       <Button type="primary" icon={<PlusOutlined />} onClick={() => setFormulario({})}>

@@ -47,7 +47,6 @@ export default function Stock() {
     <>
       <EncabezadoPagina
         titulo="Stock"
-        descripcion={"Cuánto hay disponible de cada producto. Lo vencido se muestra aparte, para descartarlo."}
         ilustracion="stock"
       />
 

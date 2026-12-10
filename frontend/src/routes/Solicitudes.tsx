@@ -40,7 +40,6 @@ export default function Solicitudes() {
     <>
       <EncabezadoPagina
         titulo="Solicitudes de contraseña"
-        descripcion={"Pedidos de quienes olvidaron su contraseña. Asignale una nueva y pasásela en persona."}
         ilustracion="contrasenias"
       />
 

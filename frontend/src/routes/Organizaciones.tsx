@@ -55,7 +55,6 @@ export default function Organizaciones() {
     <>
       <EncabezadoPagina
         titulo="Organizaciones"
-        descripcion={"Comedores, merenderos y hogares que reciben las entregas del banco."}
         ilustracion="organizaciones"
         acciones={
       esCoordinador && (
