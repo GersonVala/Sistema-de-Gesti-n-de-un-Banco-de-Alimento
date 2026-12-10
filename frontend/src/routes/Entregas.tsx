@@ -2,7 +2,9 @@
 // cada fila se despliega y muestra de q lote sale cada producto
 // permisos: todos ven. el coordinador arma entregas y cambia el estado de las pendientes
 import { useState } from "react";
-import { Alert, Button, Card, DatePicker, Popconfirm, Select, Space, Table, Tag } from "antd";
+import { Alert, Button, DatePicker, Popconfirm, Select, Space, Table, Tag } from "antd";
+import EncabezadoPagina from "../components/EncabezadoPagina";
+import Vacio from "../components/Vacio";
 import type { TableColumnsType } from "antd";
 import { CheckOutlined, CloseOutlined, PlusOutlined } from "@ant-design/icons";
 import FormularioEntrega from "../components/FormularioEntrega";
@@ -112,17 +114,22 @@ export default function Entregas() {
   ];
 
   return (
-    <Card
-      title="Entregas"
-      extra={
-        esCoordinador && (
-          <Button type="primary" icon={<PlusOutlined />} onClick={() => setArmando(true)}>
-            Nueva entrega
-          </Button>
-        )
-      }
-    >
-      <Space wrap style={{ marginBottom: 16 }}>
+    <>
+      <EncabezadoPagina
+        titulo="Entregas"
+        descripcion={"Lo que sale del depósito hacia cada organización. El stock se reserva al armar la entrega."}
+        ilustracion="entregas"
+        acciones={
+      esCoordinador && (
+        <Button type="primary" icon={<PlusOutlined />} onClick={() => setArmando(true)}>
+          Nueva entrega
+        </Button>
+      )
+        }
+      />
+
+      <section className="hoja">
+      <Space wrap className="hoja-filtros">
         <SelectConBusqueda
           buscar={buscarOrganizaciones}
           aOpcion={opcionOrganizacion}
@@ -163,7 +170,9 @@ export default function Entregas() {
       )}
 
       <Table
+        locale={{ emptyText: <Vacio texto="No hay entregas para mostrar" ayuda="Si filtraste por estado o fechas, probá sacando el filtro." /> }}
         rowKey="_id"
+        scroll={{ x: "max-content" }}
         columns={columnas}
         dataSource={listado.items}
         loading={listado.cargando}
@@ -187,6 +196,7 @@ export default function Entregas() {
           }}
         />
       )}
-    </Card>
+      </section>
+    </>
   );
 }

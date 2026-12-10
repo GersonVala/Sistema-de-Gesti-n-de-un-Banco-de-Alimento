@@ -2,7 +2,9 @@
 // la pantalla no guarda "todos los donantes": guarda q pagina, q tipo y q busqueda se esta mirando,
 // y cada vez q cambia alguna de esas cosas le pide al back esa pagina (eso lo hace useListadoPaginado)
 import { useState } from "react";
-import { Alert, Button, Card, Input, Popconfirm, Select, Space, Table, Tag } from "antd";
+import { Alert, Button, Input, Popconfirm, Select, Space, Table, Tag } from "antd";
+import EncabezadoPagina from "../components/EncabezadoPagina";
+import Vacio from "../components/Vacio";
 import type { TableColumnsType } from "antd";
 import { DeleteOutlined, EditOutlined, PlusOutlined } from "@ant-design/icons";
 import FormularioDonante from "../components/FormularioDonante";
@@ -106,16 +108,21 @@ export default function Donantes() {
   ];
 
   return (
-    <Card
-      title="Donantes"
-      extra={
-        <Button type="primary" icon={<PlusOutlined />} onClick={() => setFormulario({})}>
-          Nuevo donante
-        </Button>
-      }
-    >
+    <>
+      <EncabezadoPagina
+        titulo="Donantes"
+        descripcion={"Personas, empresas e instituciones que donan alimentos al banco."}
+        ilustracion="donantes"
+        acciones={
+      <Button type="primary" icon={<PlusOutlined />} onClick={() => setFormulario({})}>
+        Nuevo donante
+      </Button>
+        }
+      />
+
+      <section className="hoja">
       {/* filtros. al cambiar cualquiera, el hook vuelve a la pagina 1 */}
-      <Space wrap style={{ marginBottom: 16 }}>
+      <Space wrap className="hoja-filtros">
         <Input.Search
           placeholder="Buscar por nombre"
           aria-label="Buscar donante por nombre"
@@ -150,7 +157,9 @@ export default function Donantes() {
       {/* pagination con current y total = paginacion "controlada": la tabla no corta los datos, solo muestra
           los numeros de pagina con el total q dio el back, y al tocar uno me avisa (onChange) */}
       <Table
+        locale={{ emptyText: <Vacio texto="No hay donantes para mostrar" ayuda="Si buscaste o filtraste, probá sacando el filtro." /> }}
         rowKey="_id"
+        scroll={{ x: "max-content" }}
         columns={columnas}
         dataSource={listado.items}
         loading={listado.cargando}
@@ -175,6 +184,7 @@ export default function Donantes() {
           }}
         />
       )}
-    </Card>
+      </section>
+    </>
   );
 }

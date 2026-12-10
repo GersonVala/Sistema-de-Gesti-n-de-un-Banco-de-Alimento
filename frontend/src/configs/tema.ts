@@ -27,6 +27,8 @@ export const tema: ThemeConfig = {
     colorSuccess: COLORES.verde,
     colorWarning: COLORES.dorado,
     colorInfo: COLORES.turquesa,
+    // los links: antd los pinta con colorInfo, pero el turquesa sobre blanco no llega al contraste minimo (4.5:1)
+    colorLink: COLORES.violeta,
     borderRadius: 4,
   },
   components: {

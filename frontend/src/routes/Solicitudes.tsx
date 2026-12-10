@@ -1,7 +1,9 @@
 // pedidos de "olvide mi contraseña" (solo el coordinador): ve quien la pidio y le asigna una nueva
 // de entrada muestra las pendientes, q es lo q hay q atender
 import { useState } from "react";
-import { Alert, Button, Card, Select, Table, Tag, Typography } from "antd";
+import { Alert, Button, Select, Table, Tag, Typography } from "antd";
+import EncabezadoPagina from "../components/EncabezadoPagina";
+import Vacio from "../components/Vacio";
 import type { TableColumnsType } from "antd";
 import { KeyOutlined } from "@ant-design/icons";
 import FormularioContrasenia from "../components/FormularioContrasenia";
@@ -64,7 +66,14 @@ export default function Solicitudes() {
   ];
 
   return (
-    <Card title="Solicitudes de contraseña">
+    <>
+      <EncabezadoPagina
+        titulo="Solicitudes de contraseña"
+        descripcion={"Pedidos de quienes olvidaron su contraseña. Asignale una nueva y pasásela en persona."}
+        ilustracion="contrasenias"
+      />
+
+      <section className="hoja">
       <Select<EstadoSolicitud>
         aria-label="Filtrar por estado"
         placeholder="Todas"
@@ -72,7 +81,8 @@ export default function Solicitudes() {
         options={OPCIONES_ESTADO_SOLICITUD}
         value={estado}
         onChange={(valor) => setEstado(valor)}
-        style={{ width: 180, marginBottom: 16 }}
+        className="hoja-filtros"
+        style={{ width: 180 }}
       />
 
       {aviso && (
@@ -92,10 +102,11 @@ export default function Solicitudes() {
 
       <Table
         rowKey="_id"
+        scroll={{ x: "max-content" }}
         columns={columnas}
         dataSource={listado.items}
         loading={listado.cargando}
-        locale={{ emptyText: "No hay solicitudes" }}
+        locale={{ emptyText: <Vacio texto="No hay solicitudes" ayuda="Cuando alguien pida restablecer su contraseña, aparece acá." /> }}
         pagination={{
           current: listado.pagina,
           pageSize: listado.limite,
@@ -117,6 +128,7 @@ export default function Solicitudes() {
           }}
         />
       )}
-    </Card>
+      </section>
+    </>
   );
 }

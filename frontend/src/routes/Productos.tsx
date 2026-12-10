@@ -2,7 +2,10 @@
 // paginado y con filtros del lado del back (useListadoPaginado)
 // permisos: todos ven, solo el coordinador arma el catalogo (igual q en el back)
 import { useState } from "react";
-import { Alert, Button, Card, Input, Popconfirm, Select, Space, Table } from "antd";
+import { Alert, Button, Input, Popconfirm, Select, Space, Table } from "antd";
+import EncabezadoPagina from "../components/EncabezadoPagina";
+import TagCategoria from "../components/TagCategoria";
+import Vacio from "../components/Vacio";
 import type { TableColumnsType } from "antd";
 import { DeleteOutlined, EditOutlined, PlusOutlined } from "@ant-design/icons";
 import FormularioProducto from "../components/FormularioProducto";
@@ -14,7 +17,6 @@ import {
   eliminarProducto,
   listarProductos,
   OPCIONES_CATEGORIA,
-  TEXTO_CATEGORIA,
   TEXTO_UNIDAD_MEDIDA,
   type CategoriaProducto,
   type FiltrosProductos,
@@ -52,7 +54,7 @@ export default function Productos() {
 
   const columnas: TableColumnsType<Producto> = [
     { title: "Nombre", dataIndex: "nombre" },
-    { title: "Categoría", dataIndex: "categoria", render: (valor: CategoriaProducto) => TEXTO_CATEGORIA[valor] },
+    { title: "Categoría", dataIndex: "categoria", render: (valor: CategoriaProducto) => <TagCategoria categoria={valor} /> },
     { title: "Unidad", dataIndex: "unidadMedida", render: (valor: UnidadMedida) => TEXTO_UNIDAD_MEDIDA[valor] },
     ...(esCoordinador
       ? [
@@ -89,17 +91,22 @@ export default function Productos() {
   ];
 
   return (
-    <Card
-      title="Productos"
-      extra={
-        esCoordinador && (
-          <Button type="primary" icon={<PlusOutlined />} onClick={() => setFormulario({})}>
-            Nuevo producto
-          </Button>
-        )
-      }
-    >
-      <Space wrap style={{ marginBottom: 16 }}>
+    <>
+      <EncabezadoPagina
+        titulo="Productos"
+        descripcion={"El catálogo de lo que se recibe y se entrega, con su categoría y su unidad de medida."}
+        ilustracion="productos"
+        acciones={
+      esCoordinador && (
+        <Button type="primary" icon={<PlusOutlined />} onClick={() => setFormulario({})}>
+          Nuevo producto
+        </Button>
+      )
+        }
+      />
+
+      <section className="hoja">
+      <Space wrap className="hoja-filtros">
         <Input.Search
           placeholder="Buscar por nombre"
           aria-label="Buscar producto por nombre"
@@ -132,7 +139,9 @@ export default function Productos() {
       )}
 
       <Table
+        locale={{ emptyText: <Vacio texto="No hay productos para mostrar" ayuda="Si buscaste o filtraste, probá sacando el filtro." /> }}
         rowKey="_id"
+        scroll={{ x: "max-content" }}
         columns={columnas}
         dataSource={listado.items}
         loading={listado.cargando}
@@ -156,6 +165,7 @@ export default function Productos() {
           }}
         />
       )}
-    </Card>
+      </section>
+    </>
   );
 }
