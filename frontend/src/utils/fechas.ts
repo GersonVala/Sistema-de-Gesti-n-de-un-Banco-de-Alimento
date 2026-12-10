@@ -1,9 +1,15 @@
 // funciones de fechas q usan varias pantallas (panel, donaciones, entregas, campañas)
 // las saco aca para no copiar lo mismo en cada archivo
+//
+// OJO con el huso horario: el back guarda las fechas "de calendario" (ingreso, vencimiento) a las 00:00 UTC
+// en Argentina (UTC-3) eso es el dia ANTERIOR a las 21 hs. por eso aca todo se calcula en UTC
+import type { Dayjs } from "dayjs";
 
-// pasa la fecha ISO a formato argentino (dd/mm/aaaa)
+const UN_DIA = 1000 * 60 * 60 * 24;
+
+// pasa la fecha ISO a formato argentino (dd/mm/aaaa), sin correrla por el huso horario del navegador
 export function formatearFecha(iso: string): string {
-  return new Date(iso).toLocaleDateString("es-AR");
+  return new Date(iso).toLocaleDateString("es-AR", { timeZone: "UTC" });
 }
 
 // la fecha de hoy escrita larga, ej: "martes, 9 de diciembre" (la usa la banda del panel)
@@ -11,9 +17,19 @@ export function hoyEnTexto(): string {
   return new Date().toLocaleDateString("es-AR", { weekday: "long", day: "numeric", month: "long" });
 }
 
-// cuantos dias faltan para una fecha (ceil redondea para arriba)
-// si ya paso da negativo
+// el dia de hoy en Argentina a las 00:00 UTC (igual q el back, asi se pueden restar)
+// "en-CA" es solo un truco para q el formato salga como AAAA-MM-DD
+function hoyEnArgentina(): number {
+  const dia = new Intl.DateTimeFormat("en-CA", { timeZone: "America/Argentina/Buenos_Aires" }).format(new Date());
+  return new Date(`${dia}T00:00:00.000Z`).getTime();
+}
+
+// cuantos dias faltan para una fecha: 0 = hoy, 1 = mañana, negativo = ya paso
 export function diasHasta(iso: string): number {
-  const milisegundos = new Date(iso).getTime() - Date.now();
-  return Math.ceil(milisegundos / (1000 * 60 * 60 * 24));
+  return Math.round((new Date(iso).getTime() - hoyEnArgentina()) / UN_DIA);
+}
+
+// lo q devuelve un DatePicker de antd (un Dayjs) en el formato q espera el back
+export function aFechaApi(fecha: Dayjs): string {
+  return fecha.format("YYYY-MM-DD");
 }

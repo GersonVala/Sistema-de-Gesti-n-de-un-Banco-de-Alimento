@@ -1,0 +1,36 @@
+// las fechas de calendario (ingreso, vencimiento) vienen del back a las 00:00 UTC
+// en Argentina (UTC-3) eso es el dia ANTERIOR a las 21 hs: si se formatea con la hora local, se ve un dia menos
+import { afterEach, describe, expect, it, vi } from "vitest";
+import dayjs from "dayjs";
+import { aFechaApi, diasHasta, formatearFecha } from "./fechas";
+
+afterEach(() => {
+  vi.useRealTimers();
+});
+
+describe("formatearFecha", () => {
+  it("muestra el mismo dia q guardo el back, sin correrlo por el huso horario", () => {
+    expect(formatearFecha("2026-11-20T00:00:00.000Z")).toBe("20/11/2026");
+  });
+});
+
+describe("diasHasta", () => {
+  // las 23 hs del 9/12 en Argentina (en UTC ya es 10/12): "hoy" tiene q ser el 9
+  it.each([
+    ["2026-12-09T00:00:00.000Z", 0],
+    ["2026-12-10T00:00:00.000Z", 1],
+    ["2026-12-16T00:00:00.000Z", 7],
+    ["2026-12-08T00:00:00.000Z", -1],
+  ])("para %s da %i, contando desde el dia de hoy en Argentina", (fecha, dias) => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date("2026-12-10T02:00:00.000Z"));
+
+    expect(diasHasta(fecha)).toBe(dias);
+  });
+});
+
+describe("aFechaApi", () => {
+  it("convierte la fecha elegida en un DatePicker al formato q espera el back", () => {
+    expect(aFechaApi(dayjs("2027-06-30"))).toBe("2027-06-30");
+  });
+});
