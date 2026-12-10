@@ -2,13 +2,16 @@
 // levanta un mongo de mentira en memoria: los tests NUNCA tocan la base de atlas
 import { afterAll, afterEach, beforeAll } from "vitest";
 import mongoose from "mongoose";
-import { MongoMemoryServer } from "mongodb-memory-server";
+import { MongoMemoryReplSet } from "mongodb-memory-server";
 
-let mongo: MongoMemoryServer;
+// es un "replica set" (y no un mongo suelto) xq las TRANSACCIONES solo andan en un replica set
+// (registrar una donacion guarda la donacion y sus lotes en una transaccion). atlas ya es un replica set
+// con 1 solo nodo alcanza: no hace falta copiar los datos a otros, solo q mongo habilite las transacciones
+let mongo: MongoMemoryReplSet;
 
 // beforeAll = una vez antes de todos los tests del archivo: prendo la base y me conecto
 beforeAll(async () => {
-  mongo = await MongoMemoryServer.create();
+  mongo = await MongoMemoryReplSet.create({ replSet: { count: 1 } });
   await mongoose.connect(mongo.getUri());
 });
 

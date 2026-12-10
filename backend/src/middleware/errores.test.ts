@@ -17,6 +17,9 @@ const app = express();
 app.get("/error-http", () => {
   throw new ErrorHttp(403, "No tenés permiso");
 });
+app.get("/error-http-con-detalles", () => {
+  throw new ErrorHttp(400, "Los datos enviados no son válidos", ["Lote 1: La cantidad es obligatoria"]);
+});
 app.get("/validacion", async () => {
   // le faltan nombre, password y rol (son required)
   await Usuario.create({ email: "ana@mail.com" });
@@ -46,6 +49,13 @@ describe("manejarErrores", () => {
 
     expect(res.status).toBe(403);
     expect(res.body).toEqual({ error: "No tenés permiso" });
+  });
+
+  it("si el ErrorHttp trae detalles, los manda en la respuesta", async () => {
+    const res = await request(app).get("/error-http-con-detalles");
+
+    expect(res.status).toBe(400);
+    expect(res.body).toEqual({ error: "Los datos enviados no son válidos", detalles: ["Lote 1: La cantidad es obligatoria"] });
   });
 
   it("responde 400 con el detalle de cada campo si falla la validacion de mongoose", async () => {

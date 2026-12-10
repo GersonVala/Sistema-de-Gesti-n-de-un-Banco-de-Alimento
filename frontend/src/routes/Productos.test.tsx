@@ -88,8 +88,9 @@ describe("permisos", () => {
     await listadoListo();
 
     expect(screen.getByRole("button", { name: /Nuevo producto/ })).toBeInTheDocument();
-    expect(screen.getAllByRole("button", { name: /Editar/ })).toHaveLength(2);
-    expect(screen.getAllByRole("button", { name: /Borrar/ })).toHaveLength(2);
+    // por la etiqueta (aria-label) y no por rol: getByRole sobre toda la tabla de antd es MUY lento
+    expect(screen.getAllByLabelText(/^Editar /)).toHaveLength(2);
+    expect(screen.getAllByLabelText(/^Borrar /)).toHaveLength(2);
   });
 });
 
@@ -136,7 +137,7 @@ describe("alta y baja", () => {
     const user = dibujarComo("COORDINADOR");
     await listadoListo();
 
-    await user.click(screen.getAllByRole("button", { name: /Borrar/ })[0]!);
+    await user.click(screen.getAllByLabelText(/^Borrar /)[0]!);
     await user.click(await screen.findByRole("button", { name: "Sí, borrar" }));
 
     expect(await screen.findByText("No se puede borrar el producto porque tiene lotes registrados")).toBeInTheDocument();

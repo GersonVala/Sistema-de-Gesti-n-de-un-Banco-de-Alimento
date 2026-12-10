@@ -90,7 +90,7 @@ describe("mientras se verifica la sesion guardada", () => {
 describe("con sesion", () => {
   it.each([
     ["la coordinadora", coordinadora, "Panel del coordinador"],
-    ["el voluntario", voluntario, "Donaciones y stock"],
+    ["el voluntario", voluntario, "Donaciones recibidas"],
   ])("/ lleva a %s a su pantalla de inicio", async (_quien, usuario, texto) => {
     abrir("/", usuario);
 
@@ -101,6 +101,12 @@ describe("con sesion", () => {
     abrir("/login", coordinadora);
 
     expect(await screen.findByText("Panel del coordinador")).toBeInTheDocument();
+  });
+
+  it("existe la pantalla de stock", async () => {
+    abrir("/stock", voluntario);
+
+    expect(await screen.findByText("Stock", { selector: ".ant-card-head-title" })).toBeInTheDocument();
   });
 
   it("existe la pantalla de productos", async () => {

@@ -5,10 +5,15 @@ import { BrowserRouter } from "react-router-dom";
 import { ConfigProvider } from "antd";
 // textos de antd en español (paginacion, botones de las tablas, etc)
 import esES from "antd/locale/es_ES";
+// los calendarios (DatePicker) usan dayjs: lo pongo en español para los nombres de meses y dias
+import dayjs from "dayjs";
+import "dayjs/locale/es";
 import App from "./App";
 import { AuthProvider } from "./context/AuthProvider";
 import { tema } from "./configs/tema";
 import "./index.css";
+
+dayjs.locale("es");
 
 // busca el <div id="root"> del index.html y ahi adentro dibuja toda la app
 // el ! le dice a TS "confia, ese div existe" (sabemos q esta en el index.html)

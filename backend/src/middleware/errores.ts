@@ -2,6 +2,7 @@ import type { ErrorRequestHandler, RequestHandler } from "express";
 import mongoose from "mongoose";
 import { logger } from "../config/logger.js";
 import { ErrorHttp } from "../utils/error-http.js";
+import { mensajesDeValidacion } from "../utils/validacion.js";
 
 // se pone DESPUES de todas las rutas: si un pedido llego hasta aca es xq ninguna ruta lo atendio
 // no responde directo, arma un ErrorHttp 404 y se lo pasa al manejador de abajo con next(error)
@@ -33,19 +34,16 @@ export const manejarErrores: ErrorRequestHandler = (err, req, res, next) => {
   }
 
   // 1) errores q tiramos nosotros a proposito: ya traen su codigo
+  // si trae detalles (ej un mensaje por cada lote mal cargado) los mando tambien
   if (err instanceof ErrorHttp) {
-    res.status(err.status).json({ error: err.message });
+    res.status(err.status).json(err.detalles ? { error: err.message, detalles: err.detalles } : { error: err.message });
     return;
   }
 
   // 2) no paso las validaciones del schema (required, min, enum...) -> 400 Bad Request
   // err.errors tiene un error por cada campo q fallo, mando todos los mensajes en "detalles"
   if (err instanceof mongoose.Error.ValidationError) {
-    // si un campo trae un valor del tipo equivocado (ej un texto donde va un numero) mongoose lo reporta
-    // como CastError ADENTRO de la validacion, con un mensaje en ingles y datos internos: lo traduzco
-    const detalles = Object.values(err.errors).map((e) =>
-      e instanceof mongoose.Error.CastError ? `El valor de "${e.path}" no es válido` : e.message,
-    );
+    const detalles = mensajesDeValidacion(err);
     res.status(400).json({ error: "Los datos enviados no son válidos", detalles });
     return;
   }
