@@ -21,6 +21,10 @@ app.get("/validacion", async () => {
   // le faltan nombre, password y rol (son required)
   await Usuario.create({ email: "ana@mail.com" });
 });
+app.get("/tipo-equivocado", async () => {
+  // un objeto donde va un texto: mongoose no lo puede convertir y lo reporta ADENTRO de la validacion
+  await Usuario.create({ ...usuarioValido, nombre: { texto: "Ana" } as unknown as string });
+});
 app.get("/id-invalido", async () => {
   // "abc" no es un ObjectId, mongoose no lo puede convertir
   await Usuario.findById("abc");
@@ -51,6 +55,13 @@ describe("manejarErrores", () => {
     expect(res.body.error).toBe("Los datos enviados no son válidos");
     // un mensaje por cada campo obligatorio q falto
     expect(res.body.detalles).toHaveLength(3);
+  });
+
+  it("traduce un valor del tipo equivocado adentro de la validacion (y no deja el mensaje en ingles de mongoose)", async () => {
+    const res = await request(app).get("/tipo-equivocado");
+
+    expect(res.status).toBe(400);
+    expect(res.body.detalles).toEqual(['El valor de "nombre" no es válido']);
   });
 
   it("responde 400 si un id no tiene el formato correcto", async () => {

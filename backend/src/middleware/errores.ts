@@ -41,7 +41,11 @@ export const manejarErrores: ErrorRequestHandler = (err, req, res, next) => {
   // 2) no paso las validaciones del schema (required, min, enum...) -> 400 Bad Request
   // err.errors tiene un error por cada campo q fallo, mando todos los mensajes en "detalles"
   if (err instanceof mongoose.Error.ValidationError) {
-    const detalles = Object.values(err.errors).map((e) => e.message);
+    // si un campo trae un valor del tipo equivocado (ej un texto donde va un numero) mongoose lo reporta
+    // como CastError ADENTRO de la validacion, con un mensaje en ingles y datos internos: lo traduzco
+    const detalles = Object.values(err.errors).map((e) =>
+      e instanceof mongoose.Error.CastError ? `El valor de "${e.path}" no es válido` : e.message,
+    );
     res.status(400).json({ error: "Los datos enviados no son válidos", detalles });
     return;
   }
