@@ -9,3 +9,15 @@ export function mensajesDeValidacion(error: mongoose.Error.ValidationError): str
     e instanceof mongoose.Error.CastError ? `El valor de "${e.path}" no es válido` : e.message,
   );
 }
+
+// los errores de validacion de un documento (sin guardarlo), o [] si esta todo bien
+// campos = validar solo esos (ej para no repetir el mismo error en dos campos q se cargan juntos)
+export async function erroresDeValidacion(documento: mongoose.Document, campos?: string[]): Promise<string[]> {
+  try {
+    await documento.validate(campos);
+    return [];
+  } catch (error) {
+    if (error instanceof mongoose.Error.ValidationError) return mensajesDeValidacion(error);
+    throw error;
+  }
+}

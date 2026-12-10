@@ -1,4 +1,5 @@
 import { Schema, model, type Types } from "mongoose";
+import { hoyEnArgentina } from "../utils/fechas.js";
 
 // estados de una entrega. si se cancela hay q devolver el stock a los lotes
 export const ESTADO_ENTREGA = {
@@ -30,7 +31,12 @@ export interface IEntrega {
 const itemEntregaSchema = new Schema<IItemEntrega>(
   {
     lote: { type: Schema.Types.ObjectId, ref: "Lote", required: true },
-    cantidad: { type: Number, required: true, min: 1 },
+    // con decimales (2,5 kg de arroz): q sea entero si el producto va por unidades lo controla el service
+    cantidad: {
+      type: Number,
+      required: [true, "La cantidad es obligatoria"],
+      validate: { validator: (valor: number) => valor > 0, message: "La cantidad tiene que ser mayor a 0" },
+    },
   },
   { _id: false },
 );
@@ -38,9 +44,10 @@ const itemEntregaSchema = new Schema<IItemEntrega>(
 const entregaSchema = new Schema<IEntrega>(
   {
     // a q organizacion va
-    organizacion: { type: Schema.Types.ObjectId, ref: "Organizacion", required: true },
-    // para q dia es la entrega
-    fecha: { type: Date, required: true },
+    organizacion: { type: Schema.Types.ObjectId, ref: "Organizacion", required: [true, "La organización es obligatoria"] },
+    // para q dia es la entrega (solo el dia, a las 00:00 UTC). si no se dice, hoy en Argentina
+    // q no sea un dia pasado lo controla el service al crearla (aca frenaria cambiarle el estado despues)
+    fecha: { type: Date, required: [true, "La fecha es obligatoria"], default: hoyEnArgentina },
     // si no le paso estado arranca en PENDIENTE
     estado: {
       type: String,

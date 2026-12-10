@@ -6,6 +6,7 @@ import { manejarErrores, rutaNoEncontrada } from "./middleware/errores.js";
 import { authRoutes } from "./routes/auth.routes.js";
 import { donacionesRoutes } from "./routes/donaciones.routes.js";
 import { donantesRoutes } from "./routes/donantes.routes.js";
+import { entregasRoutes } from "./routes/entregas.routes.js";
 import { organizacionesRoutes } from "./routes/organizaciones.routes.js";
 import { productosRoutes } from "./routes/productos.routes.js";
 import { stockRoutes } from "./routes/stock.routes.js";
@@ -30,6 +31,7 @@ app.get("/api/health", (_req, res) => {
 app.use("/api/auth", authRoutes);
 app.use("/api/donantes", donantesRoutes);
 app.use("/api/donaciones", donacionesRoutes);
+app.use("/api/entregas", entregasRoutes);
 app.use("/api/organizaciones", organizacionesRoutes);
 app.use("/api/productos", productosRoutes);
 app.use("/api/stock", stockRoutes);

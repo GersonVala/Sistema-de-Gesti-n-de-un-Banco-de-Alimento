@@ -19,3 +19,15 @@ export function fechaDeCalendario(valor: unknown, nombre: string): Date | undefi
   }
   return fecha;
 }
+
+// ?desde=...&hasta=... -> la condicion para mongo, con los dos dias incluidos ($gte y $lte)
+// undefined si no vino ninguna. las fechas se guardan a las 00:00, asi q "hasta" entra entero
+export function rangoDeFechas(valorDesde: unknown, valorHasta: unknown): { $gte?: Date; $lte?: Date } | undefined {
+  const desde = fechaDeCalendario(valorDesde, "desde");
+  const hasta = fechaDeCalendario(valorHasta, "hasta");
+  if (desde && hasta && desde > hasta) {
+    throw new ErrorHttp(400, "La fecha desde no puede ser posterior a la fecha hasta");
+  }
+  if (!desde && !hasta) return undefined;
+  return { ...(desde && { $gte: desde }), ...(hasta && { $lte: hasta }) };
+}

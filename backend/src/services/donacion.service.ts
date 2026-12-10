@@ -6,9 +6,10 @@ import { Donante } from "../models/donante.model.js";
 import { Lote } from "../models/lote.model.js";
 import { Producto, UNIDAD_MEDIDA } from "../models/producto.model.js";
 import { ErrorHttp } from "../utils/error-http.js";
-import { fechaDeCalendario } from "../utils/fechas.js";
+import { rangoDeFechas } from "../utils/fechas.js";
+import { filtroDeId } from "../utils/filtros.js";
 import type { Paginacion } from "../utils/paginacion.js";
-import { mensajesDeValidacion } from "../utils/validacion.js";
+import { erroresDeValidacion as erroresDe } from "../utils/validacion.js";
 
 export interface FiltrosDonaciones {
   donante?: unknown;
@@ -26,18 +27,6 @@ export interface DatosDonacion {
   donante?: unknown;
   fechaIngreso?: unknown;
   lotes?: DatosLote[];
-}
-
-// los errores de validacion de un documento, o [] si esta todo bien
-// validate(campos) valida solo esos campos: asi no repito el mismo error en cantidad y cantidadDisponible
-async function erroresDe(documento: mongoose.Document, campos?: string[]): Promise<string[]> {
-  try {
-    await documento.validate(campos);
-    return [];
-  } catch (error) {
-    if (error instanceof mongoose.Error.ValidationError) return mensajesDeValidacion(error);
-    throw error;
-  }
 }
 
 export async function crear(datos: DatosDonacion) {
@@ -107,22 +96,10 @@ export async function listar(filtros: FiltrosDonaciones, { pagina, limite, salto
   // la agregacion no convierte los tipos como find(): el id y las fechas los paso ya convertidos
   const condiciones: Record<string, unknown> = {};
 
-  if (filtros.donante !== undefined && filtros.donante !== "") {
-    if (typeof filtros.donante !== "string" || !Types.ObjectId.isValid(filtros.donante)) {
-      throw new ErrorHttp(400, "El donante elegido no es válido");
-    }
-    condiciones.donante = new Types.ObjectId(filtros.donante);
-  }
-
-  const desde = fechaDeCalendario(filtros.desde, "desde");
-  const hasta = fechaDeCalendario(filtros.hasta, "hasta");
-  if (desde && hasta && desde > hasta) {
-    throw new ErrorHttp(400, "La fecha desde no puede ser posterior a la fecha hasta");
-  }
-  // $gte y $lte = los dos extremos incluidos (las fechas se guardan a las 00:00, asi q "hasta" entra entera)
-  if (desde || hasta) {
-    condiciones.fechaIngreso = { ...(desde && { $gte: desde }), ...(hasta && { $lte: hasta }) };
-  }
+  const donante = filtroDeId(filtros.donante, "El donante elegido no es válido");
+  if (donante) condiciones.donante = donante;
+  const fechaIngreso = rangoDeFechas(filtros.desde, filtros.hasta);
+  if (fechaIngreso) condiciones.fechaIngreso = fechaIngreso;
 
   const pasos: PipelineStage[] = [
     { $match: condiciones },
