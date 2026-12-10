@@ -40,9 +40,10 @@ export default defineConfig({
       // umbral minimo: si baja de este % de statements, npm run coverage termina con error
       // la consigna pide 40%, pusimos 60% para exigirnos mas. funciona como un trinquete:
       // al cerrar cada fase lo subimos hasta donde estemos, nunca lo bajamos
-      // fase 1 (auth) cerro en 81%: lo dejo en 75 para q una variacion chica no rompa todo
+      // fase 1 (auth) cerro en 81% -> 75. fase 2 (catalogos) cerro en 95% -> 90
+      // (unos puntos abajo de lo medido para q una variacion chica no rompa todo)
       thresholds: {
-        statements: 75,
+        statements: 90,
       },
     },
   },
