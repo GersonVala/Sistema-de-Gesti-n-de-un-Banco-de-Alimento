@@ -8,7 +8,7 @@ import { Producto, UNIDAD_MEDIDA } from "../models/producto.model.js";
 import { ErrorHttp } from "../utils/error-http.js";
 import { fechaDeCalendario } from "../utils/fechas.js";
 import type { Paginacion } from "../utils/paginacion.js";
-import { mensajesDeValidacion } from "../utils/validacion.js";
+import { erroresDeValidacion as erroresDe } from "../utils/validacion.js";
 
 export interface FiltrosDonaciones {
   donante?: unknown;
@@ -26,18 +26,6 @@ export interface DatosDonacion {
   donante?: unknown;
   fechaIngreso?: unknown;
   lotes?: DatosLote[];
-}
-
-// los errores de validacion de un documento, o [] si esta todo bien
-// validate(campos) valida solo esos campos: asi no repito el mismo error en cantidad y cantidadDisponible
-async function erroresDe(documento: mongoose.Document, campos?: string[]): Promise<string[]> {
-  try {
-    await documento.validate(campos);
-    return [];
-  } catch (error) {
-    if (error instanceof mongoose.Error.ValidationError) return mensajesDeValidacion(error);
-    throw error;
-  }
 }
 
 export async function crear(datos: DatosDonacion) {
