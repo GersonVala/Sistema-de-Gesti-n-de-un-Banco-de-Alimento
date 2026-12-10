@@ -1,10 +1,11 @@
 // la logica de donantes: listar con filtros, buscar uno, crear, editar y borrar
 // no sabe nada de HTTP (ni req ni res): recibe datos, devuelve datos o tira ErrorHttp
 import type { QueryFilter } from "mongoose";
-import { Donante, TIPO_DONANTE, type IDonante, type TipoDonante } from "../models/donante.model.js";
+import { Donante, TIPO_DONANTE, type IDonante } from "../models/donante.model.js";
 import { Donacion } from "../models/donacion.model.js";
 import { ErrorHttp } from "../utils/error-http.js";
 import { regexDeBusqueda } from "../utils/busqueda.js";
+import { filtroDeLista } from "../utils/filtros.js";
 import { ORDEN_ALFABETICO } from "../utils/orden.js";
 import type { Paginacion } from "../utils/paginacion.js";
 
@@ -26,12 +27,8 @@ export async function listar(filtros: FiltrosDonantes, { pagina, limite, salto }
   // QueryFilter = el tipo de las condiciones de un find. arranca vacio = todos
   const condiciones: QueryFilter<IDonante> = {};
 
-  if (filtros.tipo !== undefined && filtros.tipo !== "") {
-    if (typeof filtros.tipo !== "string" || !Object.values(TIPO_DONANTE).includes(filtros.tipo as TipoDonante)) {
-      throw new ErrorHttp(400, `El tipo ${String(filtros.tipo)} no existe`);
-    }
-    condiciones.tipo = filtros.tipo as TipoDonante;
-  }
+  const tipo = filtroDeLista(filtros.tipo, Object.values(TIPO_DONANTE), (v) => `El tipo ${v} no existe`);
+  if (tipo) condiciones.tipo = tipo;
 
   const busqueda = regexDeBusqueda(filtros.busqueda);
   if (busqueda) condiciones.nombre = busqueda;
