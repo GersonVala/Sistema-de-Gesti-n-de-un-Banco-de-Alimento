@@ -838,3 +838,19 @@ a:focus-visible,
     transform: none;
   }
 }
+
+/* ---------- etiquetas de color (components/Etiqueta.tsx) ---------- */
+/* semibold: el estado se lee de un vistazo, aun a 12px */
+.ant-tag.etiqueta {
+  font-weight: 600;
+}
+/* el punto de adelante, del mismo color q el texto */
+.etiqueta-punto {
+  display: inline-block;
+  width: 6px;
+  height: 6px;
+  margin-inline-end: 6px;
+  border-radius: 50%;
+  background: currentColor;
+  vertical-align: 1px;
+}

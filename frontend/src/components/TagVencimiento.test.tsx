@@ -15,7 +15,7 @@ describe("TagVencimiento", () => {
   it("vencido: rojo solido, con icono (no depende solo del color)", () => {
     const { container } = render(<TagVencimiento fecha={dia(-2)} />);
 
-    expect(tag("Vencido")).toHaveClass("ant-tag-solid");
+    expect(tag("Vencido")).toHaveAttribute("data-tono", "rojoFuerte");
     expect(container.querySelector(".anticon")).not.toBeNull();
   });
 
@@ -27,9 +27,8 @@ describe("TagVencimiento", () => {
       </>,
     );
 
-    expect(tag("Vence mañana")).toHaveClass("ant-tag-red");
-    expect(tag("Vence mañana")).not.toHaveClass("ant-tag-solid");
-    expect(tag("Vence en 6 días")).toHaveClass("ant-tag-orange");
+    expect(tag("Vence mañana")).toHaveAttribute("data-tono", "rojo");
+    expect(tag("Vence en 6 días")).toHaveAttribute("data-tono", "naranja");
   });
 
   it("con tiempo ya no es una alerta: gris, y pasado el mes ni siquiera es una etiqueta", () => {
@@ -40,7 +39,7 @@ describe("TagVencimiento", () => {
       </>,
     );
 
-    expect(tag("Vence en 20 días")).not.toHaveClass(/ant-tag-(red|orange|green)/);
+    expect(tag("Vence en 20 días")).toHaveAttribute("data-tono", "gris");
     expect(screen.getByText("Vence en 90 días").closest(".ant-tag")).toBeNull();
   });
 });

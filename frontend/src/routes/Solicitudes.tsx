@@ -1,11 +1,12 @@
 // pedidos de "olvide mi contraseña" (solo el coordinador): ve quien la pidio y le asigna una nueva
 // de entrada muestra las pendientes, q es lo q hay q atender
 import { useState } from "react";
-import { Alert, Button, Select, Tag, Typography } from "antd";
+import { Alert, Button, Select, Typography } from "antd";
 import EncabezadoPagina from "../components/EncabezadoPagina";
 import Dato from "../components/Dato";
 import Grilla from "../components/Grilla";
 import Iniciales from "../components/Iniciales";
+import Etiqueta from "../components/Etiqueta";
 import Tarjeta from "../components/Tarjeta";
 import { COLORES } from "../configs/tema";
 import Vacio from "../components/Vacio";
@@ -94,7 +95,7 @@ export default function Solicitudes() {
               )
             }
             etiqueta={
-              solicitud.estado === ESTADO_SOLICITUD.PENDIENTE ? <Tag color="gold">Pendiente</Tag> : <Tag color="green">Resuelta</Tag>
+              solicitud.estado === ESTADO_SOLICITUD.PENDIENTE ? <Etiqueta tono="amarillo">Pendiente</Etiqueta> : <Etiqueta tono="verde">Resuelta</Etiqueta>
             }
             acciones={
               solicitud.estado === ESTADO_SOLICITUD.PENDIENTE &&

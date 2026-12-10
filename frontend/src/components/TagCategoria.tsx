@@ -1,15 +1,15 @@
-// la categoria de un producto con su color: en una tabla larga se ve de un vistazo q es lacteo y q es almacen
-// el texto va siempre: el color acompaña, no reemplaza (hay gente q no distingue colores)
-// colores pastel propios (ver tema.ts): el rojo, el naranja y el verde quedan para los estados
-import { Tag } from "antd";
-import { COLORES_CATEGORIA } from "../configs/tema";
+// la categoria de un producto con su color y su icono: en una lista larga se ve de un vistazo q es lacteo y q es almacen
+// el texto va siempre: el color y el icono acompañan, no reemplazan (hay gente q no distingue colores)
+// pasteles propios (ver utils/colores.ts): el rojo, el naranja y el verde quedan para los estados
 import { TEXTO_CATEGORIA, type CategoriaProducto } from "../services/productos";
+import { TONO_CATEGORIA } from "../utils/colores";
+import Etiqueta from "./Etiqueta";
+import IconoCategoria from "./IconoCategoria";
 
 export default function TagCategoria({ categoria }: { categoria: CategoriaProducto }) {
-  const { fondo, texto } = COLORES_CATEGORIA[categoria];
   return (
-    <Tag bordered={false} style={{ background: fondo, color: texto }}>
+    <Etiqueta tono={TONO_CATEGORIA[categoria]} icono={<IconoCategoria categoria={categoria} />}>
       {TEXTO_CATEGORIA[categoria]}
-    </Tag>
+    </Etiqueta>
   );
 }

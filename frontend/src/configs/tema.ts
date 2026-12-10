@@ -28,18 +28,6 @@ export const COLORES = {
   textoOscuro: "rgba(0, 0, 0, 0.88)", // el mismo color de texto q usa antd por defecto
 } as const;
 
-// las categorias de producto: pasteles propios, asi el rojo, el naranja y el verde quedan SOLO para estados
-// (vencido, alerta, ok). cada fondo con su texto oscuro del mismo tono: todos pasan AA (4.5:1), el peor 6:1
-export const COLORES_CATEGORIA = {
-  ALMACEN: { fondo: "#f3e9d2", texto: "#6b5320" }, // arena
-  LACTEOS: { fondo: "#dcebfa", texto: "#1f4e79" }, // celeste
-  FRUTAS_Y_VERDURAS: { fondo: "#d8f0e6", texto: "#1e5c45" }, // menta
-  CARNES: { fondo: "#fbe3d6", texto: "#7a3b1c" }, // durazno
-  BEBIDAS: { fondo: "#e7e0f7", texto: "#4b3584" }, // lila
-  HIGIENE_Y_LIMPIEZA: { fondo: "#f8ddeb", texto: "#7a2452" }, // rosa
-  OTROS: { fondo: "#eceaf1", texto: "#4a4557" }, // gris lavanda
-} as const;
-
 // el espacio entre el borde de la pantalla y el contenido de cada pagina
 // lo usa el Layout y tambien la banda del Panel (q lo "compensa" para llegar de borde a borde)
 export const ESPACIO_PAGINA = 24;

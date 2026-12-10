@@ -30,4 +30,10 @@ describe("TagCategoria", () => {
     expect(tag.className).not.toMatch(/ant-tag-(red|orange|green|volcano|gold)/);
     expect(tag.style.background).not.toBe("");
   });
+
+  it("cada categoria lleva su icono adelante del nombre", () => {
+    const { container } = render(<TagCategoria categoria={CATEGORIA_PRODUCTO.LACTEOS} />);
+
+    expect(container.querySelector(".ant-tag .anticon")).not.toBeNull();
+  });
 });

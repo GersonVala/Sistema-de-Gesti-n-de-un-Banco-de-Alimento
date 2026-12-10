@@ -2,7 +2,7 @@
 // cada fila se despliega y muestra de q lote sale cada producto
 // permisos: todos ven. el coordinador arma entregas y cambia el estado de las pendientes
 import { useState } from "react";
-import { Alert, Button, DatePicker, Popconfirm, Select, Space, Table, Tag } from "antd";
+import { Alert, Button, DatePicker, Popconfirm, Select, Space, Table } from "antd";
 import EncabezadoPagina from "../components/EncabezadoPagina";
 import Vacio from "../components/Vacio";
 import type { TableColumnsType } from "antd";
@@ -25,12 +25,8 @@ import {
 } from "../services/entregas";
 import { listarOrganizaciones, type Organizacion } from "../services/organizaciones";
 import { aFechaApi, formatearFecha } from "../utils/fechas";
-
-const COLOR_ESTADO: Record<EstadoEntrega, string> = {
-  PENDIENTE: "gold",
-  ENTREGADA: "green",
-  CANCELADA: "red",
-};
+import { TONO_ESTADO_ENTREGA } from "../utils/colores";
+import Etiqueta from "../components/Etiqueta";
 
 // afuera del componente para q sean siempre las mismas funciones
 const cargarEntregas = async (filtros: FiltrosEntregas) => {
@@ -67,7 +63,7 @@ export default function Entregas() {
     {
       title: "Estado",
       dataIndex: "estado",
-      render: (valor: EstadoEntrega) => <Tag color={COLOR_ESTADO[valor]}>{TEXTO_ESTADO_ENTREGA[valor]}</Tag>,
+      render: (valor: EstadoEntrega) => <Etiqueta tono={TONO_ESTADO_ENTREGA[valor]}>{TEXTO_ESTADO_ENTREGA[valor]}</Etiqueta>,
     },
     { title: "Productos", dataIndex: "cantidadProductos" },
     ...(esCoordinador

@@ -3,7 +3,7 @@
 // todo sale de un solo pedido al back (GET /api/panel)
 import { useEffect, useState } from "react";
 import type { CSSProperties, ReactNode } from "react";
-import { Alert, Col, Row, Skeleton, Statistic, Tag, Typography, theme } from "antd";
+import { Alert, Col, Row, Skeleton, Statistic, Typography, theme } from "antd";
 import { Link } from "react-router-dom";
 import BloqueFecha from "../components/BloqueFecha";
 import EncabezadoPagina from "../components/EncabezadoPagina";
@@ -11,6 +11,7 @@ import GraficoBarras from "../components/GraficoBarras";
 import GraficoPorMes from "../components/GraficoPorMes";
 import Tarjeta from "../components/Tarjeta";
 import TagVencimiento from "../components/TagVencimiento";
+import Etiqueta from "../components/Etiqueta";
 import Vacio from "../components/Vacio";
 import { COLORES } from "../configs/tema";
 import { mensajeDeError } from "../services/auth";
@@ -18,13 +19,13 @@ import { formatearCantidad, TEXTO_CATEGORIA } from "../services/productos";
 import { obtenerResumenPanel, type ResumenPanel } from "../services/panel";
 import { diasHasta, formatearFecha } from "../utils/fechas";
 
-// cuando es una entrega pendiente: las atrasadas en rojo, q son lo primero q hay q resolver
+// cuando es una entrega pendiente: las atrasadas en rojo (lo primero q hay q resolver), las de hoy en naranja
 function TagCuando({ fecha }: { fecha: string }) {
   const dias = diasHasta(fecha);
-  if (dias < 0) return <Tag color="red">Atrasada</Tag>;
-  if (dias === 0) return <Tag color="gold">Hoy</Tag>;
-  if (dias === 1) return <Tag color="blue">Mañana</Tag>;
-  return <Tag color="blue">En {dias} días</Tag>;
+  if (dias < 0) return <Etiqueta tono="rojo">Atrasada</Etiqueta>;
+  if (dias === 0) return <Etiqueta tono="naranja">Hoy</Etiqueta>;
+  if (dias === 1) return <Etiqueta tono="azul">Mañana</Etiqueta>;
+  return <Etiqueta tono="azul">En {dias} días</Etiqueta>;
 }
 
 interface SeccionPanelProps {

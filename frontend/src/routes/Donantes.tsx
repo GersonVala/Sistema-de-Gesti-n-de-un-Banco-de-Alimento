@@ -2,12 +2,13 @@
 // la pantalla no guarda "todos los donantes": guarda q pagina, q tipo y q busqueda se esta mirando,
 // y cada vez q cambia alguna de esas cosas le pide al back esa pagina (eso lo hace useListadoPaginado)
 import { useState } from "react";
-import { Alert, Button, Input, Select, Space, Tag, Typography } from "antd";
+import { Alert, Button, Input, Select, Space, Typography } from "antd";
 import EncabezadoPagina from "../components/EncabezadoPagina";
 import AccionesRegistro from "../components/AccionesRegistro";
 import Dato from "../components/Dato";
 import Grilla from "../components/Grilla";
 import Iniciales from "../components/Iniciales";
+import Etiqueta from "../components/Etiqueta";
 import Tarjeta from "../components/Tarjeta";
 import { COLORES } from "../configs/tema";
 import Vacio from "../components/Vacio";
@@ -134,7 +135,9 @@ export default function Donantes() {
             titulo={donante.nombre}
             marca={<Iniciales nombre={donante.nombre} {...COLOR_INICIALES[donante.tipo]} />}
             etiqueta={
-              <Tag color={donante.tipo === TIPO_DONANTE.EMPRESA ? "blue" : "green"}>{TEXTO_TIPO_DONANTE[donante.tipo]}</Tag>
+              <Etiqueta tono={donante.tipo === TIPO_DONANTE.EMPRESA ? "violeta" : "amarillo"}>
+                {TEXTO_TIPO_DONANTE[donante.tipo]}
+              </Etiqueta>
             }
               acciones={
                 esCoordinador && (

@@ -26,13 +26,8 @@ import {
   type FiltrosCampanias,
 } from "../services/campanias";
 import { formatearFecha } from "../utils/fechas";
-
-// "default" = gris en antd
-const COLOR_ESTADO: Record<EstadoCampania, string> = {
-  PROXIMA: "blue",
-  EN_CURSO: "green",
-  FINALIZADA: "default",
-};
+import { TONO_ESTADO_CAMPANIA } from "../utils/colores";
+import Etiqueta from "../components/Etiqueta";
 
 // afuera del componente para q sea siempre la misma funcion (lo pide useListadoPaginado)
 const cargarCampanias = async (filtros: FiltrosCampanias) => {
@@ -140,7 +135,7 @@ export default function Campanias() {
             subtitulo={campania.descripcion}
             marca={<BloqueFecha fecha={campania.fechaInicio} />}
             etiqueta={
-              <Tag color={COLOR_ESTADO[estadoCampania(campania)]}>{TEXTO_ESTADO_CAMPANIA[estadoCampania(campania)]}</Tag>
+              <Etiqueta tono={TONO_ESTADO_CAMPANIA[estadoCampania(campania)]}>{TEXTO_ESTADO_CAMPANIA[estadoCampania(campania)]}</Etiqueta>
             }
               acciones={
                 esCoordinador && (
