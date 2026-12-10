@@ -12,3 +12,8 @@ export function como(rol: Rol): string {
 
 export const COORDINADOR = como(ROL.COORDINADOR);
 export const VOLUNTARIO = como(ROL.VOLUNTARIO);
+
+// el token de un usuario que SI existe en la base: para lo que depende de quien es (ej las campañas del voluntario)
+export function tokenDe(usuario: { _id: Types.ObjectId; rol: Rol }): string {
+  return `Bearer ${jwt.sign({ id: usuario._id.toString(), rol: usuario.rol }, env.JWT_SECRET)}`;
+}
