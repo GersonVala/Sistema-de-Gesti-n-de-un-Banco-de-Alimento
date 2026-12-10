@@ -5,6 +5,7 @@ import { Donante, TIPO_DONANTE, type IDonante, type TipoDonante } from "../model
 import { Donacion } from "../models/donacion.model.js";
 import { ErrorHttp } from "../utils/error-http.js";
 import { regexDeBusqueda } from "../utils/busqueda.js";
+import { ORDEN_ALFABETICO } from "../utils/orden.js";
 import type { Paginacion } from "../utils/paginacion.js";
 
 // los filtros vienen del query string: pueden ser cualquier cosa, por eso unknown
@@ -20,10 +21,6 @@ export interface DatosDonante {
   email?: unknown;
   telefono?: unknown;
 }
-
-// para ordenar "como una persona": locale es = reglas del español, strength 1 = ignora mayusculas y tildes
-// (sin esto mongo ordena por codigo de caracter: "Zapata" antes q "ana" y "Ángela" al final de todo)
-const ORDEN_ALFABETICO = { locale: "es", strength: 1 } as const;
 
 export async function listar(filtros: FiltrosDonantes, { pagina, limite, salto }: Paginacion) {
   // QueryFilter = el tipo de las condiciones de un find. arranca vacio = todos
