@@ -8,6 +8,7 @@ import { donacionesRoutes } from "./routes/donaciones.routes.js";
 import { donantesRoutes } from "./routes/donantes.routes.js";
 import { organizacionesRoutes } from "./routes/organizaciones.routes.js";
 import { productosRoutes } from "./routes/productos.routes.js";
+import { stockRoutes } from "./routes/stock.routes.js";
 
 // aca se crea la app. este archivo solo la CONFIGURA, no la arranca (eso esta en index.ts)
 // lo separo asi para q despues los tests con supertest puedan usar la app sin levantar el server
@@ -31,6 +32,7 @@ app.use("/api/donantes", donantesRoutes);
 app.use("/api/donaciones", donacionesRoutes);
 app.use("/api/organizaciones", organizacionesRoutes);
 app.use("/api/productos", productosRoutes);
+app.use("/api/stock", stockRoutes);
 
 // ---- estos dos van SIEMPRE al final, despues de todas las rutas ----
 // el orden importa: express prueba los app.use/app.get de arriba hacia abajo
