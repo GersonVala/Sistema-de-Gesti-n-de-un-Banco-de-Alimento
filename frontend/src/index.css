@@ -83,6 +83,18 @@ html {
   background: var(--nav-acento);
 }
 
+/* el icono de cada opcion: entre 768 y 1100px no entran todos, ahi va solo el texto */
+.nav-icono {
+  display: inline-flex;
+  font-size: 15px;
+  opacity: 0.85;
+}
+@media (max-width: 1100px) {
+  .nav-icono {
+    display: none;
+  }
+}
+
 /* la flechita de los desplegables: chica, y gira cuando el desplegable esta abierto */
 .nav-flecha {
   font-size: 10px;
@@ -358,4 +370,119 @@ h1.login-titulo.ant-typography {
 }
 .saltar-contenido:focus-visible {
   top: 8px;
+}
+
+/* ---------- encabezado de cada pantalla (EncabezadoPagina.tsx) ---------- */
+/* banda violeta de borde a borde: el margen negativo "deshace" el padding del Layout */
+/* el padding de abajo es mas grande xq la hoja blanca se monta encima (ver .hoja) */
+.encabezado-pagina {
+  margin: calc(var(--espacio-pagina) * -1) calc(var(--espacio-pagina) * -1) 0;
+  padding: 32px var(--espacio-pagina) 72px;
+  background: var(--banda-fondo);
+  color: #ffffff;
+}
+.encabezado-contenido {
+  max-width: 1200px;
+  margin: 0 auto;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 24px;
+}
+.encabezado-textos {
+  min-width: 0;
+}
+h1.ant-typography.encabezado-titulo {
+  color: #ffffff;
+  margin: 0 0 6px;
+  font-size: clamp(30px, 4vw, 40px);
+}
+.ant-typography.encabezado-descripcion {
+  color: rgba(255, 255, 255, 0.85);
+  max-width: 62ch;
+  margin-bottom: 0;
+  font-size: 15px;
+}
+.encabezado-acciones {
+  margin-top: 16px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+/* el dibujo de la seccion, en el dorado del logo */
+.encabezado-ilustracion {
+  flex: none;
+  color: var(--banda-acento);
+}
+.encabezado-extra {
+  max-width: 1200px;
+  margin: 28px auto 0;
+}
+/* en el celu el dibujo no entra al lado del titulo: lo saco */
+@media (max-width: 640px) {
+  .encabezado-ilustracion {
+    display: none;
+  }
+}
+
+/* ---------- la hoja blanca con el contenido de cada pantalla ---------- */
+/* se monta 48px sobre la banda violeta: asi el encabezado y la tabla se leen como una sola cosa */
+.hoja {
+  position: relative;
+  max-width: 1200px;
+  margin: -48px auto 0;
+  padding: 20px;
+  background: #ffffff;
+  border-radius: 10px;
+  box-shadow:
+    0 1px 2px rgba(40, 20, 60, 0.06),
+    0 8px 24px rgba(40, 20, 60, 0.08);
+}
+.hoja + .hoja {
+  margin-top: 16px;
+}
+/* la barra de filtros arriba de la tabla */
+.hoja-filtros {
+  margin-bottom: 16px;
+}
+
+/* numeros con todos los digitos del mismo ancho en las tablas: las columnas de cantidades quedan alineadas */
+.ant-table {
+  font-variant-numeric: tabular-nums;
+}
+
+/* ---------- tabla vacia (Vacio.tsx) ---------- */
+.vacio {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  padding: 24px 0;
+  text-align: center;
+}
+.vacio .ilustracion {
+  color: var(--color-violeta);
+  opacity: 0.55;
+  margin-bottom: 8px;
+}
+
+/* ---------- secciones dentro de una hoja (ej las tres tablas del panel) ---------- */
+.seccion-encabezado {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 12px;
+}
+h2.ant-typography.seccion-titulo {
+  margin: 0;
+  font-size: 20px;
+  color: var(--color-violeta-oscuro);
+}
+
+/* en el celu la hoja ocupa casi todo el ancho: menos relleno a los costados */
+@media (max-width: 640px) {
+  .hoja {
+    padding: 16px 12px;
+  }
 }
