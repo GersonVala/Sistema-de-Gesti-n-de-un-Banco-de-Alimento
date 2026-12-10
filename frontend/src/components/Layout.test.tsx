@@ -61,7 +61,7 @@ describe("Layout", () => {
   it.each([
     ["COORDINADOR", true],
     ["VOLUNTARIO", false],
-  ] as const)("con rol %s, la opcion Panel se ve: %s", async (rol, seVe) => {
+  ] as const)("con rol %s, las opciones Panel y Contraseñas se ven: %s", async (rol, seVe) => {
     dibujar({ ...ana, rol });
 
     // espero a q llegue el usuario (aparece su nombre) y despues miro la barra
@@ -69,6 +69,7 @@ describe("Layout", () => {
 
     const navegacion = screen.getByRole("navigation", { name: "Principal" });
     expect(within(navegacion).queryByRole("link", { name: "Panel" }) !== null).toBe(seVe);
+    expect(within(navegacion).queryByRole("link", { name: "Contraseñas" }) !== null).toBe(seVe);
   });
 
   it("el grupo Donaciones tiene la opcion Productos", async () => {

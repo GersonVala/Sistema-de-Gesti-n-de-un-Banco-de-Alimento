@@ -1,36 +1,28 @@
+// el resumen del panel del coordinador: un solo pedido al back trae todo
+import { api } from "./api";
 import type { EstadoEntrega } from "./entregas";
+import type { LotePorVencer, StockProducto } from "./stock";
 
-// cuanto hay de cada producto (suma de los lotes no vencidos)
-export interface StockProducto {
-  producto: string;
-  unidadMedida: string;
-  cantidad: number;
-}
-
-// las fechas vienen como texto (asi llegan en el JSON de la api), despues las convierto para mostrarlas
+// una entrega pendiente, con su organizacion (sin los items: eso esta en la pantalla de entregas)
 export interface EntregaProxima {
   _id: string;
-  organizacion: string;
+  organizacion: { _id: string; nombre: string };
   fecha: string;
   estado: EstadoEntrega;
 }
 
-export interface LoteAVencer {
-  _id: string;
-  producto: string;
-  cantidadDisponible: number;
-  fechaVencimiento: string;
-}
-
-// todo lo q muestra el panel del coordinador (lo q pide la consigna)
+// todo lo q muestra el panel (lo q pide la consigna, mas lo q el coordinador tiene q atender)
 export interface ResumenPanel {
-  stock: StockProducto[];
+  productosConStock: number;
+  donacionesDelMes: number;
+  entregasPendientes: number;
+  solicitudesPendientes: number;
   proximasEntregas: EntregaProxima[];
-  lotesPorVencer: LoteAVencer[];
+  lotesPorVencer: LotePorVencer[];
+  stock: StockProducto[];
 }
 
-// PENDIENTE: el back todavia no tiene la ruta del resumen
-// cuando este, aca va la llamada a la api y la pantalla no cambia. mientras tanto devuelve todo vacio
 export async function obtenerResumenPanel(): Promise<ResumenPanel> {
-  return { stock: [], proximasEntregas: [], lotesPorVencer: [] };
+  const { data } = await api.get<{ resumen: ResumenPanel }>("/panel");
+  return data.resumen;
 }

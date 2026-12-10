@@ -9,7 +9,9 @@ import { donacionesRoutes } from "./routes/donaciones.routes.js";
 import { donantesRoutes } from "./routes/donantes.routes.js";
 import { entregasRoutes } from "./routes/entregas.routes.js";
 import { organizacionesRoutes } from "./routes/organizaciones.routes.js";
+import { panelRoutes } from "./routes/panel.routes.js";
 import { productosRoutes } from "./routes/productos.routes.js";
+import { solicitudesRoutes } from "./routes/solicitudes.routes.js";
 import { stockRoutes } from "./routes/stock.routes.js";
 import { usuariosRoutes } from "./routes/usuarios.routes.js";
 
@@ -36,7 +38,9 @@ app.use("/api/donantes", donantesRoutes);
 app.use("/api/donaciones", donacionesRoutes);
 app.use("/api/entregas", entregasRoutes);
 app.use("/api/organizaciones", organizacionesRoutes);
+app.use("/api/panel", panelRoutes);
 app.use("/api/productos", productosRoutes);
+app.use("/api/solicitudes", solicitudesRoutes);
 app.use("/api/stock", stockRoutes);
 app.use("/api/usuarios", usuariosRoutes);
 

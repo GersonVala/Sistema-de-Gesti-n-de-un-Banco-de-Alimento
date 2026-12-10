@@ -48,3 +48,19 @@ export function aFechaApi(fecha: Dayjs): string {
 export function deFechaApi(iso: string): Dayjs {
   return dayjs(iso.slice(0, 10));
 }
+
+// un MOMENTO (ej cuando se hizo un pedido), no una fecha de calendario: va con la hora de Argentina
+// ej "2026-12-11T01:30:00.000Z" -> "10/12/2026 22:30" (en UTC ya era el 11, aca todavia es el 10)
+export function formatearFechaHora(iso: string): string {
+  const partes = new Intl.DateTimeFormat("es-AR", {
+    timeZone: "America/Argentina/Buenos_Aires",
+    day: "2-digit",
+    month: "2-digit",
+    year: "numeric",
+    hour: "2-digit",
+    minute: "2-digit",
+    hourCycle: "h23",
+  }).formatToParts(new Date(iso));
+  const parte = (tipo: Intl.DateTimeFormatPartTypes) => partes.find((p) => p.type === tipo)?.value;
+  return `${parte("day")}/${parte("month")}/${parte("year")} ${parte("hour")}:${parte("minute")}`;
+}
