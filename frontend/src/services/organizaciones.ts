@@ -1,14 +1,48 @@
-// como viene una organizacion desde la api (igual al modelo del back)
-export interface Organizacion {
-  _id: string;
+// todo lo de organizaciones contra el back (mismo patron q services/donantes.ts)
+import { api } from "./api";
+
+// lo q se carga en el formulario (y se manda al back al crear o editar)
+export interface DatosOrganizacion {
   nombre: string;
   direccion: string;
   telefono?: string;
   personasAsistidas: number;
 }
 
-// PENDIENTE: el back todavia no tiene la ruta /api/organizaciones
-// cuando este, aca va la llamada a la api y la pantalla no cambia. mientras tanto devuelve vacio
-export async function obtenerOrganizaciones(): Promise<Organizacion[]> {
-  return [];
+// como viene una organizacion desde la api: sus datos + el _id de mongo
+export interface Organizacion extends DatosOrganizacion {
+  _id: string;
+}
+
+export interface FiltrosOrganizaciones {
+  pagina: number;
+  limite: number;
+  busqueda?: string;
+}
+
+export interface PaginaOrganizaciones {
+  organizaciones: Organizacion[];
+  total: number;
+  pagina: number;
+  limite: number;
+}
+
+// GET /organizaciones?pagina=1&limite=10&busqueda=comedor
+export async function listarOrganizaciones(filtros: FiltrosOrganizaciones): Promise<PaginaOrganizaciones> {
+  const { data } = await api.get<PaginaOrganizaciones>("/organizaciones", { params: filtros });
+  return data;
+}
+
+export async function crearOrganizacion(datos: DatosOrganizacion): Promise<Organizacion> {
+  const { data } = await api.post<{ organizacion: Organizacion }>("/organizaciones", datos);
+  return data.organizacion;
+}
+
+export async function actualizarOrganizacion(id: string, datos: DatosOrganizacion): Promise<Organizacion> {
+  const { data } = await api.put<{ organizacion: Organizacion }>(`/organizaciones/${id}`, datos);
+  return data.organizacion;
+}
+
+export async function eliminarOrganizacion(id: string): Promise<void> {
+  await api.delete(`/organizaciones/${id}`);
 }

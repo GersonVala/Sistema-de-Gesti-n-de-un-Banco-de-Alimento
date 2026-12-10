@@ -1,57 +1,147 @@
-import { useEffect, useState } from "react";
-import { Card, Input, Table } from "antd";
-import type { TableColumnsType } from "antd";
-import { obtenerOrganizaciones, type Organizacion } from "../services/organizaciones";
-
-const COLUMNAS: TableColumnsType<Organizacion> = [
-  { title: "Nombre", dataIndex: "nombre" },
-  { title: "Dirección", dataIndex: "direccion" },
-  // telefono es opcional, si no esta muestro un guion
-  { title: "Teléfono", dataIndex: "telefono", render: (telefono?: string) => telefono ?? "-" },
-  {
-    title: "Personas asistidas",
-    dataIndex: "personasAsistidas",
-    // sorter = flechitas en la cabecera para ordenar de menor a mayor o al reves
-    sorter: (a, b) => a.personasAsistidas - b.personasAsistidas,
-  },
-];
-
 // listado de organizaciones q reciben las entregas (comedores, merenderos, etc)
+// paginado y con busqueda del lado del back (useListadoPaginado, igual q donantes)
+// permisos: todos ven, solo el coordinador crea, edita y borra (igual q en el back)
+import { useState } from "react";
+import { Alert, Button, Card, Input, Popconfirm, Space, Table } from "antd";
+import type { TableColumnsType } from "antd";
+import { DeleteOutlined, EditOutlined, PlusOutlined } from "@ant-design/icons";
+import FormularioOrganizacion from "../components/FormularioOrganizacion";
+import { useAuth } from "../hooks/useAuth";
+import { useListadoPaginado } from "../hooks/useListadoPaginado";
+import { useValorDemorado } from "../hooks/useValorDemorado";
+import { mensajeDeError, ROL } from "../services/auth";
+import {
+  eliminarOrganizacion,
+  listarOrganizaciones,
+  type FiltrosOrganizaciones,
+  type Organizacion,
+} from "../services/organizaciones";
+
+// afuera del componente para q sea siempre la misma funcion (lo pide useListadoPaginado)
+const cargarOrganizaciones = async (filtros: FiltrosOrganizaciones) => {
+  const { organizaciones, total } = await listarOrganizaciones(filtros);
+  return { items: organizaciones, total };
+};
+
 export default function Organizaciones() {
-  const [organizaciones, setOrganizaciones] = useState<Organizacion[]>([]);
-  const [cargando, setCargando] = useState(true);
-  const [busqueda, setBusqueda] = useState("");
+  const { usuario } = useAuth();
+  const esCoordinador = usuario?.rol === ROL.COORDINADOR;
 
-  // pido las organizaciones una sola vez al abrir la pantalla
-  useEffect(() => {
-    async function cargar() {
-      const datos = await obtenerOrganizaciones();
-      setOrganizaciones(datos);
-      setCargando(false);
+  const [textoBusqueda, setTextoBusqueda] = useState("");
+  const busqueda = useValorDemorado(textoBusqueda.trim(), 300);
+  const listado = useListadoPaginado(cargarOrganizaciones, { busqueda: busqueda || undefined });
+
+  // null = cerrado, {} = nueva, { organizacion } = editar esa
+  const [formulario, setFormulario] = useState<{ organizacion?: Organizacion } | null>(null);
+
+  const borrar = async (organizacion: Organizacion) => {
+    try {
+      await eliminarOrganizacion(organizacion._id);
+      listado.recargarTrasBorrar();
+    } catch (e) {
+      // ej 409: "No se puede borrar la organización porque tiene entregas registradas"
+      listado.setError(mensajeDeError(e));
     }
-    cargar();
-  }, []);
+  };
 
-  // mismo filtro por nombre q en donantes
-  const organizacionesFiltradas = organizaciones.filter((organizacion) =>
-    organizacion.nombre.toLowerCase().includes(busqueda.toLowerCase()),
-  );
+  // sin el "sorter" de antes: ordenaba solo la pagina q se ve, y con paginacion del back eso confunde
+  // (la pagina 1 ordenada no son las organizaciones mas grandes de todas)
+  const columnas: TableColumnsType<Organizacion> = [
+    { title: "Nombre", dataIndex: "nombre" },
+    { title: "Dirección", dataIndex: "direccion" },
+    { title: "Teléfono", dataIndex: "telefono", render: (telefono?: string) => telefono ?? "-" },
+    { title: "Personas asistidas", dataIndex: "personasAsistidas", align: "right" },
+    ...(esCoordinador
+      ? [
+          {
+            title: "Acciones",
+            key: "acciones",
+            render: (_: unknown, organizacion: Organizacion) => (
+              <Space>
+                <Button
+                  size="small"
+                  icon={<EditOutlined />}
+                  aria-label={`Editar ${organizacion.nombre}`}
+                  onClick={() => setFormulario({ organizacion })}
+                >
+                  Editar
+                </Button>
+                <Popconfirm
+                  title={`¿Borrar ${organizacion.nombre}?`}
+                  description="Esta acción no se puede deshacer."
+                  okText="Sí, borrar"
+                  cancelText="Cancelar"
+                  okButtonProps={{ danger: true }}
+                  onConfirm={() => borrar(organizacion)}
+                >
+                  <Button size="small" danger icon={<DeleteOutlined />} aria-label={`Borrar ${organizacion.nombre}`}>
+                    Borrar
+                  </Button>
+                </Popconfirm>
+              </Space>
+            ),
+          },
+        ]
+      : []),
+  ];
 
   return (
-    <Card title="Organizaciones">
+    <Card
+      title="Organizaciones"
+      extra={
+        esCoordinador && (
+          <Button type="primary" icon={<PlusOutlined />} onClick={() => setFormulario({})}>
+            Nueva organización
+          </Button>
+        )
+      }
+    >
       <Input.Search
         placeholder="Buscar por nombre"
+        aria-label="Buscar organización por nombre"
         allowClear
-        onChange={(evento) => setBusqueda(evento.target.value)}
-        style={{ maxWidth: 300, marginBottom: 16 }}
+        value={textoBusqueda}
+        onChange={(evento) => setTextoBusqueda(evento.target.value)}
+        style={{ width: 260, marginBottom: 16 }}
       />
+
+      {listado.error && (
+        <Alert
+          type="error"
+          showIcon
+          role="alert"
+          title={listado.error}
+          closable
+          onClose={() => listado.setError(null)}
+          style={{ marginBottom: 16 }}
+        />
+      )}
+
       <Table
         rowKey="_id"
-        columns={COLUMNAS}
-        dataSource={organizacionesFiltradas}
-        loading={cargando}
-        pagination={{ pageSize: 5, showTotal: (total) => `${total} organizaciones` }}
+        columns={columnas}
+        dataSource={listado.items}
+        loading={listado.cargando}
+        pagination={{
+          current: listado.pagina,
+          pageSize: listado.limite,
+          total: listado.total,
+          showSizeChanger: false,
+          showTotal: (total) => (total === 1 ? "1 organización" : `${total} organizaciones`),
+          onChange: (nueva) => listado.setPagina(nueva),
+        }}
       />
+
+      {formulario && (
+        <FormularioOrganizacion
+          {...(formulario.organizacion ? { organizacion: formulario.organizacion } : {})}
+          onCerrar={() => setFormulario(null)}
+          onGuardado={() => {
+            setFormulario(null);
+            listado.recargar();
+          }}
+        />
+      )}
     </Card>
   );
 }
