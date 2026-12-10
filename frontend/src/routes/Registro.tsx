@@ -1,9 +1,9 @@
 import { useState } from "react";
-import { Button, Form, Input, Typography } from "antd";
+import { Alert, Button, Form, Input, Typography } from "antd";
 import { LockOutlined, MailOutlined, UserOutlined } from "@ant-design/icons";
 import { Link, useNavigate } from "react-router-dom";
 import PantallaAcceso from "../components/PantallaAcceso";
-import { registrarUsuario, type DatosRegistro } from "../services/auth";
+import { mensajeDeError, registrarUsuario, type DatosRegistro } from "../services/auth";
 
 // lo q tiene el formulario: los datos del registro + repetir la contraseña
 // (repetirPassword solo sirve para validar en el front, no se manda al back)
@@ -16,16 +16,20 @@ interface FormRegistro extends DatosRegistro {
 export default function Registro() {
   const navigate = useNavigate();
   const [enviando, setEnviando] = useState(false);
+  // el error q devolvio el back (ej el email ya esta registrado)
+  const [error, setError] = useState<string | null>(null);
 
   // onFinish SOLO se ejecuta si pasan todas las reglas de validacion
-  // REGISTRO SIMULADO: registrarUsuario todavia no llama a la api
   const onFinish = async ({ repetirPassword: _repetir, ...datos }: FormRegistro) => {
     // el destructuring saca repetirPassword y deja el resto en "datos" (lo q de verdad se manda)
     setEnviando(true);
+    setError(null);
     try {
       await registrarUsuario(datos);
       // vuelvo al login avisandole q la cuenta se creo (el login lee este state y muestra el aviso verde)
       navigate("/login", { state: { registrado: true } });
+    } catch (e) {
+      setError(mensajeDeError(e));
     } finally {
       setEnviando(false);
     }
@@ -37,6 +41,8 @@ export default function Registro() {
       <Typography.Title level={1} className="login-titulo" style={{ marginBottom: 24 }}>
         Crear cuenta
       </Typography.Title>
+
+      {error && <Alert type="error" showIcon role="alert" title={error} style={{ marginBottom: 20 }} />}
 
       <Form<FormRegistro> layout="vertical" onFinish={onFinish} requiredMark={false} size="large" variant="filled">
         <Form.Item<FormRegistro>

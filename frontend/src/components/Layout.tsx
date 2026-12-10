@@ -3,8 +3,10 @@ import { Layout as AntLayout, Avatar, Button, Drawer, Dropdown, Grid, Menu } fro
 import type { MenuProps } from "antd";
 import { DownOutlined, LogoutOutlined, MenuOutlined, UserOutlined } from "@ant-design/icons";
 import { useState, type CSSProperties } from "react";
-import { Link, NavLink, Outlet, useLocation, useNavigate } from "react-router-dom";
+import { Link, NavLink, Outlet, useLocation } from "react-router-dom";
 import { COLORES, ESPACIO_PAGINA } from "../configs/tema";
+import { useAuth } from "../hooks/useAuth";
+import { ROL, TEXTO_ROL, type Rol } from "../services/auth";
 
 const { Header, Content } = AntLayout;
 
@@ -12,6 +14,8 @@ const { Header, Content } = AntLayout;
 interface OpcionMenu {
   ruta: string;
   texto: string;
+  // q roles la ven. si no tiene, la ven todos
+  roles?: Rol[];
 }
 interface GrupoMenu {
   texto: string;
@@ -22,7 +26,7 @@ type ItemNavegacion = OpcionMenu | GrupoMenu;
 // toda la navegacion de la app en un solo lugar. la usan la barra (compu) y el menu lateral (celu)
 // agrupo las pantallas q van juntas en el trabajo: lo q entra (donantes y donaciones) y lo q sale (organizaciones y entregas)
 const NAVEGACION: ItemNavegacion[] = [
-  { ruta: "/panel", texto: "Panel" },
+  { ruta: "/panel", texto: "Panel", roles: [ROL.COORDINADOR] },
   {
     texto: "Donaciones",
     opciones: [
@@ -45,23 +49,30 @@ function esGrupo(item: ItemNavegacion): item is GrupoMenu {
   return "opciones" in item;
 }
 
+// deja solo lo q puede ver ese rol (los grupos q quedan vacios tambien se van)
+// es solo para no mostrar opciones q darian "sin permiso": la seguridad la pone el back
+function navegacionPara(rol: Rol): ItemNavegacion[] {
+  const puedeVer = (opcion: OpcionMenu) => !opcion.roles || opcion.roles.includes(rol);
+  return NAVEGACION.flatMap<ItemNavegacion>((item) => {
+    if (!esGrupo(item)) return puedeVer(item) ? [item] : [];
+    const opciones = item.opciones.filter(puedeVer);
+    return opciones.length > 0 ? [{ ...item, opciones }] : [];
+  });
+}
+
 // convierte opciones en items del Menu/Dropdown de antd. el label es un <Link> para q anden ctrl+click y el clic del medio
 function aItemsDeAntd(opciones: OpcionMenu[]): MenuProps["items"] {
   return opciones.map((opcion) => ({ key: opcion.ruta, label: <Link to={opcion.ruta}>{opcion.texto}</Link> }));
 }
 
 // la misma navegacion pero para el menu lateral del celu: los grupos se muestran como titulos con sus opciones abajo
-const ITEMS_CELULAR: MenuProps["items"] = NAVEGACION.map((item) =>
-  esGrupo(item)
-    ? { key: item.texto, type: "group" as const, label: item.texto, children: aItemsDeAntd(item.opciones) }
-    : { key: item.ruta, label: <Link to={item.ruta}>{item.texto}</Link> },
-);
-
-// opciones del boton de la cuenta (arriba a la derecha)
-// danger = va en el color de error del tema (magenta), xq sacarte de la sesion es una accion q "corta"
-const OPCIONES_CUENTA: MenuProps["items"] = [
-  { key: "salir", icon: <LogoutOutlined />, label: "Cerrar sesión", danger: true },
-];
+function aItemsCelular(navegacion: ItemNavegacion[]): MenuProps["items"] {
+  return navegacion.map((item) =>
+    esGrupo(item)
+      ? { key: item.texto, type: "group" as const, label: item.texto, children: aItemsDeAntd(item.opciones) }
+      : { key: item.ruta, label: <Link to={item.ruta}>{item.texto}</Link> },
+  );
+}
 
 // el index.css no puede leer tema.ts, asi q le paso el dorado como variable de CSS desde aca
 // (sigue habiendo un solo lugar donde se define el color)
@@ -69,7 +80,10 @@ const VARIABLES_CSS = { "--nav-acento": COLORES.dorado } as CSSProperties;
 
 // el "marco" de la app: barra violeta arriba (logo + navegacion + cuenta) y abajo el contenido q cambia segun la ruta
 export default function Layout() {
-  const navigate = useNavigate();
+  // quien esta logueado y como salir (del contexto de auth)
+  const { usuario, salir } = useAuth();
+  // el Layout va adentro de RequireAuth, asi q hay usuario. sin usuario no muestro opciones
+  const navegacion = usuario ? navegacionPara(usuario.rol) : [];
   // en q ruta estoy (para marcar la opcion activa)
   const location = useLocation();
   // useBreakpoint dice q tamaños de pantalla se cumplen. md = 768px o mas
@@ -79,8 +93,13 @@ export default function Layout() {
   // si el menu lateral del celu esta abierto o cerrado
   const [menuCelularAbierto, setMenuCelularAbierto] = useState(false);
 
-  // por ahora solo vuelve al login. cuando haya JWT aca tambien se borra el token
-  const cerrarSesion = () => navigate("/login");
+  // opciones del boton de la cuenta (arriba a la derecha): el rol (solo informativo) y cerrar sesion
+  // danger = va en el color de error del tema (magenta), xq sacarte de la sesion es una accion q "corta"
+  const opcionesCuenta: MenuProps["items"] = [
+    ...(usuario ? [{ key: "rol", label: `Rol: ${TEXTO_ROL[usuario.rol]}`, disabled: true }] : []),
+    { type: "divider" as const },
+    { key: "salir", icon: <LogoutOutlined />, label: "Cerrar sesión", danger: true },
+  ];
 
   return (
     <AntLayout style={{ minHeight: "100vh" }}>
@@ -105,9 +124,9 @@ export default function Layout() {
           paddingInline: `max(${ESPACIO_PAGINA}px, env(safe-area-inset-left)) max(${ESPACIO_PAGINA}px, env(safe-area-inset-right))`,
         }}
       >
-        {/* el logo lleva al panel, como en casi todas las apps (es lo q la gente espera) */}
+        {/* el logo lleva al inicio, como en casi todas las apps (es lo q la gente espera). "/" = el inicio de cada rol */}
         {/* width y height fijos para q el navegador reserve el lugar antes de cargarlo */}
-        <Link to="/panel" aria-label="Ir al panel" style={{ display: "flex", flex: "none" }}>
+        <Link to="/" aria-label="Ir al inicio" style={{ display: "flex", flex: "none" }}>
           <img src="/logos/logo-white.png" alt="Fundación SI" width={118} height={36} />
         </Link>
 
@@ -115,7 +134,7 @@ export default function Layout() {
           <>
             {/* <nav> = le avisa a los lectores de pantalla q esto es la navegacion principal */}
             <nav aria-label="Principal" className="nav-principal">
-              {NAVEGACION.map((item) =>
+              {navegacion.map((item) =>
                 esGrupo(item) ? (
                   // desplegable: se abre al pasar el mouse o al hacer click/Enter (teclado)
                   // el grupo se marca como activo si estoy en alguna de sus pantallas
@@ -148,12 +167,11 @@ export default function Layout() {
               )}
             </nav>
 
-            {/* la cuenta: avatar + desplegable con "Cerrar sesión" */}
-            {/* cuando haya login aca va el nombre y el rol del usuario en vez de "Mi cuenta" */}
+            {/* la cuenta: avatar + nombre + desplegable con el rol y "Cerrar sesión" */}
             <Dropdown
               trigger={["click"]}
               placement="bottomRight"
-              menu={{ items: OPCIONES_CUENTA, onClick: ({ key }) => key === "salir" && cerrarSesion() }}
+              menu={{ items: opcionesCuenta, onClick: ({ key }) => key === "salir" && salir() }}
             >
               <button type="button" className="nav-item" style={{ flex: "none" }}>
                 <Avatar
@@ -161,7 +179,8 @@ export default function Layout() {
                   icon={<UserOutlined />}
                   style={{ background: COLORES.dorado, color: COLORES.textoOscuro }}
                 />
-                Mi cuenta
+                {/* ?? = si todavia no llego el usuario (cargando), muestro "Mi cuenta" */}
+                {usuario?.nombre ?? "Mi cuenta"}
                 <DownOutlined aria-hidden className="nav-flecha" />
               </button>
             </Dropdown>
@@ -183,7 +202,7 @@ export default function Layout() {
 
       {/* menu lateral del celu. se cierra solo al elegir una opcion */}
       <Drawer
-        title="Menú"
+        title={usuario ? `${usuario.nombre} (${TEXTO_ROL[usuario.rol]})` : "Menú"}
         placement="right"
         open={menuCelularAbierto}
         onClose={() => setMenuCelularAbierto(false)}
@@ -191,13 +210,13 @@ export default function Layout() {
       >
         <Menu
           mode="inline"
-          items={ITEMS_CELULAR}
+          items={aItemsCelular(navegacion)}
           selectedKeys={[location.pathname]}
           onClick={() => setMenuCelularAbierto(false)}
           style={{ borderInlineEnd: 0, flex: 1 }}
         />
         <div style={{ padding: ESPACIO_PAGINA }}>
-          <Button block danger icon={<LogoutOutlined />} onClick={cerrarSesion}>
+          <Button block danger icon={<LogoutOutlined />} onClick={salir}>
             Cerrar sesión
           </Button>
         </div>

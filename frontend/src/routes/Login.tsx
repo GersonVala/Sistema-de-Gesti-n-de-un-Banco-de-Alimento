@@ -3,25 +3,36 @@ import { Alert, Button, Form, Input, Typography } from "antd";
 import { LockOutlined, MailOutlined } from "@ant-design/icons";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import PantallaAcceso from "../components/PantallaAcceso";
-import { iniciarSesion, type DatosLogin } from "../services/auth";
+import { useAuth } from "../hooks/useAuth";
+import { mensajeDeError, type DatosLogin } from "../services/auth";
+import { destinoAlIngresar } from "../utils/rutas";
 
 // pantalla de login, va fuera del Layout (sin menu, pantalla completa)
 export default function Login() {
   const navigate = useNavigate();
-  // si vengo del registro, el registro me manda { registrado: true } en el state de la navegacion
-  // (asi muestro el aviso de "cuenta creada" sin q quede en la URL)
+  // ingresar viene del contexto: llama al back, guarda el token y deja el usuario para toda la app
+  const { ingresar } = useAuth();
+  // otras pantallas me mandan datos en el state de la navegacion (asi no quedan en la URL):
+  // el registro { registrado: true }, el contexto de auth { sesionVencida: true }
+  // y RequireAuth { desde: "/donantes" } (a donde queria ir antes de q lo mandaran aca)
   const location = useLocation();
-  const vengoDelRegistro = (location.state as { registrado?: boolean } | null)?.registrado === true;
+  const avisos = location.state as { registrado?: boolean; sesionVencida?: boolean } | null;
   // mientras se manda el formulario el boton muestra el spinner y no se puede apretar de nuevo
   const [enviando, setEnviando] = useState(false);
+  // el error q devolvio el back (null = no hay error para mostrar)
+  const [error, setError] = useState<string | null>(null);
 
   // onFinish SOLO se ejecuta si pasan todas las reglas de validacion
-  // LOGIN SIMULADO: iniciarSesion todavia no llama a la api, por ahora entra directo al panel
   const onFinish = async (valores: DatosLogin) => {
     setEnviando(true);
+    setError(null);
     try {
-      await iniciarSesion(valores);
-      navigate("/panel");
+      const usuario = await ingresar(valores);
+      // vuelvo a donde queria ir, o al inicio de su rol. replace: "atras" no vuelve al login
+      navigate(destinoAlIngresar(usuario.rol, location.state), { replace: true });
+    } catch (e) {
+      // ej "Credenciales inválidas" (401) o "No se pudo conectar con el servidor"
+      setError(mensajeDeError(e));
     } finally {
       // finally = se ejecuta siempre, haya salido bien o mal
       setEnviando(false);
@@ -36,7 +47,7 @@ export default function Login() {
       </Typography.Title>
 
       {/* aviso verde si recien se creo la cuenta. role status = el lector de pantalla lo lee solo */}
-      {vengoDelRegistro && (
+      {avisos?.registrado && (
         <Alert
           type="success"
           showIcon
@@ -45,6 +56,20 @@ export default function Login() {
           style={{ marginBottom: 20 }}
         />
       )}
+
+      {/* aviso amarillo si me saco el sistema xq el token vencio (lo manda el AuthProvider) */}
+      {avisos?.sesionVencida && (
+        <Alert
+          type="warning"
+          showIcon
+          role="status"
+          title="Tu sesión venció. Ingresá de nuevo para seguir."
+          style={{ marginBottom: 20 }}
+        />
+      )}
+
+      {/* el error del back en rojo. role alert = el lector de pantalla lo lee apenas aparece */}
+      {error && <Alert type="error" showIcon role="alert" title={error} style={{ marginBottom: 20 }} />}
 
       {/* layout vertical = label arriba del input. size large = inputs mas altos y comodos */}
       {/* variant filled = inputs con fondo suave en vez de borde, quedan mejor sobre el vidrio */}

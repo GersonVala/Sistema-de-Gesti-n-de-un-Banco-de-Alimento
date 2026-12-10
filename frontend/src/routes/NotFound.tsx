@@ -11,8 +11,9 @@ export default function NotFound() {
       title="404"
       subTitle="La página que buscás no existe."
       extra={
-        <Button type="primary" onClick={() => navigate("/panel")}>
-          Volver al panel
+        // "/" lleva al inicio de cada rol (el panel es solo del coordinador)
+        <Button type="primary" onClick={() => navigate("/")}>
+          Volver al inicio
         </Button>
       }
     />

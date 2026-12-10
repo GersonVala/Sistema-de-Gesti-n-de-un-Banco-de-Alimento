@@ -4,7 +4,9 @@ import { defineConfig } from "vitest/config";
 export default defineConfig({
   test: {
     // los tests son los archivos *.test.ts adentro de src, al lado del codigo q prueban (como dice el apunte)
-    include: ["src/**/*.test.ts"],
+    // y los de las migraciones, q son JS plano como las migraciones. terminan en .mjs y no en .js
+    // xq migrate-mongo corre TODOS los .js de migrations/ y tomaria al test como si fuera una migracion
+    include: ["src/**/*.test.ts", "migrations/**/*.test.mjs"],
     // este archivo corre antes de cada archivo de tests: prende la base en memoria
     setupFiles: ["src/test/setup.ts"],
     // variables de entorno SOLO para los tests
@@ -14,6 +16,8 @@ export default defineConfig({
     env: {
       NODE_ENV: "test",
       MONGO_URI: "mongodb://los-tests-no-usan-esta-uri",
+      // un secreto solo para firmar los tokens de los tests (el real esta en el .env y nunca se sube)
+      JWT_SECRET: "secreto-solo-para-tests",
     },
     // la primera vez mongodb-memory-server descarga mongo y tarda, le doy mas tiempo q los 10s por defecto
     hookTimeout: 120_000,
@@ -36,8 +40,9 @@ export default defineConfig({
       // umbral minimo: si baja de este % de statements, npm run coverage termina con error
       // la consigna pide 40%, pusimos 60% para exigirnos mas. funciona como un trinquete:
       // al cerrar cada fase lo subimos hasta donde estemos, nunca lo bajamos
+      // fase 1 (auth) cerro en 81%: lo dejo en 75 para q una variacion chica no rompa todo
       thresholds: {
-        statements: 60,
+        statements: 75,
       },
     },
   },

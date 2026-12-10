@@ -1,5 +1,10 @@
-import { Navigate, Route, Routes } from "react-router-dom";
+import { Route, Routes } from "react-router-dom";
 import Layout from "./components/Layout";
+import RequireAuth from "./components/RequireAuth";
+import RequireRol from "./components/RequireRol";
+import SoloSinSesion from "./components/SoloSinSesion";
+import IrAlInicio from "./components/IrAlInicio";
+import { ROL } from "./services/auth";
 import NotFound from "./routes/NotFound";
 import Login from "./routes/Login";
 import Registro from "./routes/Registro";
@@ -12,29 +17,41 @@ import Entregas from "./routes/Entregas";
 import Campanias from "./routes/Campanias";
 
 // aca estan TODAS las rutas de la app, es como el "mapa" del front
+// las rutas sin path (solo element) son "envoltorios": dibujan algo y adentro, en su <Outlet />, las hijas
 export default function App() {
   return (
     <Routes>
-      {/* login, registro y recuperar contraseña van afuera del Layout para q se vean sin el menu */}
-      <Route path="login" element={<Login />} />
-      <Route path="registro" element={<Registro />} />
-      <Route path="recuperar-contrasena" element={<RecuperarContrasena />} />
+      {/* login, registro y recuperar: solo para quien NO tiene sesion, y sin el menu */}
+      <Route element={<SoloSinSesion />}>
+        <Route path="login" element={<Login />} />
+        <Route path="registro" element={<Registro />} />
+        <Route path="recuperar-contrasena" element={<RecuperarContrasena />} />
+      </Route>
 
-      {/* ruta "layout": no tiene path, solo envuelve a las de adentro con el menu */}
-      {/* las rutas hijas se dibujan en el <Outlet /> del Layout */}
-      <Route element={<Layout />}>
-        {/* index = la ruta "/" pelada, la mando al panel. replace para q no quede en el historial */}
-        <Route index element={<Navigate to="/panel" replace />} />
+      {/* todo lo de adentro pide sesion (RequireAuth) y lleva el menu (Layout) */}
+      <Route element={<RequireAuth />}>
+        <Route element={<Layout />}>
+          {/* index = la ruta "/" pelada: cada rol va a su pantalla de inicio */}
+          <Route index element={<IrAlInicio />} />
 
-        <Route path="panel" element={<Panel />} />
-        <Route path="donantes" element={<Donantes />} />
-        <Route path="organizaciones" element={<Organizaciones />} />
-        <Route path="donaciones" element={<Donaciones />} />
-        <Route path="entregas" element={<Entregas />} />
-        <Route path="campanias" element={<Campanias />} />
+          {/* el panel es solo del coordinador */}
+          <Route
+            path="panel"
+            element={
+              <RequireRol roles={[ROL.COORDINADOR]}>
+                <Panel />
+              </RequireRol>
+            }
+          />
+          <Route path="donantes" element={<Donantes />} />
+          <Route path="organizaciones" element={<Organizaciones />} />
+          <Route path="donaciones" element={<Donaciones />} />
+          <Route path="entregas" element={<Entregas />} />
+          <Route path="campanias" element={<Campanias />} />
 
-        {/* * = cualquier ruta q no exista arriba */}
-        <Route path="*" element={<NotFound />} />
+          {/* * = cualquier ruta q no exista arriba */}
+          <Route path="*" element={<NotFound />} />
+        </Route>
       </Route>
     </Routes>
   );

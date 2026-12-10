@@ -25,4 +25,9 @@ export const env = {
   NODE_ENV: process.env.NODE_ENV ?? "development",
   PORT,
   MONGO_URI: requerida("MONGO_URI"),
+  // el secreto con el q se firman los tokens. obligatorio: si falta, el server no arranca
+  // (mejor eso q firmar tokens con un secreto vacio, q cualquiera podria falsificar)
+  JWT_SECRET: requerida("JWT_SECRET"),
+  // cuanto dura un token antes de vencer (8h = una jornada de trabajo). si no esta, uso 8h
+  JWT_EXPIRES_IN: process.env.JWT_EXPIRES_IN ?? "8h",
 } as const;
