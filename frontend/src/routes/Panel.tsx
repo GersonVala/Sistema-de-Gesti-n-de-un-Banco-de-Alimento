@@ -91,7 +91,7 @@ export default function Panel() {
 
   return (
     <>
-      <EncabezadoPagina titulo="Panel del coordinador" ilustracion="panel">
+      <EncabezadoPagina variante="hero" titulo="Panel del coordinador" ilustracion="panel">
         {/* si fallo, no muestro ceros: daria a entender q no hay nada cuando en realidad no se pudo saber */}
         {!error && (
           <Row gutter={[16, 24]}>

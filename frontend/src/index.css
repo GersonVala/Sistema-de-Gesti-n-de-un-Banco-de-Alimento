@@ -387,16 +387,10 @@ h1.login-titulo.ant-typography {
 }
 
 /* ---------- encabezado de cada pantalla (EncabezadoPagina.tsx) ---------- */
-/* banda violeta de borde a borde: el margen negativo "deshace" el padding del Layout */
-/* el padding de abajo es mas grande xq la hoja blanca se monta encima (ver .hoja) */
+/* de borde a borde: el margen negativo "deshace" el padding del Layout */
 .encabezado-pagina {
   margin: calc(var(--espacio-pagina) * -1) calc(var(--espacio-pagina) * -1) 0;
-  padding: 20px var(--espacio-pagina) 64px;
-  /* un patron de puntos muy suave arriba del degrade: le da textura sin competir con el titulo */
-  background:
-    radial-gradient(rgba(255, 255, 255, 0.1) 1px, transparent 1.5px) 0 0 / 18px 18px,
-    linear-gradient(120deg, var(--banda-desde), var(--banda-hasta));
-  color: #ffffff;
+  padding: 16px var(--espacio-pagina);
 }
 .encabezado-contenido {
   max-width: 1200px;
@@ -410,29 +404,99 @@ h1.login-titulo.ant-typography {
   min-width: 0;
 }
 h1.ant-typography.encabezado-titulo {
-  color: #ffffff;
   margin: 0;
-  font-size: clamp(26px, 3vw, 34px);
+  line-height: 1.15;
 }
 .encabezado-acciones {
-  margin-top: 12px;
   display: flex;
   flex-wrap: wrap;
   gap: 8px;
 }
-/* el dibujo de la seccion, en el dorado del logo */
+
+/* compacto (casi todas las pantallas): una barra blanca de una fila, el titulo en el violeta de la marca */
+.encabezado-compacto {
+  min-height: 72px;
+  display: flex;
+  align-items: center;
+  background: #ffffff;
+  border-bottom: 1px solid var(--color-borde-suave);
+}
+.encabezado-compacto .encabezado-contenido {
+  flex: 1;
+}
+.encabezado-compacto h1.ant-typography.encabezado-titulo {
+  color: var(--encabezado-acento);
+  font-size: clamp(24px, 2.6vw, 30px);
+}
+.encabezado-ruta {
+  margin-bottom: 2px;
+}
+/* sin banda violeta abajo, la hoja ya no se monta encima: va separada */
+.encabezado-compacto + .hoja {
+  margin-top: 24px;
+}
+
+/* hero (solo el panel): banda violeta con degrade y un patron de puntos muy suave (textura sin competir con el texto) */
+/* el padding de abajo es mas grande xq la hoja blanca se monta encima (ver .hoja) */
+.encabezado-hero {
+  padding: 24px var(--espacio-pagina) 64px;
+  background:
+    radial-gradient(rgba(255, 255, 255, 0.1) 1px, transparent 1.5px) 0 0 / 18px 18px,
+    linear-gradient(135deg, var(--hero-desde), var(--hero-hasta));
+  color: #ffffff;
+}
+.encabezado-hero h1.ant-typography.encabezado-titulo {
+  color: #ffffff;
+  font-size: clamp(28px, 3.2vw, 38px);
+}
+.encabezado-subtitulo {
+  margin-top: 4px;
+  font-size: 15px;
+  color: rgba(255, 255, 255, 0.88);
+}
+.encabezado-hero .encabezado-acciones {
+  margin-top: 16px;
+}
 .encabezado-ilustracion {
   flex: none;
-  color: var(--banda-acento);
 }
 .encabezado-extra {
   max-width: 1200px;
-  margin: 28px auto 0;
+  margin: 24px auto 0;
 }
-/* en el celu el dibujo no entra al lado del titulo: lo saco */
-@media (max-width: 640px) {
+/* en el celu: el dibujo no entra al lado del titulo, y las acciones del compacto bajan abajo del titulo */
+@media (max-width: 767px) {
   .encabezado-ilustracion {
     display: none;
+  }
+  .encabezado-compacto .encabezado-contenido {
+    flex-wrap: wrap;
+    gap: 12px;
+    padding-block: 4px;
+  }
+}
+
+/* ---------- ilustraciones animadas (Ilustracion.tsx con animada) ---------- */
+/* aparecen (fade + 8px) y despues flotan despacio, 6px arriba y abajo cada 4s */
+.ilustracion-animada {
+  animation:
+    ilustracion-aparecer 0.4s ease-out both,
+    ilustracion-flotar 4s ease-in-out 0.4s infinite;
+}
+@keyframes ilustracion-aparecer {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+@keyframes ilustracion-flotar {
+  50% {
+    transform: translateY(-6px);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ilustracion-animada {
+    animation: none;
   }
 }
 
@@ -488,8 +552,6 @@ h1.ant-typography.encabezado-titulo {
   text-align: center;
 }
 .vacio .ilustracion {
-  color: var(--color-violeta);
-  opacity: 0.55;
   margin-bottom: 8px;
 }
 

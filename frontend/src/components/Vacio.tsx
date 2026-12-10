@@ -14,7 +14,7 @@ interface VacioProps {
 export default function Vacio({ texto, ayuda, accion }: VacioProps) {
   return (
     <div className="vacio">
-      <Ilustracion nombre="vacio" ancho={120} />
+      <Ilustracion nombre="vacio" ancho={120} animada />
       <Typography.Text strong>{texto}</Typography.Text>
       {ayuda && <Typography.Text type="secondary">{ayuda}</Typography.Text>}
       {accion && <div className="vacio-accion">{accion}</div>}

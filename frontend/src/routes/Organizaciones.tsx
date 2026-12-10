@@ -57,6 +57,7 @@ export default function Organizaciones() {
       <EncabezadoPagina
         titulo="Organizaciones"
         ilustracion="organizaciones"
+        seccion="Distribución"
         acciones={
       esCoordinador && (
         <Button type="primary" icon={<PlusOutlined />} onClick={() => setFormulario({})}>

@@ -77,6 +77,7 @@ export default function Donantes() {
       <EncabezadoPagina
         titulo="Donantes"
         ilustracion="donantes"
+        seccion="Donaciones"
         acciones={
       <Button type="primary" icon={<PlusOutlined />} onClick={() => setFormulario({})}>
         Nuevo donante

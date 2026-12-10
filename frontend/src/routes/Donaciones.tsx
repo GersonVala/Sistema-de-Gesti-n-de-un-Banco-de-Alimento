@@ -49,6 +49,7 @@ export default function Donaciones() {
       <EncabezadoPagina
         titulo="Donaciones recibidas"
         ilustracion="donaciones"
+        seccion="Donaciones"
         acciones={
       <Button type="primary" icon={<PlusOutlined />} onClick={() => setRegistrando(true)}>
         Registrar donación

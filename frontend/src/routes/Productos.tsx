@@ -60,6 +60,7 @@ export default function Productos() {
       <EncabezadoPagina
         titulo="Productos"
         ilustracion="productos"
+        seccion="Donaciones"
         acciones={
       esCoordinador && (
         <Button type="primary" icon={<PlusOutlined />} onClick={() => setFormulario({})}>

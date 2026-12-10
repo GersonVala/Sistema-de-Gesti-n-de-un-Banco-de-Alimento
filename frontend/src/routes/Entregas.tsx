@@ -116,6 +116,7 @@ export default function Entregas() {
       <EncabezadoPagina
         titulo="Entregas"
         ilustracion="entregas"
+        seccion="Distribución"
         acciones={
       esCoordinador && (
         <Button type="primary" icon={<PlusOutlined />} onClick={() => setArmando(true)}>

@@ -94,7 +94,8 @@ describe("con sesion", () => {
   ])("/ lleva a %s a su pantalla de inicio", async (_quien, usuario, texto) => {
     abrir("/", usuario);
 
-    expect(await screen.findByText(texto)).toBeInTheDocument();
+    // el titulo de la pantalla (el texto tambien aparece en la ruta "Donaciones / Donaciones recibidas")
+    expect(await screen.findByRole("heading", { level: 1, name: texto })).toBeInTheDocument();
   });
 
   it("si ya tiene sesion, el login lo manda adentro", async () => {

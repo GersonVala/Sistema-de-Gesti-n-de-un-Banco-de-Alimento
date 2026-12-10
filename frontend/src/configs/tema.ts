@@ -25,6 +25,12 @@ export const COLORES = {
   lilaSuave: "#f4effa",
   lilaCabecera: "#faf8fd",
   bordeSuave: "#ece8f3",
+  // el degrade del encabezado del panel
+  heroDesde: "#4a2775",
+  heroHasta: "#6b3fa0",
+  // las ilustraciones: relleno lila claro y un toque durazno (los detalles van en el amarillo)
+  lilaIlustracion: "#e6d9f5",
+  durazno: "#ffb38a",
   textoOscuro: "rgba(0, 0, 0, 0.88)", // el mismo color de texto q usa antd por defecto
 } as const;
 

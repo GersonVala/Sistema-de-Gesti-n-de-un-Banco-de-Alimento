@@ -50,6 +50,7 @@ export default function Stock() {
       <EncabezadoPagina
         titulo="Stock"
         ilustracion="stock"
+        seccion="Donaciones"
       />
 
       <section className="hoja">

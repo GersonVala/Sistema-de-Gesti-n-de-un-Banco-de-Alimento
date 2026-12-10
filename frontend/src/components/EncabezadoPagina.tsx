@@ -1,50 +1,73 @@
-// el encabezado de cada pantalla: banda violeta de borde a borde con el titulo,
-// las acciones (ej "Nuevo donante") y el dibujo de la seccion en dorado
-// lo de abajo (la "hoja" blanca con la tabla) se monta un poco encima de la banda (ver .hoja en index.css)
+// el encabezado de cada pantalla, en dos versiones:
+// - "compacto" (todas): una barra clara de una fila con de q seccion es, el titulo y las acciones
+// - "hero" (solo el panel): la banda violeta con degrade, el saludo, la fecha, las acciones y el dibujo
+// asi el violeta fuerte queda para la portada y las pantallas de trabajo van directo al contenido
 import type { CSSProperties, ReactNode } from "react";
-import { ConfigProvider, Typography } from "antd";
+import { Breadcrumb, ConfigProvider, Typography } from "antd";
 import Ilustracion, { type NombreIlustracion } from "./Ilustracion";
 import { COLORES, ESPACIO_PAGINA } from "../configs/tema";
 
 interface EncabezadoPaginaProps {
   titulo: ReactNode;
   ilustracion: NombreIlustracion;
-  // botones a la derecha del titulo
+  variante?: "compacto" | "hero";
+  // el grupo del menu donde esta la pantalla (ej "Donaciones"): se muestra como ruta arriba del titulo
+  seccion?: string;
+  // una linea abajo del titulo (solo en el hero, ej la fecha de hoy)
+  subtitulo?: ReactNode;
+  // los botones (ej "Nuevo donante")
   acciones?: ReactNode;
   // algo q va abajo del titulo, adentro de la banda (ej los numeros del panel)
   children?: ReactNode;
 }
 
-// sobre el violeta el boton principal violeta no se veria: adentro de la banda el "primario" pasa a ser amarillo con texto oscuro
-const TEMA_BANDA = {
+// el boton principal va en amarillo con texto oscuro (8.7:1): sobre el violeta del hero un boton violeta no se veria
+const TEMA_ACCIONES = {
   token: { colorPrimary: COLORES.amarillo, colorTextLightSolid: COLORES.textoMarca },
 };
 
-export default function EncabezadoPagina({ titulo, ilustracion, acciones, children }: EncabezadoPaginaProps) {
+export default function EncabezadoPagina({
+  titulo,
+  ilustracion,
+  variante = "compacto",
+  seccion,
+  subtitulo,
+  acciones,
+  children,
+}: EncabezadoPaginaProps) {
   // index.css no lee tema.ts: le paso los colores y el espacio como variables de CSS
   const variables = {
-    // degrade del violeta oscuro del logo al violeta del sitio
-    "--banda-desde": COLORES.violetaOscuro,
-    "--banda-hasta": COLORES.violeta,
-    "--banda-acento": COLORES.dorado,
-    "--fondo-ilustracion": COLORES.violeta,
+    "--hero-desde": COLORES.heroDesde,
+    "--hero-hasta": COLORES.heroHasta,
+    "--encabezado-acento": COLORES.violetaOscuro,
     "--espacio-pagina": `${ESPACIO_PAGINA}px`,
   } as CSSProperties;
+  const esHero = variante === "hero";
 
   return (
-    <header className="encabezado-pagina" style={variables}>
+    <header className={`encabezado-pagina encabezado-${variante}`} style={variables}>
       <div className="encabezado-contenido">
         <div className="encabezado-textos">
+          {seccion && (
+            <Breadcrumb aria-label="Estás en" className="encabezado-ruta" items={[{ title: seccion }, { title: titulo }]} />
+          )}
           <Typography.Title level={1} className="encabezado-titulo">
             {titulo}
           </Typography.Title>
-          {acciones && (
-            <ConfigProvider theme={TEMA_BANDA}>
+          {esHero && subtitulo && <div className="encabezado-subtitulo">{subtitulo}</div>}
+          {esHero && acciones && (
+            <ConfigProvider theme={TEMA_ACCIONES}>
               <div className="encabezado-acciones">{acciones}</div>
             </ConfigProvider>
           )}
         </div>
-        <Ilustracion nombre={ilustracion} ancho={120} className="encabezado-ilustracion" />
+        {/* en el compacto las acciones van a la derecha, en la misma fila q el titulo */}
+        {!esHero && acciones && (
+          <ConfigProvider theme={TEMA_ACCIONES}>
+            <div className="encabezado-acciones">{acciones}</div>
+          </ConfigProvider>
+        )}
+        {esHero && <Ilustracion nombre={ilustracion} ancho={150} animada className="encabezado-ilustracion" />}
       </div>
       {children && <div className="encabezado-extra">{children}</div>}
     </header>
