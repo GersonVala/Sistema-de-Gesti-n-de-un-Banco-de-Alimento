@@ -1,12 +1,20 @@
 // la logica de donaciones: una donacion (quien y cuando) + sus lotes (q producto, cuanto y cuando vence)
 // se registran juntos en una TRANSACCION: o se guarda todo, o no se guarda nada
-import mongoose, { Types } from "mongoose";
+import mongoose, { Types, type PipelineStage } from "mongoose";
 import { Donacion } from "../models/donacion.model.js";
 import { Donante } from "../models/donante.model.js";
 import { Lote } from "../models/lote.model.js";
 import { Producto, UNIDAD_MEDIDA } from "../models/producto.model.js";
 import { ErrorHttp } from "../utils/error-http.js";
+import { fechaDeCalendario } from "../utils/fechas.js";
+import type { Paginacion } from "../utils/paginacion.js";
 import { mensajesDeValidacion } from "../utils/validacion.js";
+
+export interface FiltrosDonaciones {
+  donante?: unknown;
+  desde?: unknown;
+  hasta?: unknown;
+}
 
 export interface DatosLote {
   producto?: unknown;
@@ -90,6 +98,57 @@ export async function crear(datos: DatosDonacion) {
   });
 
   return obtener(donacion._id.toString());
+}
+
+// el listado: cada donacion con su donante y un RESUMEN de sus lotes (cuantos y el vencimiento mas proximo)
+// es una agregacion: la base junta todo en una sola consulta. hacerlo en Node seria 1 consulta de lotes
+// por cada donacion de la pagina (el problema "N+1")
+export async function listar(filtros: FiltrosDonaciones, { pagina, limite, salto }: Paginacion) {
+  // la agregacion no convierte los tipos como find(): el id y las fechas los paso ya convertidos
+  const condiciones: Record<string, unknown> = {};
+
+  if (filtros.donante !== undefined && filtros.donante !== "") {
+    if (typeof filtros.donante !== "string" || !Types.ObjectId.isValid(filtros.donante)) {
+      throw new ErrorHttp(400, "El donante elegido no es válido");
+    }
+    condiciones.donante = new Types.ObjectId(filtros.donante);
+  }
+
+  const desde = fechaDeCalendario(filtros.desde, "desde");
+  const hasta = fechaDeCalendario(filtros.hasta, "hasta");
+  if (desde && hasta && desde > hasta) {
+    throw new ErrorHttp(400, "La fecha desde no puede ser posterior a la fecha hasta");
+  }
+  // $gte y $lte = los dos extremos incluidos (las fechas se guardan a las 00:00, asi q "hasta" entra entera)
+  if (desde || hasta) {
+    condiciones.fechaIngreso = { ...(desde && { $gte: desde }), ...(hasta && { $lte: hasta }) };
+  }
+
+  const pasos: PipelineStage[] = [
+    { $match: condiciones },
+    // la mas reciente primero. el _id desempata las del mismo dia (asi el orden no cambia entre paginas)
+    { $sort: { fechaIngreso: -1, _id: -1 } },
+    // pagino ANTES de buscar los lotes: asi solo se buscan los de las 10 donaciones q se muestran
+    { $skip: salto },
+    { $limit: limite },
+    // $lookup = el "join" de mongo: trae el donante de cada donacion
+    { $lookup: { from: Donante.collection.name, localField: "donante", foreignField: "_id", as: "donante" } },
+    // $lookup devuelve una lista (de 1 solo donante): $unwind la convierte en el objeto
+    { $unwind: "$donante" },
+    { $lookup: { from: Lote.collection.name, localField: "_id", foreignField: "donacion", as: "lotes" } },
+    {
+      $addFields: {
+        cantidadLotes: { $size: "$lotes" },
+        proximoVencimiento: { $min: "$lotes.fechaVencimiento" },
+      },
+    },
+    // los lotes enteros no viajan en el listado (estan en el detalle, GET /:id)
+    { $project: { lotes: 0 } },
+  ];
+
+  const [donaciones, total] = await Promise.all([Donacion.aggregate(pasos), Donacion.countDocuments(condiciones)]);
+
+  return { donaciones, total, pagina, limite };
 }
 
 // la donacion con su donante y sus lotes (cada uno con su producto), los q vencen antes primero

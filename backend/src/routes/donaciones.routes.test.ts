@@ -194,3 +194,108 @@ describe("GET /api/donaciones/:id", () => {
     expect(res.body.error).toBe("No existe la donación");
   });
 });
+
+describe("GET /api/donaciones (listado)", () => {
+  // carga directo con los modelos (mas rapido q por la api): 3 donaciones de 2 donantes
+  async function cargarDonaciones() {
+    const { donante, arroz, leche } = await prepararCatalogo();
+    const otro = await Donante.create({ nombre: "María Fernández", tipo: "PARTICULAR" });
+    const crear = async (de: typeof donante, fechaIngreso: string, vencimientos: string[]) => {
+      const donacion = await Donacion.create({ donante: de._id, fechaIngreso });
+      await Lote.insertMany(
+        vencimientos.map((fechaVencimiento, i) => ({
+          donacion: donacion._id,
+          producto: i % 2 ? leche._id : arroz._id,
+          cantidad: 5,
+          cantidadDisponible: 5,
+          fechaVencimiento,
+        })),
+      );
+      return donacion;
+    };
+    const vieja = await crear(donante, "2026-10-05", ["2027-03-01"]);
+    const media = await crear(otro, "2026-11-01", ["2027-05-10", "2027-01-20", "2027-02-02"]);
+    const nueva = await crear(donante, "2026-11-28", ["2027-08-01", "2026-12-15"]);
+    return { donante, otro, vieja, media, nueva };
+  }
+
+  it("lista paginado, la mas reciente primero, con el donante y un resumen de los lotes", async () => {
+    const { nueva } = await cargarDonaciones();
+
+    const res = await request(app).get(`${URL}?limite=2`).set("Authorization", VOLUNTARIO);
+
+    expect(res.status).toBe(200);
+    expect(res.body).toMatchObject({ total: 3, pagina: 1, limite: 2 });
+    expect(res.body.donaciones.map((d: { fechaIngreso: string }) => d.fechaIngreso.slice(0, 10))).toEqual([
+      "2026-11-28",
+      "2026-11-01",
+    ]);
+    // el resumen: cuantos lotes y el vencimiento mas proximo (NO la lista entera de lotes)
+    expect(res.body.donaciones[0]).toMatchObject({
+      _id: nueva._id.toString(),
+      donante: { nombre: "Almacén Don Pedro", tipo: "EMPRESA" },
+      cantidadLotes: 2,
+      proximoVencimiento: "2026-12-15T00:00:00.000Z",
+    });
+    expect(res.body.donaciones[0].lotes).toBeUndefined();
+  });
+
+  it("la pagina 2 trae lo q sigue", async () => {
+    await cargarDonaciones();
+
+    const res = await request(app).get(`${URL}?limite=2&pagina=2`).set("Authorization", VOLUNTARIO);
+
+    expect(res.body.donaciones).toHaveLength(1);
+    expect(res.body.donaciones[0].fechaIngreso).toBe("2026-10-05T00:00:00.000Z");
+  });
+
+  it("filtra por donante", async () => {
+    const { otro, media } = await cargarDonaciones();
+
+    const res = await request(app).get(`${URL}?donante=${otro._id}`).set("Authorization", VOLUNTARIO);
+
+    expect(res.body.total).toBe(1);
+    expect(res.body.donaciones[0]._id).toBe(media._id.toString());
+    expect(res.body.donaciones[0].cantidadLotes).toBe(3);
+  });
+
+  it("filtra por rango de fechas de ingreso, con los dos extremos incluidos", async () => {
+    await cargarDonaciones();
+
+    const res = await request(app).get(`${URL}?desde=2026-11-01&hasta=2026-11-28`).set("Authorization", VOLUNTARIO);
+
+    expect(res.body.total).toBe(2);
+    expect(res.body.donaciones.map((d: { fechaIngreso: string }) => d.fechaIngreso.slice(0, 10))).toEqual([
+      "2026-11-28",
+      "2026-11-01",
+    ]);
+  });
+
+  it("acepta solo desde o solo hasta", async () => {
+    await cargarDonaciones();
+
+    const desde = await request(app).get(`${URL}?desde=2026-11-02`).set("Authorization", VOLUNTARIO);
+    const hasta = await request(app).get(`${URL}?hasta=2026-11-01`).set("Authorization", VOLUNTARIO);
+
+    expect(desde.body.total).toBe(1);
+    expect(hasta.body.total).toBe(2);
+  });
+
+  it.each([
+    ["donante=cualquier-cosa", "El donante elegido no es válido"],
+    ["desde=05/11/2026", "La fecha desde no es válida (usá el formato AAAA-MM-DD)"],
+    ["hasta=2026-02-30", "La fecha hasta no es válida (usá el formato AAAA-MM-DD)"],
+    ["desde=2026-12-01&hasta=2026-11-01", "La fecha desde no puede ser posterior a la fecha hasta"],
+  ])("con %s responde 400", async (query, mensaje) => {
+    const res = await request(app).get(`${URL}?${query}`).set("Authorization", VOLUNTARIO);
+
+    expect(res.status).toBe(400);
+    expect(res.body.error).toBe(mensaje);
+  });
+
+  it("sin donaciones devuelve la lista vacia", async () => {
+    const res = await request(app).get(URL).set("Authorization", VOLUNTARIO);
+
+    expect(res.body).toEqual({ donaciones: [], total: 0, pagina: 1, limite: 10 });
+  });
+});
