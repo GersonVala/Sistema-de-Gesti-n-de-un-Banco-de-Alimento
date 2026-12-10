@@ -111,6 +111,8 @@ const VARIABLES_CSS = {
   "--nav-acento": COLORES.dorado,
   "--color-violeta": COLORES.violeta,
   "--color-violeta-oscuro": COLORES.violetaOscuro,
+  "--color-texto-marca": COLORES.textoMarca,
+  "--color-borde-suave": COLORES.bordeSuave,
 } as CSSProperties;
 
 // el "marco" de la app: barra violeta arriba (logo + navegacion + cuenta) y abajo el contenido q cambia segun la ruta

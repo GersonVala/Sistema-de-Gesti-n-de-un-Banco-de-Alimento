@@ -15,9 +15,9 @@ interface EncabezadoPaginaProps {
   children?: ReactNode;
 }
 
-// sobre el violeta el boton principal violeta no se veria: adentro de la banda el "primario" pasa a ser dorado con texto oscuro
+// sobre el violeta el boton principal violeta no se veria: adentro de la banda el "primario" pasa a ser amarillo con texto oscuro
 const TEMA_BANDA = {
-  token: { colorPrimary: COLORES.dorado, colorTextLightSolid: COLORES.textoOscuro },
+  token: { colorPrimary: COLORES.amarillo, colorTextLightSolid: COLORES.textoMarca },
 };
 
 export default function EncabezadoPagina({ titulo, ilustracion, acciones, children }: EncabezadoPaginaProps) {

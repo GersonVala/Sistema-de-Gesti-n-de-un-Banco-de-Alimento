@@ -1,13 +1,27 @@
 /* el navegador le pone un margen al body por defecto, lo saco para q el layout ocupe toda la pantalla */
+/* y la fuente: antd la pone en sus componentes, pero el texto suelto heredaba Times New Roman */
 body {
   margin: 0;
+  font-family: "Inter", -apple-system, "Segoe UI", Roboto, sans-serif;
 }
 
-/* titulos con Anton, la fuente de titulos de Fundación SI (se carga en index.html desde Google Fonts) */
-/* .ant-typography + h1..h5 le gana en especificidad al estilo de antd */
+/* los numeros con el mismo ancho: en una tabla o un contador las cifras quedan alineadas y no "bailan" */
+.ant-table,
+.ant-statistic,
+.ant-pagination {
+  font-variant-numeric: tabular-nums;
+}
+
+/* el texto secundario (fechas, aclaraciones) en 13px: un escalon abajo del cuerpo (14), nunca menos de 12 */
+.ant-typography.ant-typography-secondary {
+  font-size: 13px;
+}
+
+/* SOLO el titulo de cada pagina va en Anton, la fuente de titulos de Fundación SI (se carga en index.html) */
+/* asi hay jerarquia: lo demas (secciones, tarjetas) va en Inter y no "grita" igual */
 /* Anton tiene un solo peso, si antd le pide negrita el navegador la "engorda" y queda feo: por eso 400 */
 /* text-wrap balance reparte las palabras entre renglones, asi no queda una sola palabra suelta abajo */
-.ant-typography:is(h1, h2, h3, h4, h5) {
+h1.ant-typography {
   font-family: "Anton", sans-serif;
   font-weight: 400;
   letter-spacing: 0.02em;
@@ -471,10 +485,13 @@ h1.ant-typography.encabezado-titulo {
   gap: 16px;
   margin-bottom: 12px;
 }
+/* titulo de seccion: Inter 600 de 18px, en el casi negro de la marca (no compite con el titulo de la pagina) */
 h2.ant-typography.seccion-titulo {
   margin: 0;
-  font-size: 20px;
-  color: var(--color-violeta-oscuro);
+  font-size: 18px;
+  font-weight: 600;
+  line-height: 1.4;
+  color: var(--color-texto-marca);
 }
 
 /* en el celu la hoja ocupa casi todo el ancho: menos relleno a los costados */
@@ -503,7 +520,7 @@ h2.ant-typography.seccion-titulo {
   flex-direction: column;
   padding: 16px;
   background: #ffffff;
-  border: 1px solid rgba(40, 20, 60, 0.08);
+  border: 1px solid var(--color-borde-suave);
   border-radius: 14px;
   box-shadow: 0 1px 2px rgba(40, 20, 60, 0.04);
   transition:

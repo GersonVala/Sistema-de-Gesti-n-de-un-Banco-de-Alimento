@@ -15,9 +15,16 @@ export const COLORES = {
   verde: "#769e5d",
   turquesa: "#66b5ad",
   blanco: "#ffffff",
-  // fondo general: un blanco apenas lila (no el gris plano), y el lila de las filas al pasar el mouse
+  // el amarillo de las acciones principales (ej "Nuevo donante"), con su texto oscuro: contraste 8.7:1
+  amarillo: "#f2b705",
+  // texto de titulos de seccion: un casi negro violaceo (15.8:1 sobre blanco)
+  textoMarca: "#2b1a40",
+  // fondo general: un blanco apenas lila (no el gris plano)
   fondo: "#f7f5fb",
-  lilaSuave: "#f1ecf8",
+  // el lila de la fila al pasar el mouse, el de la cabecera de las tablas y el borde de las tarjetas
+  lilaSuave: "#f4effa",
+  lilaCabecera: "#faf8fd",
+  bordeSuave: "#ece8f3",
   textoOscuro: "rgba(0, 0, 0, 0.88)", // el mismo color de texto q usa antd por defecto
 } as const;
 
@@ -37,31 +44,40 @@ export const COLORES_CATEGORIA = {
 // lo usa el Layout y tambien la banda del Panel (q lo "compensa" para llegar de borde a borde)
 export const ESPACIO_PAGINA = 24;
 
+// la fuente del texto (Anton queda SOLO para el titulo de cada pagina, ver index.css)
+// si Inter no carga, sigue con la del sistema
+export const FUENTE_TEXTO = '"Inter", -apple-system, "Segoe UI", Roboto, sans-serif';
+
 export const tema: ThemeConfig = {
-  // compactAlgorithm achica paddings y alturas: entran mas filas en las tablas
-  algorithm: [theme.defaultAlgorithm, theme.compactAlgorithm],
+  algorithm: theme.defaultAlgorithm,
   token: {
-    colorPrimary: COLORES.violeta,
+    // el violeta del logo: con blanco encima da 9.6:1
+    colorPrimary: COLORES.violetaOscuro,
     colorError: COLORES.magenta,
     colorSuccess: COLORES.verde,
     colorWarning: COLORES.dorado,
     colorInfo: COLORES.turquesa,
     // los links: antd los pinta con colorInfo, pero el turquesa sobre blanco no llega al contraste minimo (4.5:1)
     colorLink: COLORES.violeta,
-    borderRadius: 6,
-    // el compacto achica la letra a 12: la subo a 14 (y las chicas, como las etiquetas, quedan en 12)
+    fontFamily: FUENTE_TEXTO,
     fontSize: 14,
+    // botones e inputs de 40px de alto (mas faciles de tocar) y bordes redondeados
+    controlHeight: 40,
+    borderRadius: 10,
+    borderRadiusLG: 16,
     colorBgLayout: COLORES.fondo,
     // el gris de los textos secundarios: el de antd (45% de negro) no llega al contraste minimo, este si (5:1)
     colorTextDescription: "rgba(0, 0, 0, 0.62)",
     colorTextTertiary: "rgba(0, 0, 0, 0.62)",
   },
   components: {
-    // la fila de una tabla se marca en lila al pasar el mouse
+    // cabecera lila muy clara, fila lila al pasar el mouse, y celdas un poco mas bajas q las de antd (16px)
     Table: {
+      headerBg: COLORES.lilaCabecera,
       rowHoverBg: COLORES.lilaSuave,
+      cellPaddingBlock: 12,
     },
-    // las etiquetas (estado, categoria, vencimiento): el compacto las deja en 10px, ilegibles. 12px como minimo
+    // las etiquetas (estado, categoria, vencimiento): nunca menos de 12px
     Tag: {
       fontSizeSM: 12,
       lineHeightSM: 1.67,
