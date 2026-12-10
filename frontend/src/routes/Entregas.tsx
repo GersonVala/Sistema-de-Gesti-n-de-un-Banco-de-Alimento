@@ -27,6 +27,8 @@ import { listarOrganizaciones, type Organizacion } from "../services/organizacio
 import { aFechaApi, formatearFecha } from "../utils/fechas";
 import { TONO_ESTADO_ENTREGA } from "../utils/colores";
 import Etiqueta from "../components/Etiqueta";
+import BarraHerramientas from "../components/BarraHerramientas";
+import EsqueletoListado from "../components/EsqueletoListado";
 
 // afuera del componente para q sean siempre las mismas funciones
 const cargarEntregas = async (filtros: FiltrosEntregas) => {
@@ -124,7 +126,7 @@ export default function Entregas() {
       />
 
       <section className="hoja">
-      <Space wrap className="hoja-filtros">
+      <BarraHerramientas total={listado.total} cargando={listado.cargando} textoTotal={(total) => (total === 1 ? "1 entrega" : `${total} entregas`)}>
         <SelectConBusqueda
           buscar={buscarOrganizaciones}
           aOpcion={opcionOrganizacion}
@@ -151,7 +153,7 @@ export default function Entregas() {
             setRango(fechas?.[0] && fechas[1] ? { desde: aFechaApi(fechas[0]), hasta: aFechaApi(fechas[1]) } : undefined)
           }
         />
-      </Space>
+      </BarraHerramientas>
 
       {listado.error && (
         <Alert
@@ -165,19 +167,18 @@ export default function Entregas() {
       )}
 
       <Table
-        locale={{ emptyText: <Vacio texto="No hay entregas para mostrar" ayuda="Si filtraste por estado o fechas, probá sacando el filtro." /> }}
+        locale={{ emptyText: listado.cargando ? <EsqueletoListado forma="tabla" /> : <Vacio texto="No hay entregas para mostrar" ayuda="Si filtraste por estado o fechas, probá sacando el filtro." /> }}
         rowKey="_id"
         scroll={{ x: "max-content" }}
         columns={columnas}
         dataSource={listado.items}
-        loading={listado.cargando}
+        loading={listado.cargando && listado.items.length > 0}
         expandable={{ expandedRowRender: (entrega) => <ItemsDeEntrega id={entrega._id} /> }}
         pagination={{
           current: listado.pagina,
           pageSize: listado.limite,
           total: listado.total,
           showSizeChanger: false,
-          showTotal: (total) => (total === 1 ? "1 entrega" : `${total} entregas`),
           onChange: (nueva) => listado.setPagina(nueva),
         }}
       />

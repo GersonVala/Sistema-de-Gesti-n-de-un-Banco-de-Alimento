@@ -1,7 +1,7 @@
 // el stock: cuanto hay de cada producto, separando lo vencido (q no se puede entregar)
 // solo lectura y para todos: el stock cambia solo con donaciones y entregas
 import { useState } from "react";
-import { Alert, Input, Select, Space, Table, Typography } from "antd";
+import { Alert, Input, Select, Table, Typography } from "antd";
 import EncabezadoPagina from "../components/EncabezadoPagina";
 import TagCategoria from "../components/TagCategoria";
 import Vacio from "../components/Vacio";
@@ -12,6 +12,8 @@ import { useListadoPaginado } from "../hooks/useListadoPaginado";
 import { useValorDemorado } from "../hooks/useValorDemorado";
 import { formatearCantidad, OPCIONES_CATEGORIA, type CategoriaProducto } from "../services/productos";
 import { listarStock, type FiltrosStock, type StockProducto } from "../services/stock";
+import BarraHerramientas from "../components/BarraHerramientas";
+import EsqueletoListado from "../components/EsqueletoListado";
 
 // afuera del componente para q sea siempre la misma funcion (lo pide useListadoPaginado)
 const cargarStock = async (filtros: FiltrosStock) => {
@@ -53,7 +55,7 @@ export default function Stock() {
       <section className="hoja">
       <AvisoPorVencer />
 
-      <Space wrap className="hoja-filtros">
+      <BarraHerramientas total={listado.total} cargando={listado.cargando} textoTotal={(total) => (total === 1 ? "1 producto" : `${total} productos`)}>
         <Input.Search
           placeholder="Buscar por producto"
           aria-label="Buscar producto por nombre"
@@ -71,7 +73,7 @@ export default function Stock() {
           onChange={(valor) => setCategoria(valor)}
           style={{ width: 200 }}
         />
-      </Space>
+      </BarraHerramientas>
 
       {listado.error && (
         <Alert
@@ -89,14 +91,13 @@ export default function Stock() {
         scroll={{ x: "max-content" }}
         columns={COLUMNAS}
         dataSource={listado.items}
-        loading={listado.cargando}
-        locale={{ emptyText: <Vacio texto="No hay stock cargado" ayuda="El stock aparece al registrar donaciones." /> }}
+        loading={listado.cargando && listado.items.length > 0}
+        locale={{ emptyText: listado.cargando ? <EsqueletoListado forma="tabla" /> : <Vacio texto="No hay stock cargado" ayuda="El stock aparece al registrar donaciones." /> }}
         pagination={{
           current: listado.pagina,
           pageSize: listado.limite,
           total: listado.total,
           showSizeChanger: false,
-          showTotal: (total) => (total === 1 ? "1 producto" : `${total} productos`),
           onChange: (nueva) => listado.setPagina(nueva),
         }}
       />

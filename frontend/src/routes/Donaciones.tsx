@@ -2,7 +2,7 @@
 // cada fila se despliega y muestra sus lotes (se piden al back recien ahi)
 // permisos: todos ven y todos registran (es la tarea diaria del voluntario)
 import { useState } from "react";
-import { Alert, Button, DatePicker, Space, Table } from "antd";
+import { Alert, Button, DatePicker, Table } from "antd";
 import EncabezadoPagina from "../components/EncabezadoPagina";
 import Vacio from "../components/Vacio";
 import type { TableColumnsType } from "antd";
@@ -15,6 +15,8 @@ import { useListadoPaginado } from "../hooks/useListadoPaginado";
 import { listarDonaciones, type FiltrosDonaciones, type ResumenDonacion } from "../services/donaciones";
 import { listarDonantes, type Donante } from "../services/donantes";
 import { aFechaApi, formatearFecha } from "../utils/fechas";
+import BarraHerramientas from "../components/BarraHerramientas";
+import EsqueletoListado from "../components/EsqueletoListado";
 
 // afuera del componente para q sean siempre las mismas funciones
 const cargarDonaciones = async (filtros: FiltrosDonaciones) => {
@@ -55,7 +57,7 @@ export default function Donaciones() {
       />
 
       <section className="hoja">
-      <Space wrap className="hoja-filtros">
+      <BarraHerramientas total={listado.total} cargando={listado.cargando} textoTotal={(total) => (total === 1 ? "1 donación" : `${total} donaciones`)}>
         <SelectConBusqueda
           buscar={buscarDonantes}
           aOpcion={opcionDonante}
@@ -74,7 +76,7 @@ export default function Donaciones() {
             setRango(fechas?.[0] && fechas[1] ? { desde: aFechaApi(fechas[0]), hasta: aFechaApi(fechas[1]) } : undefined)
           }
         />
-      </Space>
+      </BarraHerramientas>
 
       {listado.error && (
         <Alert
@@ -89,19 +91,18 @@ export default function Donaciones() {
       )}
 
       <Table
-        locale={{ emptyText: <Vacio texto="No hay donaciones para mostrar" ayuda="Las donaciones se cargan con Registrar donación." /> }}
+        locale={{ emptyText: listado.cargando ? <EsqueletoListado forma="tabla" /> : <Vacio texto="No hay donaciones para mostrar" ayuda="Las donaciones se cargan con Registrar donación." /> }}
         rowKey="_id"
         scroll={{ x: "max-content" }}
         columns={COLUMNAS}
         dataSource={listado.items}
-        loading={listado.cargando}
+        loading={listado.cargando && listado.items.length > 0}
         expandable={{ expandedRowRender: (donacion) => <LotesDeDonacion id={donacion._id} /> }}
         pagination={{
           current: listado.pagina,
           pageSize: listado.limite,
           total: listado.total,
           showSizeChanger: false,
-          showTotal: (total) => (total === 1 ? "1 donación" : `${total} donaciones`),
           onChange: (nueva) => listado.setPagina(nueva),
         }}
       />

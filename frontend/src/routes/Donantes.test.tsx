@@ -9,6 +9,7 @@ import type { ValorAuth } from "../context/AuthContext";
 import type { Rol } from "../services/auth";
 import { actualizarDonante, crearDonante, eliminarDonante, listarDonantes, type Donante } from "../services/donantes";
 import { errorDelBack } from "../test/errores";
+import { elegirAccion } from "../test/acciones";
 
 vi.mock("../services/donantes", async (original) => ({
   ...(await original<typeof import("../services/donantes")>()),
@@ -121,8 +122,7 @@ describe("permisos", () => {
     await listadoListo();
 
     expect(screen.getByRole("button", { name: /Nuevo donante/ })).toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: /Editar/ })).not.toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: /Borrar/ })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /^Acciones de / })).not.toBeInTheDocument();
   });
 
   it("el coordinador ve editar y borrar en cada fila", async () => {
@@ -130,8 +130,7 @@ describe("permisos", () => {
     await listadoListo();
 
     // por la etiqueta (aria-label) y no por rol: getByRole sobre toda la tabla de antd es MUY lento
-    expect(screen.getAllByLabelText(/^Editar /)).toHaveLength(2);
-    expect(screen.getAllByLabelText(/^Borrar /)).toHaveLength(2);
+    expect(screen.getAllByLabelText(/^Acciones de /)).toHaveLength(2);
   });
 });
 
@@ -178,7 +177,7 @@ describe("alta, edicion y baja", () => {
     const user = dibujarComo("COORDINADOR");
     await listadoListo();
 
-    await user.click(screen.getAllByLabelText(/^Editar /)[0]!);
+    await elegirAccion(user, screen.getAllByLabelText(/^Acciones de /)[0]!, "Editar");
     const modal = await screen.findByRole("dialog");
     expect(within(modal).getByLabelText("Nombre")).toHaveValue("Supermercado Día");
     const telefono = within(modal).getByLabelText("Teléfono");
@@ -201,10 +200,10 @@ describe("alta, edicion y baja", () => {
     const user = dibujarComo("COORDINADOR");
     await listadoListo();
 
-    await user.click(screen.getAllByLabelText(/^Borrar /)[0]!);
+    await elegirAccion(user, screen.getAllByLabelText(/^Acciones de /)[0]!, "Eliminar");
     // todavia no borro nada: primero pregunta
     expect(eliminarDonante).not.toHaveBeenCalled();
-    await user.click(await screen.findByRole("button", { name: "Sí, borrar" }));
+    await user.click(await screen.findByRole("button", { name: "Sí, eliminar" }));
 
     await waitFor(() => expect(eliminarDonante).toHaveBeenCalledWith("d1"));
   });
@@ -216,8 +215,8 @@ describe("alta, edicion y baja", () => {
     const user = dibujarComo("COORDINADOR");
     await listadoListo();
 
-    await user.click(screen.getAllByLabelText(/^Borrar /)[0]!);
-    await user.click(await screen.findByRole("button", { name: "Sí, borrar" }));
+    await elegirAccion(user, screen.getAllByLabelText(/^Acciones de /)[0]!, "Eliminar");
+    await user.click(await screen.findByRole("button", { name: "Sí, eliminar" }));
 
     expect(await screen.findByText("No se puede borrar el donante porque tiene donaciones registradas")).toBeInTheDocument();
   });

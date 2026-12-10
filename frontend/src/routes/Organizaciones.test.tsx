@@ -17,6 +17,7 @@ import {
   type Organizacion,
 } from "../services/organizaciones";
 import { errorDelBack } from "../test/errores";
+import { elegirAccion } from "../test/acciones";
 
 vi.mock("../services/organizaciones", async (original) => ({
   ...(await original<typeof import("../services/organizaciones")>()),
@@ -91,8 +92,7 @@ describe("permisos", () => {
     await listadoListo();
 
     expect(screen.queryByRole("button", { name: /Nueva organización/ })).not.toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: /Editar/ })).not.toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: /Borrar/ })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /^Acciones de / })).not.toBeInTheDocument();
   });
 
   it("el coordinador ve nueva, editar y borrar", async () => {
@@ -101,8 +101,7 @@ describe("permisos", () => {
 
     expect(screen.getByRole("button", { name: /Nueva organización/ })).toBeInTheDocument();
     // por la etiqueta (aria-label) y no por rol: getByRole sobre toda la tabla de antd es MUY lento
-    expect(screen.getAllByLabelText(/^Editar /)).toHaveLength(2);
-    expect(screen.getAllByLabelText(/^Borrar /)).toHaveLength(2);
+    expect(screen.getAllByLabelText(/^Acciones de /)).toHaveLength(2);
   });
 });
 
@@ -142,7 +141,7 @@ describe("alta, edicion y baja", () => {
     const user = dibujarComo("COORDINADOR");
     await listadoListo();
 
-    await user.click(screen.getAllByLabelText(/^Editar /)[0]!);
+    await elegirAccion(user, screen.getAllByLabelText(/^Acciones de /)[0]!, "Editar");
     const modal = await screen.findByRole("dialog");
     const personas = within(modal).getByLabelText("Personas asistidas");
     expect(personas).toHaveValue("120");
@@ -167,8 +166,8 @@ describe("alta, edicion y baja", () => {
     const user = dibujarComo("COORDINADOR");
     await listadoListo();
 
-    await user.click(screen.getAllByLabelText(/^Borrar /)[0]!);
-    await user.click(await screen.findByRole("button", { name: "Sí, borrar" }));
+    await elegirAccion(user, screen.getAllByLabelText(/^Acciones de /)[0]!, "Eliminar");
+    await user.click(await screen.findByRole("button", { name: "Sí, eliminar" }));
 
     expect(await screen.findByText("No se puede borrar la organización porque tiene entregas registradas")).toBeInTheDocument();
     expect(eliminarOrganizacion).toHaveBeenCalledWith("o1");

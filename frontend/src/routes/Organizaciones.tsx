@@ -2,7 +2,7 @@
 // paginado y con busqueda del lado del back (useListadoPaginado, igual q donantes)
 // permisos: todos ven, solo el coordinador crea, edita y borra (igual q en el back)
 import { useState } from "react";
-import { Alert, Button, Input, Typography } from "antd";
+import { Alert, Button, Input } from "antd";
 import EncabezadoPagina from "../components/EncabezadoPagina";
 import AccionesRegistro from "../components/AccionesRegistro";
 import Dato from "../components/Dato";
@@ -21,6 +21,7 @@ import {
   type FiltrosOrganizaciones,
   type Organizacion,
 } from "../services/organizaciones";
+import BarraHerramientas from "../components/BarraHerramientas";
 
 // afuera del componente para q sea siempre la misma funcion (lo pide useListadoPaginado)
 const cargarOrganizaciones = async (filtros: FiltrosOrganizaciones) => {
@@ -66,15 +67,16 @@ export default function Organizaciones() {
       />
 
       <section className="hoja">
+      <BarraHerramientas total={listado.total} cargando={listado.cargando} textoTotal={(total) => (total === 1 ? "1 organización" : `${total} organizaciones`)}>
       <Input.Search
         placeholder="Buscar por nombre"
         aria-label="Buscar organización por nombre"
         allowClear
         value={textoBusqueda}
         onChange={(evento) => setTextoBusqueda(evento.target.value)}
-        className="hoja-filtros"
         style={{ width: 260 }}
       />
+      </BarraHerramientas>
 
       {listado.error && (
         <Alert
@@ -97,7 +99,6 @@ export default function Organizaciones() {
         pagina={listado.pagina}
         limite={listado.limite}
         onPagina={listado.setPagina}
-        textoTotal={(total) => (total === 1 ? "1 organización" : `${total} organizaciones`)}
         vacio={<Vacio texto="No hay organizaciones para mostrar" ayuda="Si buscaste algo, probá con otro nombre." />}
         anchoMinimo={300}
       >
@@ -105,7 +106,7 @@ export default function Organizaciones() {
           <Tarjeta
             titulo={organizacion.nombre}
             subtitulo={<Dato icono={<EnvironmentOutlined />}>{organizacion.direccion}</Dato>}
-              acciones={
+              menu={
                 esCoordinador && (
                   <AccionesRegistro
                     nombre={organizacion.nombre}
@@ -120,8 +121,8 @@ export default function Organizaciones() {
               <span className="cifra-numero">{organizacion.personasAsistidas}</span>
               <span className="cifra-texto">personas asistidas</span>
             </div>
-            <Dato icono={<PhoneOutlined />}>
-              {organizacion.telefono ?? <Typography.Text type="secondary">Sin teléfono</Typography.Text>}
+            <Dato icono={<PhoneOutlined />} faltante="Sin teléfono">
+              {organizacion.telefono}
             </Dato>
           </Tarjeta>
         )}

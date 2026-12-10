@@ -452,9 +452,25 @@ h1.ant-typography.encabezado-titulo {
 .hoja + .hoja {
   margin-top: 16px;
 }
-/* la barra de filtros arriba de la tabla */
-.hoja-filtros {
+/* ---------- la barra de arriba de cada listado (BarraHerramientas.tsx) ---------- */
+/* filtros a la izquierda, cuantos resultados hay a la derecha. si no entra, la cantidad baja abajo de los filtros */
+.barra-herramientas {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
   margin-bottom: 16px;
+}
+.barra-derecha {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-inline-start: auto;
+}
+.barra-cantidad.ant-typography {
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
 }
 
 /* numeros con todos los digitos del mismo ancho en las tablas: las columnas de cantidades quedan alineadas */
@@ -809,11 +825,12 @@ a:focus-visible,
   outline-offset: 2px;
   border-radius: 4px;
 }
-/* un dato q falta ("Sin email") se dice, pero mas chico y con el icono apagado: no compite con los q si estan */
-.dato:has(.ant-typography-secondary) {
-  font-size: 12px;
+/* un dato q falta: una raya en gris claro y el icono apagado (no compite con los datos q si estan) */
+/* el gris es decorativo: lo q falta lo dice el texto oculto ("Sin email") para el lector de pantalla */
+.dato-faltante {
+  color: rgba(0, 0, 0, 0.35);
 }
-.dato:has(.ant-typography-secondary) .dato-icono {
+.dato-faltante .dato-icono {
   opacity: 0.5;
 }
 /* los recuadros entran de a uno al cargar (8px de abajo, 40ms entre cada uno) */
@@ -853,4 +870,32 @@ a:focus-visible,
   border-radius: 50%;
   background: currentColor;
   vertical-align: 1px;
+}
+
+/* el boton de un listado vacio (Vacio.tsx), un poco separado del texto */
+.vacio-accion {
+  margin-top: 12px;
+}
+
+/* ---------- mientras se verifica la sesion (Cargando.tsx): el esqueleto de la app ---------- */
+.cargando-app {
+  min-height: 100vh;
+  background: var(--cargando-fondo);
+}
+.cargando-barra {
+  height: 64px;
+  background: var(--cargando-barra);
+}
+.cargando-hoja {
+  max-width: 1200px;
+  margin: 32px auto 0;
+  padding: 24px;
+  background: #ffffff;
+  border-radius: 16px;
+}
+
+/* el menu "⋯" de la tarjeta: arriba a la derecha, pegado al borde (el boton ya trae su propio aire) */
+.tarjeta-menu {
+  flex-shrink: 0;
+  margin: -6px -8px 0 0;
 }

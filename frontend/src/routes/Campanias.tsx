@@ -1,7 +1,7 @@
 // campañas de recoleccion: paginado y filtrado por el back (useListadoPaginado)
 // permisos: el coordinador ve todas y las maneja. el voluntario ve SOLO las suyas ("Mis campañas") y no edita
 import { useState } from "react";
-import { Alert, Button, Flex, Input, Select, Space, Tag, Typography } from "antd";
+import { Alert, Button, Flex, Input, Select, Tag } from "antd";
 import EncabezadoPagina from "../components/EncabezadoPagina";
 import AccionesRegistro from "../components/AccionesRegistro";
 import BloqueFecha from "../components/BloqueFecha";
@@ -28,6 +28,7 @@ import {
 import { formatearFecha } from "../utils/fechas";
 import { TONO_ESTADO_CAMPANIA } from "../utils/colores";
 import Etiqueta from "../components/Etiqueta";
+import BarraHerramientas from "../components/BarraHerramientas";
 
 // afuera del componente para q sea siempre la misma funcion (lo pide useListadoPaginado)
 const cargarCampanias = async (filtros: FiltrosCampanias) => {
@@ -78,7 +79,7 @@ export default function Campanias() {
       />
 
       <section className="hoja">
-      <Space wrap className="hoja-filtros">
+      <BarraHerramientas total={listado.total} cargando={listado.cargando} textoTotal={(total) => (total === 1 ? "1 campaña" : `${total} campañas`)}>
         <Input.Search
           placeholder="Buscar por nombre"
           aria-label="Buscar campaña por nombre"
@@ -96,7 +97,7 @@ export default function Campanias() {
           onChange={(valor) => setEstado(valor)}
           style={{ width: 180 }}
         />
-      </Space>
+      </BarraHerramientas>
 
       {listado.error && (
         <Alert
@@ -119,7 +120,6 @@ export default function Campanias() {
         pagina={listado.pagina}
         limite={listado.limite}
         onPagina={listado.setPagina}
-        textoTotal={(total) => (total === 1 ? "1 campaña" : `${total} campañas`)}
         vacio={
           !esCoordinador && sinFiltros ? (
             <Vacio texto="No estás asignado a ninguna campaña" ayuda="Cuando un coordinador te asigne a una, aparece acá." />
@@ -137,7 +137,7 @@ export default function Campanias() {
             etiqueta={
               <Etiqueta tono={TONO_ESTADO_CAMPANIA[estadoCampania(campania)]}>{TEXTO_ESTADO_CAMPANIA[estadoCampania(campania)]}</Etiqueta>
             }
-              acciones={
+              menu={
                 esCoordinador && (
                   <AccionesRegistro
                     nombre={campania.nombre}
@@ -150,10 +150,8 @@ export default function Campanias() {
           >
             <Dato icono={<EnvironmentOutlined />}>{campania.lugar}</Dato>
             <Dato icono={<CalendarOutlined />}>{textoFechas(campania)}</Dato>
-            <Dato icono={<TeamOutlined />}>
-              {campania.voluntarios.length === 0 ? (
-                <Typography.Text type="secondary">Sin voluntarios</Typography.Text>
-              ) : (
+            <Dato icono={<TeamOutlined />} faltante="Sin voluntarios">
+              {campania.voluntarios.length > 0 && (
                 <Flex wrap gap={4}>
                   {campania.voluntarios.map((voluntario) => (
                     <Tag key={voluntario._id}>{voluntario.nombre}</Tag>

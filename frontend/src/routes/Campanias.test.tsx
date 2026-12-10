@@ -9,6 +9,7 @@ import type { ValorAuth } from "../context/AuthContext";
 import type { Rol } from "../services/auth";
 import { eliminarCampania, listarCampanias, type Campania } from "../services/campanias";
 import { errorDelBack } from "../test/errores";
+import { elegirAccion } from "../test/acciones";
 
 vi.mock("../services/campanias", async (original) => ({
   ...(await original<typeof import("../services/campanias")>()),
@@ -104,8 +105,7 @@ describe("permisos", () => {
 
     expect(screen.getByText("Mis campañas")).toBeInTheDocument();
     expect(screen.queryByText("Nueva campaña")).toBeNull();
-    expect(screen.queryByLabelText(/^Editar /)).toBeNull();
-    expect(screen.queryByLabelText(/^Borrar /)).toBeNull();
+    expect(screen.queryByLabelText(/^Acciones de /)).toBeNull();
   });
 
   it("si el voluntario no esta en ninguna, se lo dice", async () => {
@@ -121,8 +121,7 @@ describe("permisos", () => {
 
     expect(screen.getByText("Campañas")).toBeInTheDocument();
     expect(screen.getByText("Nueva campaña")).toBeInTheDocument();
-    expect(screen.getAllByLabelText(/^Editar /)).toHaveLength(2);
-    expect(screen.getAllByLabelText(/^Borrar /)).toHaveLength(2);
+    expect(screen.getAllByLabelText(/^Acciones de /)).toHaveLength(2);
   });
 
   it("borrar pide confirmacion, avisa al back y recarga; si falla muestra el error", async () => {
@@ -130,8 +129,8 @@ describe("permisos", () => {
     const user = dibujarComo("COORDINADOR");
     await listadoListo();
 
-    await user.click(screen.getByLabelText("Borrar Colecta en el club"));
-    await user.click(await screen.findByText("Sí, borrar"));
+    await elegirAccion(user, screen.getByLabelText("Acciones de Colecta en el club"), "Eliminar");
+    await user.click(await screen.findByText("Sí, eliminar"));
 
     expect(eliminarCampania).toHaveBeenCalledWith("c1");
     expect(await screen.findByText("No existe la campaña")).toBeInTheDocument();
@@ -141,7 +140,7 @@ describe("permisos", () => {
     const user = dibujarComo("COORDINADOR");
     await listadoListo();
 
-    await user.click(screen.getByLabelText("Editar Colecta en el club"));
+    await elegirAccion(user, screen.getByLabelText("Acciones de Colecta en el club"), "Editar");
 
     const modal = await screen.findByRole("dialog");
     expect(within(modal).getByText("Editar campaña")).toBeInTheDocument();

@@ -2,7 +2,7 @@
 // paginado y con filtros del lado del back (useListadoPaginado)
 // permisos: todos ven, solo el coordinador arma el catalogo (igual q en el back)
 import { useState } from "react";
-import { Alert, Button, Input, Select, Space } from "antd";
+import { Alert, Button, Input, Select } from "antd";
 import EncabezadoPagina from "../components/EncabezadoPagina";
 import AccionesRegistro from "../components/AccionesRegistro";
 import Dato from "../components/Dato";
@@ -25,6 +25,7 @@ import {
   type FiltrosProductos,
   type Producto,
 } from "../services/productos";
+import BarraHerramientas from "../components/BarraHerramientas";
 
 // afuera del componente para q sea siempre la misma funcion (lo pide useListadoPaginado)
 const cargarProductos = async (filtros: FiltrosProductos) => {
@@ -69,7 +70,7 @@ export default function Productos() {
       />
 
       <section className="hoja">
-      <Space wrap className="hoja-filtros">
+      <BarraHerramientas total={listado.total} cargando={listado.cargando} textoTotal={(total) => (total === 1 ? "1 producto" : `${total} productos`)}>
         <Input.Search
           placeholder="Buscar por nombre"
           aria-label="Buscar producto por nombre"
@@ -87,7 +88,7 @@ export default function Productos() {
           onChange={(valor) => setCategoria(valor)}
           style={{ width: 200 }}
         />
-      </Space>
+      </BarraHerramientas>
 
       {listado.error && (
         <Alert
@@ -110,7 +111,6 @@ export default function Productos() {
         pagina={listado.pagina}
         limite={listado.limite}
         onPagina={listado.setPagina}
-        textoTotal={(total) => (total === 1 ? "1 producto" : `${total} productos`)}
         vacio={<Vacio texto="No hay productos para mostrar" ayuda="Si buscaste o filtraste, probá sacando el filtro." />}
         anchoMinimo={220}
       >
@@ -118,7 +118,7 @@ export default function Productos() {
           <Tarjeta
             titulo={producto.nombre}
             subtitulo={<TagCategoria categoria={producto.categoria} />}
-              acciones={
+              menu={
                 esCoordinador && (
                   <AccionesRegistro
                     nombre={producto.nombre}

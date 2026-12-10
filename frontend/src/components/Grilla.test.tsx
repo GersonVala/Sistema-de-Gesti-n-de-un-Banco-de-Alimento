@@ -10,7 +10,6 @@ const props = {
   cargando: false,
   pagina: 1,
   limite: 2,
-  textoTotal: (total: number) => `${total} organizaciones`,
   vacio: <p>No hay nada</p>,
 };
 
@@ -25,7 +24,6 @@ describe("Grilla", () => {
     const lista = screen.getByRole("list", { name: "Organizaciones" });
     expect(lista.querySelectorAll(":scope > li")).toHaveLength(2);
     expect(screen.getByText("item a")).toBeInTheDocument();
-    expect(screen.getByText("2 organizaciones")).toBeInTheDocument();
   });
 
   it("sin items (y sin cargar) muestra el vacio en vez de la lista", () => {
@@ -49,5 +47,18 @@ describe("Grilla", () => {
 
     await userEvent.click(screen.getByTitle("2"));
     expect(onPagina).toHaveBeenCalledWith(2);
+  });
+
+  it("la primera carga (sin items todavia) muestra recuadros esqueleto con la forma de las tarjetas, no un spinner", () => {
+    const { container } = render(
+      <Grilla {...props} cargando items={[]} total={0} onPagina={() => {}}>
+        {(x) => <span>{x.id}</span>}
+      </Grilla>,
+    );
+
+    expect(screen.getByRole("status", { name: "Cargando" })).toBeInTheDocument();
+    expect(container.querySelectorAll(".ant-skeleton").length).toBeGreaterThan(1);
+    expect(container.querySelector(".ant-spin-spinning")).toBeNull();
+    expect(screen.queryByText("No hay nada")).toBeNull();
   });
 });

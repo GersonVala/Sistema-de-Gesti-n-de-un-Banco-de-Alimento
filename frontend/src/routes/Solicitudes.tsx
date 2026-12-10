@@ -22,6 +22,7 @@ import {
   type Solicitud,
 } from "../services/solicitudes";
 import { formatearFechaHora } from "../utils/fechas";
+import BarraHerramientas from "../components/BarraHerramientas";
 
 // afuera del componente para q sea siempre la misma funcion (lo pide useListadoPaginado)
 const cargarSolicitudes = async (filtros: FiltrosSolicitudes) => {
@@ -45,6 +46,7 @@ export default function Solicitudes() {
       />
 
       <section className="hoja">
+      <BarraHerramientas total={listado.total} cargando={listado.cargando} textoTotal={(total) => (total === 1 ? "1 solicitud" : `${total} solicitudes`)}>
       <Select<EstadoSolicitud>
         aria-label="Filtrar por estado"
         placeholder="Todas"
@@ -52,9 +54,9 @@ export default function Solicitudes() {
         options={OPCIONES_ESTADO_SOLICITUD}
         value={estado}
         onChange={(valor) => setEstado(valor)}
-        className="hoja-filtros"
         style={{ width: 180 }}
       />
+      </BarraHerramientas>
 
       {aviso && (
         <Alert type="success" showIcon title={aviso} closable onClose={() => setAviso(null)} style={{ marginBottom: 16 }} />
@@ -80,7 +82,6 @@ export default function Solicitudes() {
         pagina={listado.pagina}
         limite={listado.limite}
         onPagina={listado.setPagina}
-        textoTotal={(total) => (total === 1 ? "1 solicitud" : `${total} solicitudes`)}
         vacio={<Vacio texto="No hay solicitudes" ayuda="Cuando alguien pida restablecer su contraseña, aparece acá." />}
         anchoMinimo={300}
       >
