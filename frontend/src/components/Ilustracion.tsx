@@ -1,7 +1,7 @@
 // dibujos de linea de cada seccion, con el mismo trazo q los anillos del login
 // son SVG escritos a mano (sin librerias): toman el color de "currentColor", asi el q los usa decide el color
 // (en el encabezado van en dorado sobre el violeta, en las tablas vacias en violeta suave)
-import type { ReactNode } from "react";
+import type { CSSProperties, ReactNode } from "react";
 
 export type NombreIlustracion =
   | "panel"
@@ -139,9 +139,10 @@ interface IlustracionProps {
   // ancho en px (el alto sale de la proporcion 4:3)
   ancho?: number;
   className?: string;
+  style?: CSSProperties;
 }
 
-export default function Ilustracion({ nombre, ancho = 160, className }: IlustracionProps) {
+export default function Ilustracion({ nombre, ancho = 160, className, style }: IlustracionProps) {
   return (
     // aria-hidden: es decorativa, el titulo y el texto ya dicen lo mismo
     <svg
@@ -151,6 +152,7 @@ export default function Ilustracion({ nombre, ancho = 160, className }: Ilustrac
       height={(ancho * 3) / 4}
       aria-hidden="true"
       focusable="false"
+      style={style}
       fill="none"
       stroke="currentColor"
       strokeWidth={3}

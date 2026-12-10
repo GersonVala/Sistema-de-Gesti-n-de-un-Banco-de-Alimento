@@ -3,6 +3,8 @@
 import type { ReactNode } from "react";
 import { Button, Result } from "antd";
 import { useNavigate } from "react-router-dom";
+import Ilustracion from "./Ilustracion";
+import { COLORES } from "../configs/tema";
 import { useAuth } from "../hooks/useAuth";
 import type { Rol } from "../services/auth";
 
@@ -20,6 +22,8 @@ export default function RequireRol({ roles, children }: RequireRolProps) {
     return (
       <Result
         status="403"
+        // el candado de la pantalla de contraseñas: "esto esta cerrado para tu rol"
+        icon={<Ilustracion nombre="contrasenias" ancho={200} style={{ color: COLORES.violeta }} />}
         title="403"
         subTitle="No tenés permiso para ver esta pantalla."
         extra={
