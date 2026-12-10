@@ -4,6 +4,7 @@ import express from "express";
 import cors from "cors";
 import { manejarErrores, rutaNoEncontrada } from "./middleware/errores.js";
 import { authRoutes } from "./routes/auth.routes.js";
+import { donacionesRoutes } from "./routes/donaciones.routes.js";
 import { donantesRoutes } from "./routes/donantes.routes.js";
 import { organizacionesRoutes } from "./routes/organizaciones.routes.js";
 import { productosRoutes } from "./routes/productos.routes.js";
@@ -27,6 +28,7 @@ app.get("/api/health", (_req, res) => {
 // rutas de la api: cada grupo tiene su archivo en routes/ y se monta con un prefijo
 app.use("/api/auth", authRoutes);
 app.use("/api/donantes", donantesRoutes);
+app.use("/api/donaciones", donacionesRoutes);
 app.use("/api/organizaciones", organizacionesRoutes);
 app.use("/api/productos", productosRoutes);
 

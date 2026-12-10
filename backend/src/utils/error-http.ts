@@ -6,11 +6,15 @@
 export class ErrorHttp extends Error {
   // readonly = se asigna al crearlo y despues no se puede cambiar
   readonly status: number;
+  // opcional: una lista de problemas puntuales (ej uno por cada lote mal cargado)
+  // el middleware la manda como "detalles", igual q los errores de validacion de mongoose
+  readonly detalles: string[] | undefined;
 
-  constructor(status: number, mensaje: string) {
+  constructor(status: number, mensaje: string, detalles?: string[]) {
     // super llama al constructor de Error, q es el q guarda el mensaje
     super(mensaje);
     this.name = "ErrorHttp";
     this.status = status;
+    this.detalles = detalles;
   }
 }
