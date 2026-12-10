@@ -44,7 +44,7 @@ async function listadoListo() {
   await waitFor(() => expect(document.querySelector(".ant-spin-spinning")).toBeNull());
 }
 
-const fila = (texto: string) => screen.getByText(texto).closest("tr")!;
+const fila = (texto: string) => screen.getByText(texto).closest("article")!;
 const ultimoPedido = () => vi.mocked(listarSolicitudes).mock.lastCall?.[0];
 
 async function asignar(user: Usuario, password: string, confirmacion = password) {
@@ -72,7 +72,7 @@ describe("Solicitudes", () => {
 
     expect(listarSolicitudes).toHaveBeenCalledWith({ pagina: 1, limite: 10, estado: "PENDIENTE" });
     expect(within(fila("Ana Sosa")).getByText("ana@mail.com")).toBeInTheDocument();
-    expect(within(fila("Ana Sosa")).getByText("10/12/2026 22:30")).toBeInTheDocument();
+    expect(within(fila("Ana Sosa")).getByText("Pedida el 10/12/2026 22:30")).toBeInTheDocument();
     expect(within(fila("Ana Sosa")).getByText("Pendiente")).toBeInTheDocument();
     expect(within(fila("Beto Díaz")).getByText("Resuelta")).toBeInTheDocument();
     expect(screen.getByText("Usuario eliminado")).toBeInTheDocument();

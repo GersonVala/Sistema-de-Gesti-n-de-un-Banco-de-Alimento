@@ -1,18 +1,20 @@
 // panel del coordinador: los numeros del dia, lo q hay q atender y las tablas de stock, entregas y vencimientos
 // todo sale de un solo pedido al back (GET /api/panel)
 import { useEffect, useState } from "react";
-import type { ReactNode } from "react";
-import { Alert, Col, Row, Statistic, Table, Tag, Typography, theme } from "antd";
+import type { CSSProperties, ReactNode } from "react";
+import { Alert, Col, Row, Skeleton, Statistic, Table, Tag, Typography, theme } from "antd";
 import type { TableColumnsType } from "antd";
 import { Link } from "react-router-dom";
+import BloqueFecha from "../components/BloqueFecha";
 import EncabezadoPagina from "../components/EncabezadoPagina";
+import Tarjeta from "../components/Tarjeta";
 import TagVencimiento from "../components/TagVencimiento";
 import Vacio from "../components/Vacio";
 import { COLORES } from "../configs/tema";
 import { mensajeDeError } from "../services/auth";
 import { formatearCantidad } from "../services/productos";
-import { obtenerResumenPanel, type EntregaProxima, type ResumenPanel } from "../services/panel";
-import type { LotePorVencer, StockProducto } from "../services/stock";
+import { obtenerResumenPanel, type ResumenPanel } from "../services/panel";
+import type { StockProducto } from "../services/stock";
 import { diasHasta, formatearFecha, hoyEnTexto } from "../utils/fechas";
 
 // cuando es una entrega pendiente: las atrasadas en rojo, q son lo primero q hay q resolver
@@ -34,18 +36,6 @@ const COLUMNAS_STOCK: TableColumnsType<StockProducto> = [
     render: (_, p) =>
       p.vencido > 0 ? <Typography.Text type="danger">{formatearCantidad(p.vencido, p.unidadMedida)}</Typography.Text> : "-",
   },
-];
-
-const COLUMNAS_ENTREGAS: TableColumnsType<EntregaProxima> = [
-  { title: "Organización", key: "organizacion", render: (_, e) => e.organizacion.nombre },
-  { title: "Fecha", dataIndex: "fecha", render: (fecha: string) => formatearFecha(fecha) },
-  { title: "Cuándo", key: "cuando", render: (_, e) => <TagCuando fecha={e.fecha} /> },
-];
-
-const COLUMNAS_VENCER: TableColumnsType<LotePorVencer> = [
-  { title: "Producto", key: "producto", render: (_, l) => l.producto.nombre },
-  { title: "Cantidad", key: "cantidad", render: (_, l) => formatearCantidad(l.cantidadDisponible, l.producto.unidadMedida) },
-  { title: "Vence", key: "vence", render: (_, l) => <TagVencimiento fecha={l.fechaVencimiento} /> },
 ];
 
 // una seccion de la hoja del panel: titulo a la izquierda, link a la pantalla completa a la derecha, la tabla abajo
@@ -143,30 +133,49 @@ export default function Panel() {
           <Row gutter={[32, 32]}>
             <Col xs={24} lg={12}>
               <SeccionPanel titulo="Próximas entregas pendientes" link={<Link to="/entregas">Ver todas</Link>}>
-                <Table
-                  rowKey="_id"
-                  scroll={{ x: "max-content" }}
-                  columns={COLUMNAS_ENTREGAS}
-                  dataSource={resumen?.proximasEntregas}
-                  loading={cargando}
-                  pagination={false}
-                  size="small"
-                  locale={{ emptyText: <Vacio texto="No hay entregas pendientes" /> }}
-                />
+                {/* una lista: cada entrega con su fecha de calendario y cuanto falta */}
+                {cargando ? (
+                  <Skeleton active paragraph={{ rows: 3 }} />
+                ) : resumen?.proximasEntregas.length ? (
+                  <ul className="lista-entregas" aria-label="Próximas entregas pendientes">
+                    {resumen.proximasEntregas.map((entrega) => (
+                      <li key={entrega._id} className="lista-entregas-item">
+                        <BloqueFecha fecha={entrega.fecha} />
+                        <div className="lista-entregas-textos">
+                          <span className="lista-entregas-nombre">{entrega.organizacion.nombre}</span>
+                          <Typography.Text type="secondary">{formatearFecha(entrega.fecha)}</Typography.Text>
+                        </div>
+                        <TagCuando fecha={entrega.fecha} />
+                      </li>
+                    ))}
+                  </ul>
+                ) : (
+                  <Vacio texto="No hay entregas pendientes" />
+                )}
               </SeccionPanel>
             </Col>
             <Col xs={24} lg={12}>
               <SeccionPanel titulo="Lotes que vencen en 7 días" link={<Link to="/stock">Ver stock</Link>}>
-                <Table
-                  rowKey="_id"
-                  scroll={{ x: "max-content" }}
-                  columns={COLUMNAS_VENCER}
-                  dataSource={resumen?.lotesPorVencer}
-                  loading={cargando}
-                  pagination={false}
-                  size="small"
-                  locale={{ emptyText: <Vacio texto="Ningún lote vence esta semana" /> }}
-                />
+                {/* recuadros chicos: cada lote es "algo para resolver" (entregarlo antes de q venza) */}
+                {cargando ? (
+                  <Skeleton active paragraph={{ rows: 3 }} />
+                ) : resumen?.lotesPorVencer.length ? (
+                  <ul className="grilla" aria-label="Lotes que vencen en 7 días" style={{ "--grilla-min": "180px" } as CSSProperties}>
+                    {resumen.lotesPorVencer.map((lote) => (
+                      <li key={lote._id}>
+                        <Tarjeta
+                          nivelTitulo={3}
+                          titulo={lote.producto.nombre}
+                          subtitulo={formatearCantidad(lote.cantidadDisponible, lote.producto.unidadMedida)}
+                        >
+                          <TagVencimiento fecha={lote.fechaVencimiento} />
+                        </Tarjeta>
+                      </li>
+                    ))}
+                  </ul>
+                ) : (
+                  <Vacio texto="Ningún lote vence esta semana" />
+                )}
               </SeccionPanel>
             </Col>
             <Col span={24}>

@@ -2,12 +2,15 @@
 // paginado y con filtros del lado del back (useListadoPaginado)
 // permisos: todos ven, solo el coordinador arma el catalogo (igual q en el back)
 import { useState } from "react";
-import { Alert, Button, Input, Popconfirm, Select, Space, Table } from "antd";
+import { Alert, Button, Input, Select, Space } from "antd";
 import EncabezadoPagina from "../components/EncabezadoPagina";
+import AccionesRegistro from "../components/AccionesRegistro";
+import Dato from "../components/Dato";
+import Grilla from "../components/Grilla";
+import Tarjeta from "../components/Tarjeta";
 import TagCategoria from "../components/TagCategoria";
 import Vacio from "../components/Vacio";
-import type { TableColumnsType } from "antd";
-import { DeleteOutlined, EditOutlined, PlusOutlined } from "@ant-design/icons";
+import { ColumnWidthOutlined, PlusOutlined } from "@ant-design/icons";
 import FormularioProducto from "../components/FormularioProducto";
 import { useAuth } from "../hooks/useAuth";
 import { useListadoPaginado } from "../hooks/useListadoPaginado";
@@ -21,7 +24,6 @@ import {
   type CategoriaProducto,
   type FiltrosProductos,
   type Producto,
-  type UnidadMedida,
 } from "../services/productos";
 
 // afuera del componente para q sea siempre la misma funcion (lo pide useListadoPaginado)
@@ -51,44 +53,6 @@ export default function Productos() {
       listado.setError(mensajeDeError(e));
     }
   };
-
-  const columnas: TableColumnsType<Producto> = [
-    { title: "Nombre", dataIndex: "nombre" },
-    { title: "Categoría", dataIndex: "categoria", render: (valor: CategoriaProducto) => <TagCategoria categoria={valor} /> },
-    { title: "Unidad", dataIndex: "unidadMedida", render: (valor: UnidadMedida) => TEXTO_UNIDAD_MEDIDA[valor] },
-    ...(esCoordinador
-      ? [
-          {
-            title: "Acciones",
-            key: "acciones",
-            render: (_: unknown, producto: Producto) => (
-              <Space>
-                <Button
-                  size="small"
-                  icon={<EditOutlined />}
-                  aria-label={`Editar ${producto.nombre}`}
-                  onClick={() => setFormulario({ producto })}
-                >
-                  Editar
-                </Button>
-                <Popconfirm
-                  title={`¿Borrar ${producto.nombre}?`}
-                  description="Esta acción no se puede deshacer."
-                  okText="Sí, borrar"
-                  cancelText="Cancelar"
-                  okButtonProps={{ danger: true }}
-                  onConfirm={() => borrar(producto)}
-                >
-                  <Button size="small" danger icon={<DeleteOutlined />} aria-label={`Borrar ${producto.nombre}`}>
-                    Borrar
-                  </Button>
-                </Popconfirm>
-              </Space>
-            ),
-          },
-        ]
-      : []),
-  ];
 
   return (
     <>
@@ -138,22 +102,39 @@ export default function Productos() {
         />
       )}
 
-      <Table
-        locale={{ emptyText: <Vacio texto="No hay productos para mostrar" ayuda="Si buscaste o filtraste, probá sacando el filtro." /> }}
-        rowKey="_id"
-        scroll={{ x: "max-content" }}
-        columns={columnas}
-        dataSource={listado.items}
-        loading={listado.cargando}
-        pagination={{
-          current: listado.pagina,
-          pageSize: listado.limite,
-          total: listado.total,
-          showSizeChanger: false,
-          showTotal: (total) => (total === 1 ? "1 producto" : `${total} productos`),
-          onChange: (nueva) => listado.setPagina(nueva),
-        }}
-      />
+      <Grilla
+        etiqueta="Productos"
+        items={listado.items}
+        clave={(producto) => producto._id}
+        cargando={listado.cargando}
+        total={listado.total}
+        pagina={listado.pagina}
+        limite={listado.limite}
+        onPagina={listado.setPagina}
+        textoTotal={(total) => (total === 1 ? "1 producto" : `${total} productos`)}
+        vacio={<Vacio texto="No hay productos para mostrar" ayuda="Si buscaste o filtraste, probá sacando el filtro." />}
+        anchoMinimo={220}
+      >
+        {(producto) => (
+          <Tarjeta
+            titulo={producto.nombre}
+            subtitulo={<TagCategoria categoria={producto.categoria} />}
+              acciones={
+                esCoordinador && (
+                  <AccionesRegistro
+                    nombre={producto.nombre}
+                    preguntaBorrar={`¿Borrar ${producto.nombre}?`}
+                    onEditar={() => setFormulario({ producto })}
+                    onBorrar={() => borrar(producto)}
+                  />
+                )
+              }
+          >
+            {/* la unidad en la q se cuenta su stock */}
+            <Dato icono={<ColumnWidthOutlined />}>{TEXTO_UNIDAD_MEDIDA[producto.unidadMedida]}</Dato>
+          </Tarjeta>
+        )}
+      </Grilla>
 
       {formulario && (
         <FormularioProducto

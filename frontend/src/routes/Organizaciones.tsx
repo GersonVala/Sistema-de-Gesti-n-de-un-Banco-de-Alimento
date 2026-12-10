@@ -2,11 +2,14 @@
 // paginado y con busqueda del lado del back (useListadoPaginado, igual q donantes)
 // permisos: todos ven, solo el coordinador crea, edita y borra (igual q en el back)
 import { useState } from "react";
-import { Alert, Button, Input, Popconfirm, Space, Table } from "antd";
+import { Alert, Button, Input, Typography } from "antd";
 import EncabezadoPagina from "../components/EncabezadoPagina";
+import AccionesRegistro from "../components/AccionesRegistro";
+import Dato from "../components/Dato";
+import Grilla from "../components/Grilla";
+import Tarjeta from "../components/Tarjeta";
 import Vacio from "../components/Vacio";
-import type { TableColumnsType } from "antd";
-import { DeleteOutlined, EditOutlined, PlusOutlined } from "@ant-design/icons";
+import { EnvironmentOutlined, PhoneOutlined, PlusOutlined } from "@ant-design/icons";
 import FormularioOrganizacion from "../components/FormularioOrganizacion";
 import { useAuth } from "../hooks/useAuth";
 import { useListadoPaginado } from "../hooks/useListadoPaginado";
@@ -48,45 +51,6 @@ export default function Organizaciones() {
 
   // sin el "sorter" de antes: ordenaba solo la pagina q se ve, y con paginacion del back eso confunde
   // (la pagina 1 ordenada no son las organizaciones mas grandes de todas)
-  const columnas: TableColumnsType<Organizacion> = [
-    { title: "Nombre", dataIndex: "nombre" },
-    { title: "Dirección", dataIndex: "direccion" },
-    { title: "Teléfono", dataIndex: "telefono", render: (telefono?: string) => telefono ?? "-" },
-    { title: "Personas asistidas", dataIndex: "personasAsistidas", align: "right" },
-    ...(esCoordinador
-      ? [
-          {
-            title: "Acciones",
-            key: "acciones",
-            render: (_: unknown, organizacion: Organizacion) => (
-              <Space>
-                <Button
-                  size="small"
-                  icon={<EditOutlined />}
-                  aria-label={`Editar ${organizacion.nombre}`}
-                  onClick={() => setFormulario({ organizacion })}
-                >
-                  Editar
-                </Button>
-                <Popconfirm
-                  title={`¿Borrar ${organizacion.nombre}?`}
-                  description="Esta acción no se puede deshacer."
-                  okText="Sí, borrar"
-                  cancelText="Cancelar"
-                  okButtonProps={{ danger: true }}
-                  onConfirm={() => borrar(organizacion)}
-                >
-                  <Button size="small" danger icon={<DeleteOutlined />} aria-label={`Borrar ${organizacion.nombre}`}>
-                    Borrar
-                  </Button>
-                </Popconfirm>
-              </Space>
-            ),
-          },
-        ]
-      : []),
-  ];
-
   return (
     <>
       <EncabezadoPagina
@@ -125,22 +89,44 @@ export default function Organizaciones() {
         />
       )}
 
-      <Table
-        locale={{ emptyText: <Vacio texto="No hay organizaciones para mostrar" ayuda="Si buscaste algo, probá con otro nombre." /> }}
-        rowKey="_id"
-        scroll={{ x: "max-content" }}
-        columns={columnas}
-        dataSource={listado.items}
-        loading={listado.cargando}
-        pagination={{
-          current: listado.pagina,
-          pageSize: listado.limite,
-          total: listado.total,
-          showSizeChanger: false,
-          showTotal: (total) => (total === 1 ? "1 organización" : `${total} organizaciones`),
-          onChange: (nueva) => listado.setPagina(nueva),
-        }}
-      />
+      <Grilla
+        etiqueta="Organizaciones"
+        items={listado.items}
+        clave={(organizacion) => organizacion._id}
+        cargando={listado.cargando}
+        total={listado.total}
+        pagina={listado.pagina}
+        limite={listado.limite}
+        onPagina={listado.setPagina}
+        textoTotal={(total) => (total === 1 ? "1 organización" : `${total} organizaciones`)}
+        vacio={<Vacio texto="No hay organizaciones para mostrar" ayuda="Si buscaste algo, probá con otro nombre." />}
+        anchoMinimo={300}
+      >
+        {(organizacion) => (
+          <Tarjeta
+            titulo={organizacion.nombre}
+            subtitulo={<Dato icono={<EnvironmentOutlined />}>{organizacion.direccion}</Dato>}
+              acciones={
+                esCoordinador && (
+                  <AccionesRegistro
+                    nombre={organizacion.nombre}
+                    preguntaBorrar={`¿Borrar ${organizacion.nombre}?`}
+                    onEditar={() => setFormulario({ organizacion })}
+                    onBorrar={() => borrar(organizacion)}
+                  />
+                )
+              }
+          >
+            <div className="cifra">
+              <span className="cifra-numero">{organizacion.personasAsistidas}</span>
+              <span className="cifra-texto">personas asistidas</span>
+            </div>
+            <Dato icono={<PhoneOutlined />}>
+              {organizacion.telefono ?? <Typography.Text type="secondary">Sin teléfono</Typography.Text>}
+            </Dato>
+          </Tarjeta>
+        )}
+      </Grilla>
 
       {formulario && (
         <FormularioOrganizacion

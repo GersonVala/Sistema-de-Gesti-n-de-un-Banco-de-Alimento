@@ -45,7 +45,8 @@ function dibujar() {
   );
 }
 
-const fila = (texto: string) => screen.getByText(texto, { selector: "td, td *" }).closest("tr")!;
+// el renglon donde esta un texto: una fila de la tabla de stock, o un elemento de la lista de entregas o de lotes
+const fila = (texto: string) => screen.getByText(texto).closest("li, tr")! as HTMLElement;
 
 beforeEach(() => {
   vi.mocked(obtenerResumenPanel).mockResolvedValue(resumen);
@@ -95,7 +96,7 @@ describe("Panel", () => {
     await screen.findByText("Arroz");
     expect(within(fila("Arroz")).getByText("28,5 kg")).toBeInTheDocument();
     expect(within(fila("Arroz")).getByText("-")).toBeInTheDocument();
-    const filasLeche = screen.getAllByText("Leche larga vida", { selector: "td, td *" }).map((c) => c.closest("tr")!);
+    const filasLeche = screen.getAllByText("Leche larga vida").map((c) => c.closest("li, tr")! as HTMLElement);
     expect(filasLeche.some((f) => within(f).queryByText("16 litros"))).toBe(true);
     expect(filasLeche.some((f) => within(f).queryByText("Vence mañana"))).toBe(true);
   });

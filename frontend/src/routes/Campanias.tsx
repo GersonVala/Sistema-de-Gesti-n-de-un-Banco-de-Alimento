@@ -1,11 +1,15 @@
 // campañas de recoleccion: paginado y filtrado por el back (useListadoPaginado)
 // permisos: el coordinador ve todas y las maneja. el voluntario ve SOLO las suyas ("Mis campañas") y no edita
 import { useState } from "react";
-import { Alert, Button, Flex, Input, Popconfirm, Select, Space, Table, Tag, Typography } from "antd";
+import { Alert, Button, Flex, Input, Select, Space, Tag, Typography } from "antd";
 import EncabezadoPagina from "../components/EncabezadoPagina";
+import AccionesRegistro from "../components/AccionesRegistro";
+import BloqueFecha from "../components/BloqueFecha";
+import Dato from "../components/Dato";
+import Grilla from "../components/Grilla";
+import Tarjeta from "../components/Tarjeta";
 import Vacio from "../components/Vacio";
-import type { TableColumnsType } from "antd";
-import { DeleteOutlined, EditOutlined, PlusOutlined } from "@ant-design/icons";
+import { CalendarOutlined, EnvironmentOutlined, PlusOutlined, TeamOutlined } from "@ant-design/icons";
 import FormularioCampania from "../components/FormularioCampania";
 import { useAuth } from "../hooks/useAuth";
 import { useListadoPaginado } from "../hooks/useListadoPaginado";
@@ -20,7 +24,6 @@ import {
   type Campania,
   type EstadoCampania,
   type FiltrosCampanias,
-  type Voluntario,
 } from "../services/campanias";
 import { formatearFecha } from "../utils/fechas";
 
@@ -62,76 +65,6 @@ export default function Campanias() {
       listado.setError(mensajeDeError(e));
     }
   };
-
-  const columnas: TableColumnsType<Campania> = [
-    {
-      title: "Nombre",
-      dataIndex: "nombre",
-      // la descripcion es opcional: si esta, va abajo del nombre en gris
-      render: (nombre: string, campania) => (
-        <>
-          <div>{nombre}</div>
-          {campania.descripcion && <Typography.Text type="secondary">{campania.descripcion}</Typography.Text>}
-        </>
-      ),
-    },
-    { title: "Lugar", dataIndex: "lugar" },
-    { title: "Fechas", key: "fechas", render: (_, campania) => textoFechas(campania) },
-    {
-      title: "Estado",
-      key: "estado",
-      render: (_, campania) => {
-        const valor = estadoCampania(campania);
-        return <Tag color={COLOR_ESTADO[valor]}>{TEXTO_ESTADO_CAMPANIA[valor]}</Tag>;
-      },
-    },
-    {
-      title: "Voluntarios",
-      dataIndex: "voluntarios",
-      render: (voluntarios: Voluntario[]) =>
-        voluntarios.length === 0 ? (
-          <Typography.Text type="secondary">Sin voluntarios</Typography.Text>
-        ) : (
-          <Flex wrap gap={4}>
-            {voluntarios.map((voluntario) => (
-              <Tag key={voluntario._id}>{voluntario.nombre}</Tag>
-            ))}
-          </Flex>
-        ),
-    },
-    ...(esCoordinador
-      ? [
-          {
-            title: "Acciones",
-            key: "acciones",
-            render: (_: unknown, campania: Campania) => (
-              <Space>
-                <Button
-                  size="small"
-                  icon={<EditOutlined />}
-                  aria-label={`Editar ${campania.nombre}`}
-                  onClick={() => setFormulario({ campania })}
-                >
-                  Editar
-                </Button>
-                <Popconfirm
-                  title={`¿Borrar ${campania.nombre}?`}
-                  description="Esta acción no se puede deshacer."
-                  okText="Sí, borrar"
-                  cancelText="Cancelar"
-                  okButtonProps={{ danger: true }}
-                  onConfirm={() => borrar(campania)}
-                >
-                  <Button size="small" danger icon={<DeleteOutlined />} aria-label={`Borrar ${campania.nombre}`}>
-                    Borrar
-                  </Button>
-                </Popconfirm>
-              </Space>
-            ),
-          },
-        ]
-      : []),
-  ];
 
   const sinFiltros = !estado && !busqueda;
 
@@ -185,30 +118,60 @@ export default function Campanias() {
         />
       )}
 
-      <Table
-        rowKey="_id"
-        scroll={{ x: "max-content" }}
-        columns={columnas}
-        dataSource={listado.items}
-        loading={listado.cargando}
-        // al voluntario sin campañas se le explica por q no ve nada
-        locale={{
-          emptyText:
-            !esCoordinador && sinFiltros ? (
-              <Vacio texto="No estás asignado a ninguna campaña" ayuda="Cuando un coordinador te asigne a una, aparece acá." />
-            ) : (
-              <Vacio texto="No hay campañas para mostrar" ayuda="Si buscaste o filtraste, probá sacando el filtro." />
-            ),
-        }}
-        pagination={{
-          current: listado.pagina,
-          pageSize: listado.limite,
-          total: listado.total,
-          showSizeChanger: false,
-          showTotal: (total) => (total === 1 ? "1 campaña" : `${total} campañas`),
-          onChange: (nueva) => listado.setPagina(nueva),
-        }}
-      />
+      <Grilla
+        etiqueta="Campañas"
+        items={listado.items}
+        clave={(campania) => campania._id}
+        cargando={listado.cargando}
+        total={listado.total}
+        pagina={listado.pagina}
+        limite={listado.limite}
+        onPagina={listado.setPagina}
+        textoTotal={(total) => (total === 1 ? "1 campaña" : `${total} campañas`)}
+        vacio={
+          !esCoordinador && sinFiltros ? (
+            <Vacio texto="No estás asignado a ninguna campaña" ayuda="Cuando un coordinador te asigne a una, aparece acá." />
+          ) : (
+            <Vacio texto="No hay campañas para mostrar" ayuda="Si buscaste o filtraste, probá sacando el filtro." />
+          )
+        }
+        anchoMinimo={300}
+      >
+        {(campania) => (
+          <Tarjeta
+            titulo={campania.nombre}
+            subtitulo={campania.descripcion}
+            marca={<BloqueFecha fecha={campania.fechaInicio} />}
+            etiqueta={
+              <Tag color={COLOR_ESTADO[estadoCampania(campania)]}>{TEXTO_ESTADO_CAMPANIA[estadoCampania(campania)]}</Tag>
+            }
+              acciones={
+                esCoordinador && (
+                  <AccionesRegistro
+                    nombre={campania.nombre}
+                    preguntaBorrar={`¿Borrar ${campania.nombre}?`}
+                    onEditar={() => setFormulario({ campania })}
+                    onBorrar={() => borrar(campania)}
+                  />
+                )
+              }
+          >
+            <Dato icono={<EnvironmentOutlined />}>{campania.lugar}</Dato>
+            <Dato icono={<CalendarOutlined />}>{textoFechas(campania)}</Dato>
+            <Dato icono={<TeamOutlined />}>
+              {campania.voluntarios.length === 0 ? (
+                <Typography.Text type="secondary">Sin voluntarios</Typography.Text>
+              ) : (
+                <Flex wrap gap={4}>
+                  {campania.voluntarios.map((voluntario) => (
+                    <Tag key={voluntario._id}>{voluntario.nombre}</Tag>
+                  ))}
+                </Flex>
+              )}
+            </Dato>
+          </Tarjeta>
+        )}
+      </Grilla>
 
       {formulario && (
         <FormularioCampania

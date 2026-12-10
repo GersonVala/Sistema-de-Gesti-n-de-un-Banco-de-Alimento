@@ -1,11 +1,15 @@
 // pedidos de "olvide mi contraseña" (solo el coordinador): ve quien la pidio y le asigna una nueva
 // de entrada muestra las pendientes, q es lo q hay q atender
 import { useState } from "react";
-import { Alert, Button, Select, Table, Tag, Typography } from "antd";
+import { Alert, Button, Select, Tag, Typography } from "antd";
 import EncabezadoPagina from "../components/EncabezadoPagina";
+import Dato from "../components/Dato";
+import Grilla from "../components/Grilla";
+import Iniciales from "../components/Iniciales";
+import Tarjeta from "../components/Tarjeta";
+import { COLORES } from "../configs/tema";
 import Vacio from "../components/Vacio";
-import type { TableColumnsType } from "antd";
-import { KeyOutlined } from "@ant-design/icons";
+import { ClockCircleOutlined, KeyOutlined } from "@ant-design/icons";
 import FormularioContrasenia from "../components/FormularioContrasenia";
 import { useListadoPaginado } from "../hooks/useListadoPaginado";
 import {
@@ -31,39 +35,6 @@ export default function Solicitudes() {
   const listado = useListadoPaginado(cargarSolicitudes, { estado });
   const [resolviendo, setResolviendo] = useState<ConUsuario | null>(null);
   const [aviso, setAviso] = useState<string | null>(null);
-
-  const columnas: TableColumnsType<Solicitud> = [
-    {
-      title: "Usuario",
-      key: "usuario",
-      // si el usuario se borro despues de pedirla, la solicitud queda pero sin a quien asignarle nada
-      render: (_, s) => s.usuario?.nombre ?? <Typography.Text type="secondary">Usuario eliminado</Typography.Text>,
-    },
-    { title: "Email", key: "email", render: (_, s) => s.usuario?.email ?? "-" },
-    { title: "Pedida el", dataIndex: "createdAt", render: (iso: string) => formatearFechaHora(iso) },
-    {
-      title: "Estado",
-      dataIndex: "estado",
-      render: (valor: EstadoSolicitud) =>
-        valor === ESTADO_SOLICITUD.PENDIENTE ? <Tag color="gold">Pendiente</Tag> : <Tag color="green">Resuelta</Tag>,
-    },
-    {
-      title: "Acciones",
-      key: "acciones",
-      render: (_, s) =>
-        s.estado === ESTADO_SOLICITUD.PENDIENTE &&
-        s.usuario && (
-          <Button
-            size="small"
-            icon={<KeyOutlined />}
-            aria-label={`Asignar contraseña a ${s.usuario.nombre}`}
-            onClick={() => setResolviendo(s as ConUsuario)}
-          >
-            Asignar contraseña
-          </Button>
-        ),
-    },
-  ];
 
   return (
     <>
@@ -100,22 +71,50 @@ export default function Solicitudes() {
         />
       )}
 
-      <Table
-        rowKey="_id"
-        scroll={{ x: "max-content" }}
-        columns={columnas}
-        dataSource={listado.items}
-        loading={listado.cargando}
-        locale={{ emptyText: <Vacio texto="No hay solicitudes" ayuda="Cuando alguien pida restablecer su contraseña, aparece acá." /> }}
-        pagination={{
-          current: listado.pagina,
-          pageSize: listado.limite,
-          total: listado.total,
-          showSizeChanger: false,
-          showTotal: (total) => (total === 1 ? "1 solicitud" : `${total} solicitudes`),
-          onChange: (nueva) => listado.setPagina(nueva),
-        }}
-      />
+      <Grilla
+        etiqueta="Solicitudes de contraseña"
+        items={listado.items}
+        clave={(solicitud) => solicitud._id}
+        cargando={listado.cargando}
+        total={listado.total}
+        pagina={listado.pagina}
+        limite={listado.limite}
+        onPagina={listado.setPagina}
+        textoTotal={(total) => (total === 1 ? "1 solicitud" : `${total} solicitudes`)}
+        vacio={<Vacio texto="No hay solicitudes" ayuda="Cuando alguien pida restablecer su contraseña, aparece acá." />}
+        anchoMinimo={300}
+      >
+        {(solicitud) => (
+          <Tarjeta
+            // si el usuario se borro despues de pedirla, la solicitud queda pero sin a quien asignarle nada
+            titulo={solicitud.usuario?.nombre ?? <Typography.Text type="secondary">Usuario eliminado</Typography.Text>}
+            subtitulo={solicitud.usuario?.email}
+            marca={
+              solicitud.usuario && (
+                <Iniciales nombre={solicitud.usuario.nombre} fondo={COLORES.violeta} color={COLORES.blanco} />
+              )
+            }
+            etiqueta={
+              solicitud.estado === ESTADO_SOLICITUD.PENDIENTE ? <Tag color="gold">Pendiente</Tag> : <Tag color="green">Resuelta</Tag>
+            }
+            acciones={
+              solicitud.estado === ESTADO_SOLICITUD.PENDIENTE &&
+              solicitud.usuario && (
+                <Button
+                  size="small"
+                  icon={<KeyOutlined />}
+                  aria-label={`Asignar contraseña a ${solicitud.usuario.nombre}`}
+                  onClick={() => setResolviendo(solicitud as ConUsuario)}
+                >
+                  Asignar contraseña
+                </Button>
+              )
+            }
+          >
+            <Dato icono={<ClockCircleOutlined />}>Pedida el {formatearFechaHora(solicitud.createdAt)}</Dato>
+          </Tarjeta>
+        )}
+      </Grilla>
 
       {resolviendo && (
         <FormularioContrasenia

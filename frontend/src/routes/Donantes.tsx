@@ -2,11 +2,16 @@
 // la pantalla no guarda "todos los donantes": guarda q pagina, q tipo y q busqueda se esta mirando,
 // y cada vez q cambia alguna de esas cosas le pide al back esa pagina (eso lo hace useListadoPaginado)
 import { useState } from "react";
-import { Alert, Button, Input, Popconfirm, Select, Space, Table, Tag } from "antd";
+import { Alert, Button, Input, Select, Space, Tag, Typography } from "antd";
 import EncabezadoPagina from "../components/EncabezadoPagina";
+import AccionesRegistro from "../components/AccionesRegistro";
+import Dato from "../components/Dato";
+import Grilla from "../components/Grilla";
+import Iniciales from "../components/Iniciales";
+import Tarjeta from "../components/Tarjeta";
+import { COLORES } from "../configs/tema";
 import Vacio from "../components/Vacio";
-import type { TableColumnsType } from "antd";
-import { DeleteOutlined, EditOutlined, PlusOutlined } from "@ant-design/icons";
+import { MailOutlined, PhoneOutlined, PlusOutlined } from "@ant-design/icons";
 import FormularioDonante from "../components/FormularioDonante";
 import { useAuth } from "../hooks/useAuth";
 import { useListadoPaginado } from "../hooks/useListadoPaginado";
@@ -28,6 +33,13 @@ import {
 const cargarDonantes = async (filtros: FiltrosDonantes) => {
   const { donantes, total } = await listarDonantes(filtros);
   return { items: donantes, total };
+};
+
+// el circulo con las iniciales: violeta para las empresas y dorado para los particulares
+// (los dos con un texto q contrasta: blanco sobre violeta, oscuro sobre dorado)
+const COLOR_INICIALES: Record<TipoDonante, { fondo: string; color: string }> = {
+  EMPRESA: { fondo: COLORES.violeta, color: COLORES.blanco },
+  PARTICULAR: { fondo: COLORES.dorado, color: COLORES.textoOscuro },
 };
 
 export default function Donantes() {
@@ -57,55 +69,6 @@ export default function Donantes() {
       listado.setError(mensajeDeError(e));
     }
   };
-
-  const columnas: TableColumnsType<Donante> = [
-    { title: "Nombre", dataIndex: "nombre" },
-    {
-      title: "Tipo",
-      dataIndex: "tipo",
-      render: (valor: TipoDonante) => (
-        <Tag color={valor === TIPO_DONANTE.EMPRESA ? "blue" : "green"}>{TEXTO_TIPO_DONANTE[valor]}</Tag>
-      ),
-    },
-    // si no tiene email o telefono muestro un guion (son opcionales)
-    { title: "Email", dataIndex: "email", render: (email?: string) => email ?? "-" },
-    { title: "Teléfono", dataIndex: "telefono", render: (telefono?: string) => telefono ?? "-" },
-    // la columna de acciones solo existe para el coordinador
-    ...(esCoordinador
-      ? [
-          {
-            title: "Acciones",
-            key: "acciones",
-            render: (_: unknown, donante: Donante) => (
-              <Space>
-                {/* aria-label con el nombre: el lector de pantalla dice "Editar Supermercado Día" y no "Editar" 10 veces */}
-                <Button
-                  size="small"
-                  icon={<EditOutlined />}
-                  aria-label={`Editar ${donante.nombre}`}
-                  onClick={() => setFormulario({ donante })}
-                >
-                  Editar
-                </Button>
-                {/* Popconfirm = pregunta antes de borrar. si onConfirm devuelve una promesa, el boton muestra el spinner */}
-                <Popconfirm
-                  title={`¿Borrar a ${donante.nombre}?`}
-                  description="Esta acción no se puede deshacer."
-                  okText="Sí, borrar"
-                  cancelText="Cancelar"
-                  okButtonProps={{ danger: true }}
-                  onConfirm={() => borrar(donante)}
-                >
-                  <Button size="small" danger icon={<DeleteOutlined />} aria-label={`Borrar ${donante.nombre}`}>
-                    Borrar
-                  </Button>
-                </Popconfirm>
-              </Space>
-            ),
-          },
-        ]
-      : []),
-  ];
 
   return (
     <>
@@ -154,24 +117,45 @@ export default function Donantes() {
         />
       )}
 
-      {/* pagination con current y total = paginacion "controlada": la tabla no corta los datos, solo muestra
-          los numeros de pagina con el total q dio el back, y al tocar uno me avisa (onChange) */}
-      <Table
-        locale={{ emptyText: <Vacio texto="No hay donantes para mostrar" ayuda="Si buscaste o filtraste, probá sacando el filtro." /> }}
-        rowKey="_id"
-        scroll={{ x: "max-content" }}
-        columns={columnas}
-        dataSource={listado.items}
-        loading={listado.cargando}
-        pagination={{
-          current: listado.pagina,
-          pageSize: listado.limite,
-          total: listado.total,
-          showSizeChanger: false,
-          showTotal: (total) => (total === 1 ? "1 donante" : `${total} donantes`),
-          onChange: (nueva) => listado.setPagina(nueva),
-        }}
-      />
+      <Grilla
+        etiqueta="Donantes"
+        items={listado.items}
+        clave={(donante) => donante._id}
+        cargando={listado.cargando}
+        total={listado.total}
+        pagina={listado.pagina}
+        limite={listado.limite}
+        onPagina={listado.setPagina}
+        textoTotal={(total) => (total === 1 ? "1 donante" : `${total} donantes`)}
+        vacio={<Vacio texto="No hay donantes para mostrar" ayuda="Si buscaste o filtraste, probá sacando el filtro." />}
+        anchoMinimo={260}
+      >
+        {(donante) => (
+          <Tarjeta
+            titulo={donante.nombre}
+            marca={<Iniciales nombre={donante.nombre} {...COLOR_INICIALES[donante.tipo]} />}
+            etiqueta={
+              <Tag color={donante.tipo === TIPO_DONANTE.EMPRESA ? "blue" : "green"}>{TEXTO_TIPO_DONANTE[donante.tipo]}</Tag>
+            }
+              acciones={
+                esCoordinador && (
+                  <AccionesRegistro
+                    nombre={donante.nombre}
+                    preguntaBorrar={`¿Borrar a ${donante.nombre}?`}
+                    onEditar={() => setFormulario({ donante })}
+                    onBorrar={() => borrar(donante)}
+                  />
+                )
+              }
+          >
+            {/* email y telefono son opcionales: si faltan, se dice (asi no parece q se perdio el dato) */}
+            <Dato icono={<MailOutlined />}>{donante.email ?? <Typography.Text type="secondary">Sin email</Typography.Text>}</Dato>
+            <Dato icono={<PhoneOutlined />}>
+              {donante.telefono ?? <Typography.Text type="secondary">Sin teléfono</Typography.Text>}
+            </Dato>
+          </Tarjeta>
+        )}
+      </Grilla>
 
       {/* el formulario solo existe mientras esta abierto: al cerrarlo se descarta (y la proxima vez arranca limpio) */}
       {formulario && (
