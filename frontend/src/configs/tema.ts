@@ -79,6 +79,8 @@ export const tema: ThemeConfig = {
     // la franja de arriba va en el violeta oscuro del logo, de borde a borde
     Layout: {
       headerBg: COLORES.violetaOscuro,
+      // antd la calcula como el doble de controlHeight (40 → 80px): la fijo mas fina para q no le robe lugar al contenido
+      headerHeight: 60,
     },
     // el menu de arriba es "dark" (texto claro sobre violeta), estos son los tokens de esa version
     Menu: {

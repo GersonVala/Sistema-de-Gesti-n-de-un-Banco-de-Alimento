@@ -97,6 +97,7 @@ export default function Panel() {
         titulo={`Hola, ${nombre}`}
         subtitulo={textoHoy()}
         ilustracion="panel"
+        pestana="Panel"
         acciones={
           // los atajos abren el formulario de la otra pantalla (le aviso con el "state" de la navegacion)
           <>

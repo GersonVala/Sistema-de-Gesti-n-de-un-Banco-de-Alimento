@@ -82,7 +82,7 @@ html {
 }
 
 /* opcion activa: texto blanco + una linea dorada pegada al borde de abajo de la barra */
-/* la barra mide 64 y el item 40, asi q -12px la deja justo en el borde */
+/* la barra mide 60 y el item 40, asi q -10px la deja justo en el borde */
 .nav-item.activo {
   color: #ffffff;
 }
@@ -91,7 +91,7 @@ html {
   position: absolute;
   left: 14px;
   right: 14px;
-  bottom: -12px;
+  bottom: -10px;
   height: 3px;
   border-radius: 3px 3px 0 0;
   background: var(--nav-acento);
@@ -1345,4 +1345,18 @@ h2.grilla-grupo-titulo {
 }
 .progreso-campania .ant-progress {
   margin: 0;
+}
+
+/* ---------- sombra de la barra al bajar la pagina (Layout.tsx) ---------- */
+/* arriba de todo la barra no la necesita; al bajar, separa la barra del contenido q pasa por abajo */
+.barra-superior {
+  transition: box-shadow 0.18s ease-out;
+}
+.barra-superior.con-sombra {
+  box-shadow: 0 2px 12px rgba(40, 20, 60, 0.25);
+}
+@media (prefers-reduced-motion: reduce) {
+  .barra-superior {
+    transition: none;
+  }
 }

@@ -18,7 +18,7 @@ import {
   TeamOutlined,
   UserOutlined,
 } from "@ant-design/icons";
-import { useState, type CSSProperties, type ReactNode } from "react";
+import { useEffect, useState, type CSSProperties, type ReactNode } from "react";
 import { Link, NavLink, Outlet, useLocation } from "react-router-dom";
 import { COLORES, ESPACIO_PAGINA } from "../configs/tema";
 import { useAuth } from "../hooks/useAuth";
@@ -67,9 +67,11 @@ const NAVEGACION: ItemNavegacion[] = [
     ],
   },
   { ruta: "/campanias", texto: "Campañas", icono: <NotificationOutlined /> },
-  // los pedidos de "olvide mi contraseña": los atiende el coordinador
-  { ruta: "/solicitudes", texto: "Contraseñas", icono: <KeyOutlined />, roles: [ROL.COORDINADOR] },
 ];
+
+// los pedidos de "olvide mi contraseña": los atiende el coordinador. no es una pantalla del trabajo diario,
+// por eso va en el menu de la cuenta y no en la barra (el panel avisa cuando hay pedidos pendientes)
+const CONTRASENIAS: OpcionMenu = { ruta: "/solicitudes", texto: "Contraseñas", icono: <KeyOutlined />, roles: [ROL.COORDINADOR] };
 
 // "type guard": le dice a TS q si devuelve true, el item es un GrupoMenu (y ahi me deja usar .opciones)
 function esGrupo(item: ItemNavegacion): item is GrupoMenu {
@@ -129,12 +131,23 @@ export default function Layout() {
   const esCompu = pantallas.md !== false;
   // si el menu lateral del celu esta abierto o cerrado
   const [menuCelularAbierto, setMenuCelularAbierto] = useState(false);
+  // la barra lleva sombra solo cuando se bajo la pagina: ahi el contenido pasa por abajo y hay q separarlos
+  const [conSombra, setConSombra] = useState(false);
+  useEffect(() => {
+    const revisar = () => setConSombra(window.scrollY > 0);
+    revisar();
+    // passive: el navegador no espera a este codigo para mover la pagina
+    window.addEventListener("scroll", revisar, { passive: true });
+    return () => window.removeEventListener("scroll", revisar);
+  }, []);
+  const veContrasenias = usuario?.rol === ROL.COORDINADOR;
 
   // opciones del boton de la cuenta (arriba a la derecha): el rol (solo informativo) y cerrar sesion
   // danger = va en el color de error del tema (magenta), xq sacarte de la sesion es una accion q "corta"
   const opcionesCuenta: MenuProps["items"] = [
     ...(usuario ? [{ key: "rol", label: `Rol: ${TEXTO_ROL[usuario.rol]}`, disabled: true }] : []),
     { type: "divider" as const },
+    ...(veContrasenias ? (aItemsDeAntd([CONTRASENIAS]) ?? []) : []),
     { key: "salir", icon: <LogoutOutlined />, label: "Cerrar sesión", danger: true },
   ];
 
@@ -149,7 +162,7 @@ export default function Layout() {
       {/* sticky = queda pegada arriba al bajar, asi en una tabla larga no hay q volver arriba para cambiar de pantalla */}
       {/* 3 zonas: logo | navegacion centrada | cuenta. env(safe-area-inset-*) = espacio del notch en celulares */}
       <Header
-        className="barra-superior"
+        className={conSombra ? "barra-superior con-sombra" : "barra-superior"}
         style={{
           position: "sticky",
           top: 0,
@@ -213,9 +226,14 @@ export default function Layout() {
             <Dropdown
               trigger={["click"]}
               placement="bottomRight"
-              menu={{ items: opcionesCuenta, onClick: ({ key }) => key === "salir" && salir() }}
+              menu={{ items: opcionesCuenta, selectedKeys: [location.pathname], onClick: ({ key }) => key === "salir" && salir() }}
             >
-              <button type="button" className="nav-item" style={{ flex: "none" }}>
+              {/* se marca como activo si estoy en Contraseñas (q esta adentro de este menu) */}
+              <button
+                type="button"
+                className={location.pathname === CONTRASENIAS.ruta ? "nav-item activo" : "nav-item"}
+                style={{ flex: "none" }}
+              >
                 <Avatar
                   size="small"
                   icon={<UserOutlined />}
@@ -252,7 +270,13 @@ export default function Layout() {
       >
         <Menu
           mode="inline"
-          items={aItemsCelular(navegacion)}
+          items={[
+            ...(aItemsCelular(navegacion) ?? []),
+            // en el celu, Contraseñas va en un grupo aparte, como en el menu de la cuenta de la compu
+            ...(veContrasenias
+              ? [{ key: "cuenta", type: "group" as const, label: "Tu cuenta", children: aItemsDeAntd([CONTRASENIAS]) }]
+              : []),
+          ]}
           selectedKeys={[location.pathname]}
           onClick={() => setMenuCelularAbierto(false)}
           style={{ borderInlineEnd: 0, flex: 1 }}

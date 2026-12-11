@@ -23,6 +23,21 @@ describe("EncabezadoPagina", () => {
     expect(container.querySelector(".encabezado-pagina p")).toBeNull();
   });
 
+  it("pone el titulo de la pestaña del navegador, y al salir de la pantalla deja el de antes", () => {
+    document.title = "Banco de Alimentos · Fundación SI";
+    const { unmount } = render(<EncabezadoPagina titulo="Entregas" ilustracion="entregas" />);
+
+    expect(document.title).toBe("Entregas · Fundación SI");
+    unmount();
+    expect(document.title).toBe("Banco de Alimentos · Fundación SI");
+  });
+
+  it("la pestaña puede llevar otro nombre q el titulo (el panel saluda, pero la pestaña dice Panel)", () => {
+    render(<EncabezadoPagina variante="hero" titulo="Hola, Ana" pestana="Panel" ilustracion="panel" />);
+
+    expect(document.title).toBe("Panel · Fundación SI");
+  });
+
   it("sin seccion (ej Campañas, q esta sola en el menu) no hay ruta de navegacion", () => {
     render(<EncabezadoPagina titulo="Campañas" ilustracion="campanias" />);
 

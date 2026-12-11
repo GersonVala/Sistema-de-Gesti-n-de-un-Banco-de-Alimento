@@ -6,6 +6,7 @@ import type { CSSProperties, ReactNode } from "react";
 import { Breadcrumb, ConfigProvider, Typography } from "antd";
 import Ilustracion, { type NombreIlustracion } from "./Ilustracion";
 import { COLORES, ESPACIO_PAGINA } from "../configs/tema";
+import { useTituloPestana } from "../hooks/useTituloPestana";
 
 interface EncabezadoPaginaProps {
   titulo: ReactNode;
@@ -19,6 +20,8 @@ interface EncabezadoPaginaProps {
   acciones?: ReactNode;
   // algo q va abajo del titulo, adentro de la banda (ej los numeros del panel)
   children?: ReactNode;
+  // el nombre de la pestaña del navegador, si no es el titulo (ej el panel saluda "Hola, Ana" pero la pestaña dice "Panel")
+  pestana?: string;
 }
 
 // el boton principal va en amarillo con texto oscuro (8.7:1): sobre el violeta del hero un boton violeta no se veria
@@ -34,7 +37,9 @@ export default function EncabezadoPagina({
   subtitulo,
   acciones,
   children,
+  pestana,
 }: EncabezadoPaginaProps) {
+  useTituloPestana(pestana ?? (typeof titulo === "string" ? titulo : undefined));
   // index.css no lee tema.ts: le paso los colores y el espacio como variables de CSS
   const variables = {
     "--hero-desde": COLORES.heroDesde,
