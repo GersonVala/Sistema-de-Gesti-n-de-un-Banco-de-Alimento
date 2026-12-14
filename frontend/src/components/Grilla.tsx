@@ -21,9 +21,6 @@ interface GrillaProps<T> {
   anchoMinimo?: number;
   // "grilla" (recuadros) o "lista" (renglones compactos): cambia solo como se acomodan
   forma?: "grilla" | "lista";
-  // opcional: partir la pagina en secciones (ej campañas en curso / proximas / finalizadas), en este orden
-  grupos?: { clave: string; titulo: string }[];
-  grupoDe?: (item: T) => string;
   children: (item: T) => ReactNode;
 }
 
@@ -39,11 +36,8 @@ export default function Grilla<T>({
   vacio,
   anchoMinimo = 280,
   forma = "grilla",
-  grupos,
-  grupoDe,
   children,
 }: GrillaProps<T>) {
-  // una lista de recuadros (la misma con o sin grupos)
   const lista = (elementos: T[], nombre: string) => (
     <ul
       aria-label={nombre}
@@ -70,24 +64,7 @@ export default function Grilla<T>({
         vacio
       ) : (
         // ul + li: el lector de pantalla anuncia "lista, 10 elementos"
-        grupos && grupoDe ? (
-          // solo los grupos q tienen algo en esta pagina
-          grupos.map((grupo) => {
-            const delGrupo = items.filter((item) => grupoDe(item) === grupo.clave);
-            if (delGrupo.length === 0) return null;
-            return (
-              <section key={grupo.clave} className="grilla-grupo">
-                <h2 className="grilla-grupo-titulo">
-                  {grupo.titulo}
-                  <span className="grilla-grupo-cantidad">{delGrupo.length}</span>
-                </h2>
-                {lista(delGrupo, grupo.titulo)}
-              </section>
-            );
-          })
-        ) : (
-          lista(items, etiqueta)
-        )
+        lista(items, etiqueta)
       )}
       {total > 0 && (
         <Pagination

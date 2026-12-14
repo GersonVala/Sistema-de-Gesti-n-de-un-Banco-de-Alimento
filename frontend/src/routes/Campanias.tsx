@@ -42,12 +42,8 @@ function textoFechas({ fechaInicio, fechaFin }: Campania): string {
   return fechaInicio === fechaFin ? formatearFecha(fechaInicio) : `${formatearFecha(fechaInicio)} al ${formatearFecha(fechaFin)}`;
 }
 
-// las secciones, en el orden en q se muestran
-const GRUPOS: { clave: EstadoCampania; titulo: string }[] = [
-  { clave: "EN_CURSO", titulo: "En curso" },
-  { clave: "PROXIMA", titulo: "Próximas" },
-  { clave: "FINALIZADA", titulo: "Finalizadas" },
-];
+// en q orden se muestran: lo q esta pasando ahora primero, lo q ya paso al final
+const ORDEN_ESTADO: Record<EstadoCampania, number> = { EN_CURSO: 0, PROXIMA: 1, FINALIZADA: 2 };
 
 export default function Campanias() {
   const { usuario } = useAuth();
@@ -71,6 +67,8 @@ export default function Campanias() {
   };
 
   const sinFiltros = !estado && !busqueda;
+  // ordeno la pagina q mando el back (no pido nada nuevo). sort es estable: adentro de cada estado queda el orden del back
+  const ordenadas = [...listado.items].sort((a, b) => ORDEN_ESTADO[estadoCampania(a)] - ORDEN_ESTADO[estadoCampania(b)]);
 
   return (
     <>
@@ -121,7 +119,7 @@ export default function Campanias() {
 
       <Grilla
         etiqueta="Campañas"
-        items={listado.items}
+        items={ordenadas}
         clave={(campania) => campania._id}
         cargando={listado.cargando}
         total={listado.total}
@@ -136,14 +134,9 @@ export default function Campanias() {
           )
         }
         anchoMinimo={300}
-        // la pagina partida por estado: lo q esta pasando ahora arriba, lo q ya paso al final
-        grupos={GRUPOS}
-        grupoDe={estadoCampania}
       >
         {(campania) => (
           <Tarjeta
-            // h3: adentro de la seccion de su estado (h2)
-            nivelTitulo={3}
             apagada={estadoCampania(campania) === "FINALIZADA"}
             titulo={campania.nombre}
             subtitulo={campania.descripcion}

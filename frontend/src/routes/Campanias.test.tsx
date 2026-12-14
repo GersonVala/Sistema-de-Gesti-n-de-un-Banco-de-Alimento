@@ -102,14 +102,15 @@ describe("listado", () => {
     expect(within(fila("Colecta de invierno")).getByText("Sin voluntarios")).toBeInTheDocument();
   });
 
-  it("agrupa la pagina en secciones: primero las en curso, despues las proximas y al final las finalizadas", async () => {
-    vi.mocked(listarCampanias).mockResolvedValue({ campanias: [colecta, enCurso, vieja], total: 3, pagina: 1, limite: 10 });
+  it("ordena la pagina por estado en una sola grilla: primero las en curso, despues las proximas y al final las finalizadas", async () => {
+    vi.mocked(listarCampanias).mockResolvedValue({ campanias: [colecta, vieja, enCurso], total: 3, pagina: 1, limite: 10 });
     dibujarComo("COORDINADOR");
     await listadoListo();
 
-    const secciones = screen.getAllByRole("heading", { level: 2, name: /^(En curso|Próximas|Finalizadas)/ });
-    expect(secciones.map((h) => h.textContent)).toEqual(["En curso1", "Próximas1", "Finalizadas1"]);
-    expect(within(screen.getByRole("list", { name: "En curso" })).getByText("Colecta en la escuela")).toBeInTheDocument();
+    // una sola lista (asi la grilla se llena de punta a punta, sin huecos por seccion)
+    expect(screen.getAllByRole("list", { name: "Campañas" })).toHaveLength(1);
+    const titulos = screen.getAllByRole("article").map((tarjeta) => within(tarjeta).getByRole("heading").textContent);
+    expect(titulos).toEqual(["Colecta en la escuela", "Colecta en el club", "Colecta de invierno"]);
     // la en curso dice en q dia va
     expect(within(fila("Colecta en la escuela")).getByText("Día 3 de 5")).toBeInTheDocument();
     expect(within(fila("Colecta en el club")).queryByText(/^Día /)).toBeNull();
