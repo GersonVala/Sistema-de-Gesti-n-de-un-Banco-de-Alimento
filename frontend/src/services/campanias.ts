@@ -37,6 +37,8 @@ export interface Campania {
   fechaInicio: string;
   fechaFin: string;
   voluntarios: Voluntario[];
+  // cuantas donaciones se recibieron en la campaña (viene en el listado)
+  cantidadDonaciones?: number;
 }
 
 // lo q se manda para crear o editar: fechas AAAA-MM-DD y los ids de los voluntarios
@@ -54,6 +56,8 @@ export interface FiltrosCampanias {
   limite: number;
   estado?: EstadoCampania;
   busqueda?: string;
+  // AAAA-MM-DD: solo las activas ese dia (para elegir la campaña al registrar una donacion)
+  fecha?: string;
 }
 
 export interface PaginaCampanias {

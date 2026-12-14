@@ -8,6 +8,8 @@ export interface IDonacion {
   // Types.ObjectId = el id de otro documento, aca el del donante
   donante: Types.ObjectId;
   fechaIngreso: Date;
+  // opcional: la colecta en la q se recibio (muchas donaciones llegan fuera de una campaña)
+  campania?: Types.ObjectId;
 }
 
 const donacionSchema = new Schema<IDonacion>(
@@ -23,6 +25,8 @@ const donacionSchema = new Schema<IDonacion>(
       default: hoyEnArgentina,
       validate: { validator: (fecha: Date) => fecha <= hoyEnArgentina(), message: "La fecha de ingreso no puede ser futura" },
     },
+    // sin required: es la flecha 0..1 del UML hacia Campania
+    campania: { type: Schema.Types.ObjectId, ref: "Campania" },
   },
   { timestamps: true },
 );

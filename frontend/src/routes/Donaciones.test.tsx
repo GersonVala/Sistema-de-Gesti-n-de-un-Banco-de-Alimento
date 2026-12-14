@@ -33,6 +33,7 @@ const maria: Donante = { _id: "dn2", nombre: "María Fernández", tipo: "PARTICU
 const reciente: ResumenDonacion = {
   _id: "d1",
   donante: pedro,
+  campania: { _id: "c1", nombre: "Colecta en el club" },
   fechaIngreso: "2026-11-28T00:00:00.000Z",
   cantidadLotes: 2,
   proximoVencimiento: diaDesdeHoy(2),
@@ -111,6 +112,28 @@ describe("listado", () => {
     expect(within(screen.getByText("María Fernández").closest("tr")!).getByText("Vencido")).toBeInTheDocument();
     expect(screen.getByText("2 donaciones")).toBeInTheDocument();
     expect(ultimoPedido()).toEqual({ pagina: 1, limite: 10 });
+  });
+
+  it("muestra de que campaña vino cada donacion (o que no vino de ninguna)", async () => {
+    dibujar();
+    await listadoListo();
+
+    expect(within(screen.getByText("Almacén Don Pedro").closest("tr")!).getByText("Colecta en el club")).toBeInTheDocument();
+    // sin campaña: una raya a la vista y el texto para el lector de pantalla
+    expect(within(screen.getByText("María Fernández").closest("tr")!).getByText("Sin campaña")).toBeInTheDocument();
+  });
+
+  it("si llega desde una campaña, muestra solo sus donaciones y el filtro se puede quitar", async () => {
+    const user = dibujar({ campania: { _id: "c1", nombre: "Colecta en el club" } });
+    await listadoListo();
+
+    expect(ultimoPedido()).toEqual({ pagina: 1, limite: 10, campania: "c1" });
+    expect(screen.getByText("Campaña: Colecta en el club")).toBeInTheDocument();
+
+    await user.click(screen.getByLabelText("Quitar el filtro de campaña"));
+
+    await waitFor(() => expect(ultimoPedido()).toEqual({ pagina: 1, limite: 10 }));
+    expect(screen.queryByText("Campaña: Colecta en el club")).toBeNull();
   });
 
   it("filtra por donante, buscandolo en el back", async () => {

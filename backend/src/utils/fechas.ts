@@ -8,6 +8,12 @@ export function hoyEnArgentina(): Date {
   return new Date(`${dia}T00:00:00.000Z`);
 }
 
+// una fecha de calendario como la lee una persona (dd/mm/aaaa), para los mensajes de error
+export function formatearFecha(fecha: Date): string {
+  const [anio, mes, dia] = fecha.toISOString().slice(0, 10).split("-");
+  return `${dia}/${mes}/${anio}`;
+}
+
 // lee una fecha de calendario q viene en la url (ej ?desde=2026-11-01) y la devuelve a las 00:00 UTC
 // undefined si no vino. si vino mal escrita, 400 con un mensaje q dice como escribirla
 // el control de "vuelve igual" frena fechas q no existen: new Date("2026-02-30") JS la corre al 2 de marzo

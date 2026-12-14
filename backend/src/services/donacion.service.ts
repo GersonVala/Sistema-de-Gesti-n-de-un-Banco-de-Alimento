@@ -1,18 +1,22 @@
 // la logica de donaciones: una donacion (quien y cuando) + sus lotes (q producto, cuanto y cuando vence)
 // se registran juntos en una TRANSACCION: o se guarda todo, o no se guarda nada
 import mongoose, { Types, type PipelineStage } from "mongoose";
-import { Donacion } from "../models/donacion.model.js";
+import { Campania } from "../models/campania.model.js";
+import { Donacion, type IDonacion } from "../models/donacion.model.js";
 import { Donante } from "../models/donante.model.js";
 import { Lote } from "../models/lote.model.js";
 import { Producto, UNIDAD_MEDIDA } from "../models/producto.model.js";
 import { ErrorHttp } from "../utils/error-http.js";
-import { rangoDeFechas } from "../utils/fechas.js";
+import { formatearFecha, rangoDeFechas } from "../utils/fechas.js";
 import { filtroDeId } from "../utils/filtros.js";
 import type { Paginacion } from "../utils/paginacion.js";
 import { erroresDeValidacion as erroresDe } from "../utils/validacion.js";
+import type { DatosToken } from "./auth.service.js";
+import { visiblesPara } from "./campania.service.js";
 
 export interface FiltrosDonaciones {
   donante?: unknown;
+  campania?: unknown;
   desde?: unknown;
   hasta?: unknown;
 }
@@ -26,21 +30,40 @@ export interface DatosLote {
 export interface DatosDonacion {
   donante?: unknown;
   fechaIngreso?: unknown;
+  campania?: unknown;
   lotes?: DatosLote[];
 }
 
-export async function crear(datos: DatosDonacion) {
+// la campaña es opcional. si vino: tiene q existir, el voluntario tiene q estar asignado
+// (igual q al listar, una ajena es como si no existiera) y la donacion tiene q entrar en los dias de la colecta
+async function problemasDeCampania(donacion: IDonacion, usuario: DatosToken): Promise<string[]> {
+  const campania = await Campania.findOne({ _id: donacion.campania, ...visiblesPara(usuario) });
+  if (!campania) return ["No existe la campaña elegida"];
+  const { fechaIngreso } = donacion;
+  if (fechaIngreso && (fechaIngreso < campania.fechaInicio || fechaIngreso > campania.fechaFin)) {
+    return [
+      `La fecha de ingreso tiene que estar dentro de la campaña (del ${formatearFecha(campania.fechaInicio)} al ${formatearFecha(campania.fechaFin)})`,
+    ];
+  }
+  return [];
+}
+
+export async function crear(datos: DatosDonacion, usuario: DatosToken) {
   if (!Array.isArray(datos.lotes) || datos.lotes.length === 0) {
     throw new ErrorHttp(400, "La donación tiene que tener al menos un lote");
   }
 
   // armo los documentos SIN guardarlos: primero junto todos los problemas, despues guardo
   // asi la persona ve de una vez todo lo q tiene q corregir (y no un error por vez)
-  const donacion = new Donacion({ donante: datos.donante, fechaIngreso: datos.fechaIngreso });
+  // "" del select vacio = sin campaña
+  const campania = datos.campania === "" ? undefined : datos.campania;
+  const donacion = new Donacion({ donante: datos.donante, fechaIngreso: datos.fechaIngreso, campania });
   const problemas = await erroresDe(donacion);
   if (donacion.donante && !problemas.length && !(await Donante.exists({ _id: donacion.donante }))) {
     problemas.push("No existe el donante elegido");
   }
+  // si el id vino mal escrito, el error ya esta en problemas (y donacion.campania queda vacio)
+  if (donacion.campania) problemas.push(...(await problemasDeCampania(donacion, usuario)));
 
   const lotes = datos.lotes.map(
     (lote) =>
@@ -98,6 +121,8 @@ export async function listar(filtros: FiltrosDonaciones, { pagina, limite, salto
 
   const donante = filtroDeId(filtros.donante, "El donante elegido no es válido");
   if (donante) condiciones.donante = donante;
+  const campania = filtroDeId(filtros.campania, "La campaña elegida no es válida");
+  if (campania) condiciones.campania = campania;
   const fechaIngreso = rangoDeFechas(filtros.desde, filtros.hasta);
   if (fechaIngreso) condiciones.fechaIngreso = fechaIngreso;
 
@@ -112,6 +137,17 @@ export async function listar(filtros: FiltrosDonaciones, { pagina, limite, salto
     { $lookup: { from: Donante.collection.name, localField: "donante", foreignField: "_id", as: "donante" } },
     // $lookup devuelve una lista (de 1 solo donante): $unwind la convierte en el objeto
     { $unwind: "$donante" },
+    // la campaña (si tiene), solo el nombre. con let + pipeline para elegir los campos
+    {
+      $lookup: {
+        from: Campania.collection.name,
+        let: { id: "$campania" },
+        pipeline: [{ $match: { $expr: { $eq: ["$_id", "$$id"] } } }, { $project: { nombre: 1 } }],
+        as: "campania",
+      },
+    },
+    // preserveNullAndEmptyArrays: la donacion sin campaña no se pierde, queda sin el campo
+    { $unwind: { path: "$campania", preserveNullAndEmptyArrays: true } },
     { $lookup: { from: Lote.collection.name, localField: "_id", foreignField: "donacion", as: "lotes" } },
     {
       $addFields: {
@@ -130,7 +166,7 @@ export async function listar(filtros: FiltrosDonaciones, { pagina, limite, salto
 
 // la donacion con su donante y sus lotes (cada uno con su producto), los q vencen antes primero
 export async function obtener(id: string) {
-  const donacion = await Donacion.findById(id).populate("donante");
+  const donacion = await Donacion.findById(id).populate("donante").populate("campania", "nombre lugar fechaInicio fechaFin");
   if (!donacion) throw new ErrorHttp(404, "No existe la donación");
   const lotes = await Lote.find({ donacion: donacion._id }).populate("producto").sort({ fechaVencimiento: 1 });
   return { ...donacion.toObject(), lotes };
