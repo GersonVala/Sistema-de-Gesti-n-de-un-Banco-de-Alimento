@@ -2,7 +2,7 @@
 // en Argentina (UTC-3) eso es el dia ANTERIOR a las 21 hs: si se formatea con la hora local, se ve un dia menos
 import { afterEach, describe, expect, it, vi } from "vitest";
 import dayjs from "dayjs";
-import { textoMes, partesDeFecha, aFechaApi, deFechaApi, diasHasta, formatearFecha, formatearFechaHora } from "./fechas";
+import { formatearFechaCorta, textoHoy, textoMes, partesDeFecha, aFechaApi, deFechaApi, diasHasta, formatearFecha, formatearFechaHora } from "./fechas";
 
 afterEach(() => {
   vi.useRealTimers();
@@ -65,8 +65,30 @@ describe("partesDeFecha", () => {
 
 describe("textoMes", () => {
   it("un mes \"AAAA-MM\" corto para el eje del grafico y largo para leerlo entero", () => {
-    expect(textoMes("2026-07", "corto")).toBe("jul");
+    expect(textoMes("2026-07", "corto")).toBe("Jul");
     expect(textoMes("2026-07", "largo")).toBe("Julio 2026");
     expect(textoMes("2027-01", "largo")).toBe("Enero 2027");
+  });
+});
+
+describe("textoHoy", () => {
+  it("el dia de hoy en Argentina, para el saludo del panel", () => {
+    expect(textoHoy(new Date("2026-12-10T15:00:00Z"))).toBe("Jueves 10 de diciembre");
+  });
+
+  it("a las 23 hs de Argentina sigue siendo el mismo dia (aunque en UTC ya sea el siguiente)", () => {
+    expect(textoHoy(new Date("2026-12-11T02:00:00Z"))).toBe("Jueves 10 de diciembre");
+  });
+});
+
+describe("formatearFechaCorta", () => {
+  const hoy = new Date("2026-12-10T15:00:00Z");
+
+  it("del año actual: dia y mes corto ('8 dic')", () => {
+    expect(formatearFechaCorta("2026-12-08T00:00:00.000Z", hoy)).toBe("8 dic");
+  });
+
+  it("de otro año le suma el año, asi no se confunde", () => {
+    expect(formatearFechaCorta("2025-12-08T00:00:00.000Z", hoy)).toBe("8 dic 2025");
   });
 });

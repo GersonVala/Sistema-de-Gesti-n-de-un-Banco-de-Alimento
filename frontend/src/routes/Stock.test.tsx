@@ -88,10 +88,10 @@ describe("Stock", () => {
     expect(within(filaArroz).getByText("14 kg")).toBeInTheDocument();
     expect(within(filaArroz).getByText("2,5 kg")).toBeInTheDocument();
     expect(within(filaArroz).getByText("Vence en 8 días")).toBeInTheDocument();
-    // sin nada vencido no muestra "0 litros": muestra un guion
+    // sin nada vencido no muestra "0 litros": una raya gris (y el lector de pantalla oye "Nada vencido")
     const filaLeche = screen.getByText("Leche", { selector: "td" }).closest("tr")!;
     expect(within(filaLeche).getByText("26 litros")).toBeInTheDocument();
-    expect(within(filaLeche).getByText("-")).toBeInTheDocument();
+    expect(within(filaLeche).getByText("Nada vencido")).toHaveClass("solo-lector");
     expect(screen.getByText("2 productos")).toBeInTheDocument();
   });
 
@@ -112,8 +112,15 @@ describe("Stock", () => {
 
     const aviso = await screen.findByRole("alert");
     expect(within(aviso).getByText("2 lotes vencen en los próximos 7 días")).toBeInTheDocument();
-    expect(within(aviso).getByText("Leche: 20 litros, vence hoy")).toBeInTheDocument();
-    expect(within(aviso).getByText("Yogur: 1 unidad, vence en 3 días")).toBeInTheDocument();
+    // cada lote en un recuadro chico: el producto, cuanto queda y cuando vence
+    const leche = within(aviso).getByText("Leche").closest("li")!;
+    expect(within(leche).getByText("20 litros")).toBeVisible();
+    expect(within(leche).getByText("Vence hoy")).toBeInTheDocument();
+    const yogur = within(aviso).getByText("Yogur").closest("li")!;
+    expect(within(yogur).getByText("1 unidad")).toBeVisible();
+    expect(within(yogur).getByText("Vence en 3 días")).toBeInTheDocument();
+    // el mas urgente primero
+    expect(within(aviso).getAllByRole("listitem")[0]).toBe(leche);
   });
 
   it("si no vence nada pronto, no hay aviso", async () => {

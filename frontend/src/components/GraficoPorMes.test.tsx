@@ -17,7 +17,7 @@ describe("GraficoPorMes", () => {
     expect(within(leyenda).getByText("Donaciones")).toBeInTheDocument();
     expect(within(leyenda).getByText("Entregas")).toBeInTheDocument();
     expect(container.querySelectorAll(".grafico-eje-x span")).toHaveLength(3);
-    expect(container.querySelector(".grafico-eje-x")).toHaveTextContent("octnovdic");
+    expect(container.querySelector(".grafico-eje-x")).toHaveTextContent("OctNovDic");
   });
 
   it("dibuja una barra por cada valor mayor a 0, y la mas alta es la del valor mas grande", () => {

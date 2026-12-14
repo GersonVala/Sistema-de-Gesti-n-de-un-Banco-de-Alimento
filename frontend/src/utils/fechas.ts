@@ -69,7 +69,7 @@ export function partesDeFecha(iso: string): { dia: string; mes: string } {
   return { dia: String(fecha.getUTCDate()), mes: MESES_CORTOS[fecha.getUTCMonth()] };
 }
 
-// un mes "AAAA-MM" en texto: corto para el eje de un grafico ("jul") o largo para leerlo entero ("Julio 2026")
+// un mes "AAAA-MM" en texto: corto para el eje de un grafico ("Jul") o largo para leerlo entero ("Julio 2026")
 const MESES_LARGOS = [
   "Enero", "Febrero", "Marzo", "Abril", "Mayo", "Junio",
   "Julio", "Agosto", "Septiembre", "Octubre", "Noviembre", "Diciembre",
@@ -77,5 +77,29 @@ const MESES_LARGOS = [
 export function textoMes(mes: string, forma: "corto" | "largo"): string {
   const [anio, numero] = mes.split("-");
   const indice = Number(numero) - 1;
-  return forma === "corto" ? MESES_CORTOS[indice]! : `${MESES_LARGOS[indice]} ${anio}`;
+  // el corto con mayuscula inicial ("Jul"): es la etiqueta de una columna, no una palabra en el medio de una frase
+  return forma === "corto" ? MESES_LARGOS[indice]!.slice(0, 3) : `${MESES_LARGOS[indice]} ${anio}`;
+}
+
+// el dia de hoy en Argentina, para el saludo del panel ("Miércoles 10 de diciembre")
+// con la zona horaria fija: a las 23 hs de aca en UTC ya es el dia siguiente
+export function textoHoy(ahora: Date = new Date()): string {
+  const partes = new Intl.DateTimeFormat("es-AR", {
+    timeZone: "America/Argentina/Buenos_Aires",
+    weekday: "long",
+    day: "numeric",
+    month: "long",
+  }).formatToParts(ahora);
+  const parte = (tipo: Intl.DateTimeFormatPartTypes) => partes.find((p) => p.type === tipo)!.value;
+  const dia = parte("weekday");
+  return `${dia[0]!.toUpperCase()}${dia.slice(1)} ${parte("day")} de ${parte("month")}`;
+}
+
+// una fecha de calendario corta para las tablas ("8 dic"). si es de otro año le suma el año ("8 dic 2025")
+// el año de "hoy" en Argentina: el 31/12 a las 22 hs aca, en UTC ya es el año siguiente
+export function formatearFechaCorta(iso: string, hoy: Date = new Date()): string {
+  const [anio, mes, dia] = iso.slice(0, 10).split("-");
+  const anioHoy = new Intl.DateTimeFormat("en-CA", { timeZone: "America/Argentina/Buenos_Aires", year: "numeric" }).format(hoy);
+  const texto = `${Number(dia)} ${MESES_LARGOS[Number(mes) - 1]!.slice(0, 3).toLowerCase()}`;
+  return anio === anioHoy ? texto : `${texto} ${anio}`;
 }

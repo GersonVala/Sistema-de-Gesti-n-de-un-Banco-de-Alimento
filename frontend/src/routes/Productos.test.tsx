@@ -10,6 +10,7 @@ import type { ValorAuth } from "../context/AuthContext";
 import type { Rol } from "../services/auth";
 import { crearProducto, eliminarProducto, listarProductos, type Producto } from "../services/productos";
 import { errorDelBack } from "../test/errores";
+import { elegirAccion } from "../test/acciones";
 
 vi.mock("../services/productos", async (original) => ({
   ...(await original<typeof import("../services/productos")>()),
@@ -56,10 +57,24 @@ describe("listado", () => {
     dibujarComo("VOLUNTARIO");
     await listadoListo();
 
-    const filaArroz = screen.getByText("Arroz").closest("article")!;
+    // de entrada en lista compacta: un renglon por producto
+    const filaArroz = screen.getByText("Arroz").closest("li")!;
     expect(within(filaArroz).getByText("Almacén")).toBeInTheDocument();
     expect(within(filaArroz).getByText("Kilos")).toBeInTheDocument();
     expect(screen.getByText("2 productos")).toBeInTheDocument();
+  });
+
+  it("se puede pasar a la grilla de recuadros (y volver a la lista)", async () => {
+    const user = dibujarComo("VOLUNTARIO");
+    await listadoListo();
+
+    expect(screen.getByRole("list", { name: "Productos" })).toHaveClass("lista-filas");
+    await user.click(screen.getByText("Grilla"));
+    expect(screen.getByRole("list", { name: "Productos" })).toHaveClass("grilla");
+    expect(within(screen.getByText("Arroz").closest("article")!).getByText("Kilos")).toBeInTheDocument();
+
+    await user.click(screen.getByText("Lista"));
+    expect(screen.getByRole("list", { name: "Productos" })).toHaveClass("lista-filas");
   });
 
   it("filtra por categoria", async () => {
@@ -79,8 +94,7 @@ describe("permisos", () => {
     await listadoListo();
 
     expect(screen.queryByRole("button", { name: /Nuevo producto/ })).not.toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: /Editar/ })).not.toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: /Borrar/ })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /^Acciones de / })).not.toBeInTheDocument();
   });
 
   it("el coordinador ve nuevo, editar y borrar", async () => {
@@ -89,8 +103,7 @@ describe("permisos", () => {
 
     expect(screen.getByRole("button", { name: /Nuevo producto/ })).toBeInTheDocument();
     // por la etiqueta (aria-label) y no por rol: getByRole sobre toda la tabla de antd es MUY lento
-    expect(screen.getAllByLabelText(/^Editar /)).toHaveLength(2);
-    expect(screen.getAllByLabelText(/^Borrar /)).toHaveLength(2);
+    expect(screen.getAllByLabelText(/^Acciones de /)).toHaveLength(2);
   });
 });
 
@@ -137,8 +150,8 @@ describe("alta y baja", () => {
     const user = dibujarComo("COORDINADOR");
     await listadoListo();
 
-    await user.click(screen.getAllByLabelText(/^Borrar /)[0]!);
-    await user.click(await screen.findByRole("button", { name: "Sí, borrar" }));
+    await elegirAccion(user, screen.getAllByLabelText(/^Acciones de /)[0]!, "Eliminar");
+    await user.click(await screen.findByRole("button", { name: "Sí, eliminar" }));
 
     expect(await screen.findByText("No se puede borrar el producto porque tiene lotes registrados")).toBeInTheDocument();
   });

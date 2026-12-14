@@ -1,12 +1,13 @@
 // pedidos de "olvide mi contraseña" (solo el coordinador): ve quien la pidio y le asigna una nueva
 // de entrada muestra las pendientes, q es lo q hay q atender
 import { useState } from "react";
-import { Alert, Button, Select, Tag, Typography } from "antd";
+import { Alert, Button, Select, Typography } from "antd";
 import EncabezadoPagina from "../components/EncabezadoPagina";
 import Dato from "../components/Dato";
 import Grilla from "../components/Grilla";
 import Iniciales from "../components/Iniciales";
-import Tarjeta from "../components/Tarjeta";
+import Etiqueta from "../components/Etiqueta";
+import FilaLista from "../components/FilaLista";
 import { COLORES } from "../configs/tema";
 import Vacio from "../components/Vacio";
 import { ClockCircleOutlined, KeyOutlined } from "@ant-design/icons";
@@ -21,6 +22,7 @@ import {
   type Solicitud,
 } from "../services/solicitudes";
 import { formatearFechaHora } from "../utils/fechas";
+import BarraHerramientas from "../components/BarraHerramientas";
 
 // afuera del componente para q sea siempre la misma funcion (lo pide useListadoPaginado)
 const cargarSolicitudes = async (filtros: FiltrosSolicitudes) => {
@@ -44,6 +46,7 @@ export default function Solicitudes() {
       />
 
       <section className="hoja">
+      <BarraHerramientas total={listado.total} cargando={listado.cargando} textoTotal={(total) => (total === 1 ? "1 solicitud" : `${total} solicitudes`)}>
       <Select<EstadoSolicitud>
         aria-label="Filtrar por estado"
         placeholder="Todas"
@@ -51,9 +54,9 @@ export default function Solicitudes() {
         options={OPCIONES_ESTADO_SOLICITUD}
         value={estado}
         onChange={(valor) => setEstado(valor)}
-        className="hoja-filtros"
         style={{ width: 180 }}
       />
+      </BarraHerramientas>
 
       {aviso && (
         <Alert type="success" showIcon title={aviso} closable onClose={() => setAviso(null)} style={{ marginBottom: 16 }} />
@@ -79,22 +82,28 @@ export default function Solicitudes() {
         pagina={listado.pagina}
         limite={listado.limite}
         onPagina={listado.setPagina}
-        textoTotal={(total) => (total === 1 ? "1 solicitud" : `${total} solicitudes`)}
         vacio={<Vacio texto="No hay solicitudes" ayuda="Cuando alguien pida restablecer su contraseña, aparece acá." />}
         anchoMinimo={300}
+        forma="lista"
       >
         {(solicitud) => (
-          <Tarjeta
+          // una lista simple: quien la pidio, cuando, el estado y el boton para atenderla
+          <FilaLista
             // si el usuario se borro despues de pedirla, la solicitud queda pero sin a quien asignarle nada
             titulo={solicitud.usuario?.nombre ?? <Typography.Text type="secondary">Usuario eliminado</Typography.Text>}
-            subtitulo={solicitud.usuario?.email}
+            detalle={
+              <>
+                {solicitud.usuario?.email && <div>{solicitud.usuario.email}</div>}
+                <Dato icono={<ClockCircleOutlined />}>Pedida el {formatearFechaHora(solicitud.createdAt)}</Dato>
+              </>
+            }
             marca={
               solicitud.usuario && (
-                <Iniciales nombre={solicitud.usuario.nombre} fondo={COLORES.violeta} color={COLORES.blanco} />
+                <Iniciales nombre={solicitud.usuario.nombre} fondo={COLORES.violeta} color={COLORES.blanco} tamano={36} />
               )
             }
             etiqueta={
-              solicitud.estado === ESTADO_SOLICITUD.PENDIENTE ? <Tag color="gold">Pendiente</Tag> : <Tag color="green">Resuelta</Tag>
+              solicitud.estado === ESTADO_SOLICITUD.PENDIENTE ? <Etiqueta tono="amarillo">Pendiente</Etiqueta> : <Etiqueta tono="verde">Resuelta</Etiqueta>
             }
             acciones={
               solicitud.estado === ESTADO_SOLICITUD.PENDIENTE &&
@@ -109,9 +118,7 @@ export default function Solicitudes() {
                 </Button>
               )
             }
-          >
-            <Dato icono={<ClockCircleOutlined />}>Pedida el {formatearFechaHora(solicitud.createdAt)}</Dato>
-          </Tarjeta>
+          />
         )}
       </Grilla>
 

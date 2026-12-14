@@ -1,13 +1,27 @@
 /* el navegador le pone un margen al body por defecto, lo saco para q el layout ocupe toda la pantalla */
+/* y la fuente: antd la pone en sus componentes, pero el texto suelto heredaba Times New Roman */
 body {
   margin: 0;
+  font-family: "Inter", -apple-system, "Segoe UI", Roboto, sans-serif;
 }
 
-/* titulos con Anton, la fuente de titulos de Fundación SI (se carga en index.html desde Google Fonts) */
-/* .ant-typography + h1..h5 le gana en especificidad al estilo de antd */
+/* los numeros con el mismo ancho: en una tabla o un contador las cifras quedan alineadas y no "bailan" */
+.ant-table,
+.ant-statistic,
+.ant-pagination {
+  font-variant-numeric: tabular-nums;
+}
+
+/* el texto secundario (fechas, aclaraciones) en 13px: un escalon abajo del cuerpo (14), nunca menos de 12 */
+.ant-typography.ant-typography-secondary {
+  font-size: 13px;
+}
+
+/* SOLO el titulo de cada pagina va en Anton, la fuente de titulos de Fundación SI (se carga en index.html) */
+/* asi hay jerarquia: lo demas (secciones, tarjetas) va en Inter y no "grita" igual */
 /* Anton tiene un solo peso, si antd le pide negrita el navegador la "engorda" y queda feo: por eso 400 */
 /* text-wrap balance reparte las palabras entre renglones, asi no queda una sola palabra suelta abajo */
-.ant-typography:is(h1, h2, h3, h4, h5) {
+h1.ant-typography {
   font-family: "Anton", sans-serif;
   font-weight: 400;
   letter-spacing: 0.02em;
@@ -68,7 +82,7 @@ html {
 }
 
 /* opcion activa: texto blanco + una linea dorada pegada al borde de abajo de la barra */
-/* la barra mide 64 y el item 40, asi q -12px la deja justo en el borde */
+/* la barra mide 60 y el item 40, asi q -10px la deja justo en el borde */
 .nav-item.activo {
   color: #ffffff;
 }
@@ -77,7 +91,7 @@ html {
   position: absolute;
   left: 14px;
   right: 14px;
-  bottom: -12px;
+  bottom: -10px;
   height: 3px;
   border-radius: 3px 3px 0 0;
   background: var(--nav-acento);
@@ -373,13 +387,10 @@ h1.login-titulo.ant-typography {
 }
 
 /* ---------- encabezado de cada pantalla (EncabezadoPagina.tsx) ---------- */
-/* banda violeta de borde a borde: el margen negativo "deshace" el padding del Layout */
-/* el padding de abajo es mas grande xq la hoja blanca se monta encima (ver .hoja) */
+/* de borde a borde: el margen negativo "deshace" el padding del Layout */
 .encabezado-pagina {
   margin: calc(var(--espacio-pagina) * -1) calc(var(--espacio-pagina) * -1) 0;
-  padding: 32px var(--espacio-pagina) 72px;
-  background: var(--banda-fondo);
-  color: #ffffff;
+  padding: 16px var(--espacio-pagina);
 }
 .encabezado-contenido {
   max-width: 1200px;
@@ -393,29 +404,99 @@ h1.login-titulo.ant-typography {
   min-width: 0;
 }
 h1.ant-typography.encabezado-titulo {
-  color: #ffffff;
-  margin: 0 0 6px;
-  font-size: clamp(30px, 4vw, 40px);
+  margin: 0;
+  line-height: 1.15;
 }
 .encabezado-acciones {
-  margin-top: 16px;
   display: flex;
   flex-wrap: wrap;
   gap: 8px;
 }
-/* el dibujo de la seccion, en el dorado del logo */
+
+/* compacto (casi todas las pantallas): una barra blanca de una fila, el titulo en el violeta de la marca */
+.encabezado-compacto {
+  min-height: 72px;
+  display: flex;
+  align-items: center;
+  background: #ffffff;
+  border-bottom: 1px solid var(--color-borde-suave);
+}
+.encabezado-compacto .encabezado-contenido {
+  flex: 1;
+}
+.encabezado-compacto h1.ant-typography.encabezado-titulo {
+  color: var(--encabezado-acento);
+  font-size: clamp(24px, 2.6vw, 30px);
+}
+.encabezado-ruta {
+  margin-bottom: 2px;
+}
+/* sin banda violeta abajo, la hoja ya no se monta encima: va separada */
+.encabezado-compacto + .hoja {
+  margin-top: 24px;
+}
+
+/* hero (solo el panel): banda violeta con degrade y un patron de puntos muy suave (textura sin competir con el texto) */
+/* el padding de abajo es mas grande xq la hoja blanca se monta encima (ver .hoja) */
+.encabezado-hero {
+  padding: 24px var(--espacio-pagina) 64px;
+  background:
+    radial-gradient(rgba(255, 255, 255, 0.1) 1px, transparent 1.5px) 0 0 / 18px 18px,
+    linear-gradient(135deg, var(--hero-desde), var(--hero-hasta));
+  color: #ffffff;
+}
+.encabezado-hero h1.ant-typography.encabezado-titulo {
+  color: #ffffff;
+  font-size: clamp(28px, 3.2vw, 38px);
+}
+.encabezado-subtitulo {
+  margin-top: 4px;
+  font-size: 15px;
+  color: rgba(255, 255, 255, 0.88);
+}
+.encabezado-hero .encabezado-acciones {
+  margin-top: 16px;
+}
 .encabezado-ilustracion {
   flex: none;
-  color: var(--banda-acento);
 }
 .encabezado-extra {
   max-width: 1200px;
-  margin: 28px auto 0;
+  margin: 24px auto 0;
 }
-/* en el celu el dibujo no entra al lado del titulo: lo saco */
-@media (max-width: 640px) {
+/* en el celu: el dibujo no entra al lado del titulo, y las acciones del compacto bajan abajo del titulo */
+@media (max-width: 767px) {
   .encabezado-ilustracion {
     display: none;
+  }
+  .encabezado-compacto .encabezado-contenido {
+    flex-wrap: wrap;
+    gap: 12px;
+    padding-block: 4px;
+  }
+}
+
+/* ---------- ilustraciones animadas (Ilustracion.tsx con animada) ---------- */
+/* aparecen (fade + 8px) y despues flotan despacio, 6px arriba y abajo cada 4s */
+.ilustracion-animada {
+  animation:
+    ilustracion-aparecer 0.4s ease-out both,
+    ilustracion-flotar 4s ease-in-out 0.4s infinite;
+}
+@keyframes ilustracion-aparecer {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+@keyframes ilustracion-flotar {
+  50% {
+    transform: translateY(-6px);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ilustracion-animada {
+    animation: none;
   }
 }
 
@@ -427,7 +508,7 @@ h1.ant-typography.encabezado-titulo {
   margin: -48px auto 0;
   padding: 20px;
   background: #ffffff;
-  border-radius: 10px;
+  border-radius: 16px;
   box-shadow:
     0 1px 2px rgba(40, 20, 60, 0.06),
     0 8px 24px rgba(40, 20, 60, 0.08);
@@ -435,9 +516,25 @@ h1.ant-typography.encabezado-titulo {
 .hoja + .hoja {
   margin-top: 16px;
 }
-/* la barra de filtros arriba de la tabla */
-.hoja-filtros {
+/* ---------- la barra de arriba de cada listado (BarraHerramientas.tsx) ---------- */
+/* filtros a la izquierda, cuantos resultados hay a la derecha. si no entra, la cantidad baja abajo de los filtros */
+.barra-herramientas {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
   margin-bottom: 16px;
+}
+.barra-derecha {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-inline-start: auto;
+}
+.barra-cantidad.ant-typography {
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
 }
 
 /* numeros con todos los digitos del mismo ancho en las tablas: las columnas de cantidades quedan alineadas */
@@ -455,8 +552,6 @@ h1.ant-typography.encabezado-titulo {
   text-align: center;
 }
 .vacio .ilustracion {
-  color: var(--color-violeta);
-  opacity: 0.55;
   margin-bottom: 8px;
 }
 
@@ -468,10 +563,13 @@ h1.ant-typography.encabezado-titulo {
   gap: 16px;
   margin-bottom: 12px;
 }
+/* titulo de seccion: Inter 600 de 18px, en el casi negro de la marca (no compite con el titulo de la pagina) */
 h2.ant-typography.seccion-titulo {
   margin: 0;
-  font-size: 20px;
-  color: var(--color-violeta-oscuro);
+  font-size: 18px;
+  font-weight: 600;
+  line-height: 1.4;
+  color: var(--color-texto-marca);
 }
 
 /* en el celu la hoja ocupa casi todo el ancho: menos relleno a los costados */
@@ -500,21 +598,47 @@ h2.ant-typography.seccion-titulo {
   flex-direction: column;
   padding: 16px;
   background: #ffffff;
-  border: 1px solid rgba(40, 20, 60, 0.1);
-  border-radius: 10px;
+  border: 1px solid var(--color-borde-suave);
+  border-radius: 14px;
+  box-shadow: 0 1px 2px rgba(40, 20, 60, 0.04);
   transition:
-    box-shadow 0.15s ease,
-    border-color 0.15s ease;
+    transform 0.18s ease-out,
+    box-shadow 0.18s ease-out,
+    border-color 0.18s ease-out;
 }
-/* al pasar el mouse se "levanta" un poco: avisa q es una pieza aparte, sin moverla de lugar */
+/* al pasar el mouse se levanta 2px: avisa q es una pieza aparte */
 .tarjeta:hover {
-  border-color: color-mix(in srgb, var(--color-violeta) 35%, transparent);
-  box-shadow: 0 6px 18px rgba(40, 20, 60, 0.08);
+  transform: translateY(-2px);
+  border-color: color-mix(in srgb, var(--color-violeta) 30%, transparent);
+  box-shadow: 0 10px 24px rgba(40, 20, 60, 0.1);
 }
+/* cabecera en grilla: [marca] [titulo] [menu], y la etiqueta abajo del titulo
+   asi el titulo usa todo el ancho y no se parte a mitad de palabra */
 .tarjeta-cabecera {
-  display: flex;
-  align-items: flex-start;
-  gap: 12px;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  grid-template-areas:
+    "marca titulos menu"
+    "marca etiqueta menu";
+  align-items: start;
+  column-gap: 12px;
+  row-gap: 6px;
+}
+/* sin marca (ej organizaciones): no deja una columna vacia */
+.tarjeta-cabecera:has(> .tarjeta-titulos:first-child) {
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-areas:
+    "titulos menu"
+    "etiqueta menu";
+}
+.tarjeta-cabecera > :first-child:not(.tarjeta-titulos) {
+  grid-area: marca;
+}
+.tarjeta-titulos {
+  grid-area: titulos;
+}
+.tarjeta-menu {
+  grid-area: menu;
 }
 .tarjeta-titulos {
   flex: 1;
@@ -533,7 +657,8 @@ h2.ant-typography.seccion-titulo {
   font-size: 13px;
 }
 .tarjeta-etiqueta {
-  flex: none;
+  grid-area: etiqueta;
+  justify-self: start;
 }
 .tarjeta-cuerpo {
   flex: 1;
@@ -546,9 +671,9 @@ h2.ant-typography.seccion-titulo {
 .tarjeta-acciones {
   display: flex;
   justify-content: flex-end;
-  gap: 8px;
-  margin-top: 16px;
-  padding-top: 12px;
+  gap: 4px;
+  margin-top: 12px;
+  padding-top: 8px;
   border-top: 1px solid rgba(40, 20, 60, 0.08);
 }
 /* un dato con su icono (email, telefono, direccion) */
@@ -671,7 +796,7 @@ h2.ant-typography.seccion-titulo {
 /* el lugar de las barras: a la izquierda queda espacio para los numeros de las lineas */
 .grafico-area {
   position: relative;
-  height: 200px;
+  height: 180px;
   margin-left: 32px;
 }
 .grafico-linea {
@@ -774,6 +899,440 @@ h2.ant-typography.seccion-titulo {
 }
 @media (prefers-reduced-motion: reduce) {
   .grafico-columna {
+    transition: none;
+  }
+}
+
+/* ---------- detalles de todo el sitio ---------- */
+/* foco violeta bien visible para quien navega con el teclado (el mouse no lo muestra: es :focus-visible) */
+a:focus-visible,
+[tabindex]:focus-visible {
+  outline: 2px solid var(--color-violeta);
+  outline-offset: 2px;
+  border-radius: 4px;
+}
+/* un dato q falta: una raya en gris claro y el icono apagado (no compite con los datos q si estan) */
+/* el gris es decorativo: lo q falta lo dice el texto oculto ("Sin email") para el lector de pantalla */
+.dato-faltante {
+  color: rgba(0, 0, 0, 0.35);
+}
+.dato-faltante .dato-icono {
+  opacity: 0.5;
+}
+/* los recuadros (y los renglones de las listas) entran de a uno al cargar (8px de abajo, 40ms entre cada uno) */
+.grilla > li,
+.lista-filas > li {
+  animation: grilla-entrar 0.28s ease-out both;
+  animation-delay: calc(var(--i, 0) * 40ms);
+}
+@keyframes grilla-entrar {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+/* quien pidio menos movimiento en su compu: nada se mueve */
+@media (prefers-reduced-motion: reduce) {
+  .grilla > li,
+  .lista-filas > li {
+    animation: none;
+  }
+  .tarjeta,
+  .tarjeta:hover {
+    transition: none;
+    transform: none;
+  }
+}
+
+/* ---------- etiquetas de color (components/Etiqueta.tsx) ---------- */
+/* semibold: el estado se lee de un vistazo, aun a 12px */
+.ant-tag.etiqueta {
+  font-weight: 600;
+}
+/* el punto de adelante, del mismo color q el texto */
+.etiqueta-punto {
+  display: inline-block;
+  width: 6px;
+  height: 6px;
+  margin-inline-end: 6px;
+  border-radius: 50%;
+  background: currentColor;
+  vertical-align: 1px;
+}
+
+/* el boton de un listado vacio (Vacio.tsx), un poco separado del texto */
+.vacio-accion {
+  margin-top: 12px;
+}
+
+/* ---------- mientras se verifica la sesion (Cargando.tsx): el esqueleto de la app ---------- */
+.cargando-app {
+  min-height: 100vh;
+  background: var(--cargando-fondo);
+}
+.cargando-barra {
+  height: 64px;
+  background: var(--cargando-barra);
+}
+.cargando-hoja {
+  max-width: 1200px;
+  margin: 32px auto 0;
+  padding: 24px;
+  background: #ffffff;
+  border-radius: 16px;
+}
+
+/* el menu "⋯" de la tarjeta: arriba a la derecha, pegado al borde (el boton ya trae su propio aire) */
+.tarjeta-menu {
+  flex-shrink: 0;
+  margin: -6px -8px 0 0;
+}
+
+/* ---------- panel del coordinador (Panel.tsx) ---------- */
+/* se monta 48px sobre la banda del saludo, como la hoja de las otras pantallas */
+.panel-cuerpo {
+  position: relative;
+  max-width: 1200px;
+  margin: -48px auto 0;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+/* cada bloque es una hoja blanca chica (grilla tipo "bento") */
+.panel-bloque {
+  height: 100%;
+  padding: 20px;
+  background: #ffffff;
+  border: 1px solid var(--color-borde-suave);
+  border-radius: 16px;
+  box-shadow: 0 1px 2px rgba(40, 20, 60, 0.05);
+}
+
+/* los indicadores (TarjetaKpi.tsx): un link con forma de tarjeta */
+.kpi {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  height: 100%;
+  padding: 18px 20px;
+  background: #ffffff;
+  border: 1px solid var(--color-borde-suave);
+  border-radius: 16px;
+  box-shadow: 0 4px 16px rgba(40, 20, 60, 0.08);
+  color: var(--color-texto-marca);
+  transition:
+    transform 0.18s ease-out,
+    box-shadow 0.18s ease-out;
+}
+.kpi:hover {
+  color: var(--color-texto-marca);
+  transform: translateY(-2px);
+  box-shadow: 0 10px 24px rgba(40, 20, 60, 0.12);
+}
+.kpi:focus-visible {
+  outline: 2px solid var(--color-violeta);
+  outline-offset: 2px;
+}
+.kpi-icono {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  font-size: 20px;
+  background: var(--kpi-fondo);
+  color: var(--kpi-color);
+}
+.kpi-textos {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.kpi-numero {
+  font-size: 30px;
+  font-weight: 700;
+  line-height: 1.1;
+  font-variant-numeric: tabular-nums;
+}
+/* el de alerta: el numero tambien en su color (naranja oscuro, pasa AA) */
+.kpi[data-tono="alerta"] .kpi-numero {
+  color: var(--kpi-color);
+}
+.kpi-etiqueta {
+  font-size: 14px;
+  font-weight: 600;
+}
+.kpi-contexto {
+  font-size: 13px;
+  color: rgba(0, 0, 0, 0.62);
+}
+@media (prefers-reduced-motion: reduce) {
+  .kpi {
+    transition: none;
+  }
+  .kpi:hover {
+    transform: none;
+  }
+}
+
+/* los lotes por vencer del panel: icono de la categoria en un circulo pastel, el producto, la cantidad y cuando vence */
+.lista-lotes {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.lista-lotes-item {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 12px;
+  border: 1px solid var(--color-borde-suave);
+  border-radius: 12px;
+}
+.lista-lotes-textos {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+.lista-lotes-nombre {
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+.lista-lotes-textos strong {
+  font-variant-numeric: tabular-nums;
+}
+
+/* todos los valores iguales: sin barra, el nombre y el valor en una fila */
+.grafico-barras.sin-barras li {
+  grid-template-columns: 1fr auto;
+}
+/* en el celu las tarjetas son angostas (2 por fila): el icono arriba, asi el texto usa todo el ancho */
+@media (max-width: 575px) {
+  .kpi {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 8px;
+    padding: 14px;
+  }
+  .kpi-icono {
+    width: 36px;
+    height: 36px;
+    font-size: 17px;
+  }
+  .kpi-numero {
+    font-size: 26px;
+  }
+}
+/* el link de cada bloque ("Ver todas") no se corta en dos renglones */
+.seccion-encabezado > a {
+  flex: none;
+  white-space: nowrap;
+}
+
+/* ---------- listas compactas (Grilla con forma="lista" y FilaLista.tsx) ---------- */
+.lista-filas {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.fila-lista {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 14px;
+  background: #ffffff;
+  border: 1px solid var(--color-borde-suave);
+  border-radius: 12px;
+  transition: background-color 0.18s ease-out;
+}
+.fila-lista:hover {
+  background: color-mix(in srgb, var(--color-violeta) 5%, #ffffff);
+}
+.fila-lista-textos {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+h2.fila-lista-titulo {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.4;
+  color: var(--color-texto-marca);
+  overflow-wrap: anywhere;
+}
+.fila-lista-detalle {
+  font-size: 13px;
+  color: rgba(0, 0, 0, 0.62);
+}
+.fila-lista-etiqueta,
+.fila-lista-acciones {
+  flex: none;
+}
+/* en el celu la etiqueta baja abajo del titulo, asi el nombre tiene lugar */
+@media (max-width: 575px) {
+  .fila-lista {
+    flex-wrap: wrap;
+  }
+  .fila-lista-textos {
+    flex-basis: calc(100% - 100px);
+  }
+  .fila-lista-etiqueta {
+    order: 3;
+    width: 100%;
+    padding-left: 48px;
+  }
+}
+
+/* el icono de la categoria en su circulo pastel (CirculoCategoria.tsx) */
+.circulo-categoria {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  font-size: 16px;
+}
+
+/* el icono de personas al lado del numero de organizaciones */
+.cifra-icono {
+  margin-right: 8px;
+  font-size: 0.7em;
+  vertical-align: 0.15em;
+  opacity: 0.8;
+}
+
+/* ---------- la flecha para desplegar una fila (BotonExpandir.tsx) ---------- */
+.chevron {
+  transition: transform 0.18s ease-out;
+}
+.chevron-abierto {
+  transform: rotate(90deg);
+}
+@media (prefers-reduced-motion: reduce) {
+  .chevron {
+    transition: none;
+  }
+}
+
+/* ---------- los lotes por vencer arriba del stock (AvisoPorVencer.tsx) ---------- */
+.aviso-vencer {
+  margin-bottom: 20px;
+  padding: 16px;
+  border-radius: 12px;
+  background: color-mix(in srgb, #fff1e0 70%, #ffffff);
+  border: 1px solid #ffd8a8;
+}
+.aviso-vencer-titulo {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0 0 12px;
+  font-size: 15px;
+  font-weight: 600;
+  color: #ad4e00;
+}
+/* los recuadros en fila; si no entran, bajan */
+.aviso-vencer-lotes {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.aviso-lote {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 12px;
+  background: #ffffff;
+  border: 1px solid var(--color-borde-suave);
+  border-radius: 10px;
+}
+.aviso-lote-textos {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+.aviso-lote-nombre {
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+.aviso-lote-textos strong {
+  font-variant-numeric: tabular-nums;
+}
+.aviso-lote-pie {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 8px;
+  margin-top: 2px;
+}
+
+/* un Segmented en la barra (estados de entregas, vista de productos): si no entra en el celular, se desplaza adentro */
+.barra-herramientas .ant-segmented {
+  max-width: 100%;
+  overflow-x: auto;
+}
+/* los filtros no pueden ser mas anchos que la hoja (un item de flex por defecto crece hasta su contenido) */
+.barra-filtros {
+  min-width: 0;
+  max-width: 100%;
+}
+.barra-filtros > .ant-space-item {
+  min-width: 0;
+  max-width: 100%;
+}
+@media (max-width: 575px) {
+  /* en el celular, menos relleno en cada opcion asi entran las cuatro de entregas sin desplazar */
+  .barra-herramientas .ant-segmented-item-label {
+    padding-inline: 7px;
+  }
+}
+
+/* ---------- una tarjeta de algo q ya paso (ej campaña finalizada) ---------- */
+/* fondo gris y la fecha sin color; el texto sigue con su contraste (no uso opacity, q lo bajaria) */
+.tarjeta-apagada {
+  background: #faf9fc;
+  box-shadow: none;
+}
+.tarjeta-apagada .bloque-fecha {
+  filter: grayscale(1);
+}
+
+/* ---------- cuanto lleva una campaña en curso (ProgresoCampania.tsx) ---------- */
+.progreso-campania {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--color-texto-marca);
+}
+.progreso-campania .ant-progress {
+  margin: 0;
+}
+
+/* ---------- sombra de la barra al bajar la pagina (Layout.tsx) ---------- */
+/* arriba de todo la barra no la necesita; al bajar, separa la barra del contenido q pasa por abajo */
+.barra-superior {
+  transition: box-shadow 0.18s ease-out;
+}
+.barra-superior.con-sombra {
+  box-shadow: 0 2px 12px rgba(40, 20, 60, 0.25);
+}
+@media (prefers-reduced-motion: reduce) {
+  .barra-superior {
     transition: none;
   }
 }

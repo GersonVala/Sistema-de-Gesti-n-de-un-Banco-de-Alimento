@@ -89,18 +89,19 @@ describe("mientras se verifica la sesion guardada", () => {
 
 describe("con sesion", () => {
   it.each([
-    ["la coordinadora", coordinadora, "Panel del coordinador"],
+    ["la coordinadora", coordinadora, "Hola, Carla"],
     ["el voluntario", voluntario, "Donaciones recibidas"],
   ])("/ lleva a %s a su pantalla de inicio", async (_quien, usuario, texto) => {
     abrir("/", usuario);
 
-    expect(await screen.findByText(texto)).toBeInTheDocument();
+    // el titulo de la pantalla (el texto tambien aparece en la ruta "Donaciones / Donaciones recibidas")
+    expect(await screen.findByRole("heading", { level: 1, name: texto })).toBeInTheDocument();
   });
 
   it("si ya tiene sesion, el login lo manda adentro", async () => {
     abrir("/login", coordinadora);
 
-    expect(await screen.findByText("Panel del coordinador")).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { level: 1, name: "Hola, Carla" })).toBeInTheDocument();
   });
 
   it("existe la pantalla de stock", async () => {
@@ -125,6 +126,6 @@ describe("con sesion", () => {
     abrir("/panel", voluntario);
 
     expect(await screen.findByText("No tenés permiso para ver esta pantalla.")).toBeInTheDocument();
-    expect(screen.queryByText("Panel del coordinador")).not.toBeInTheDocument();
+    expect(screen.queryByRole("heading", { name: /^Hola, / })).not.toBeInTheDocument();
   });
 });

@@ -1,7 +1,9 @@
 // el stock: cuanto hay de cada producto, separando lo vencido (q no se puede entregar)
 // solo lectura y para todos: el stock cambia solo con donaciones y entregas
 import { useState } from "react";
-import { Alert, Input, Select, Space, Table, Typography } from "antd";
+import { Alert, Button, Input, Select, Table, Typography } from "antd";
+import { PlusOutlined } from "@ant-design/icons";
+import { useNavigate } from "react-router-dom";
 import EncabezadoPagina from "../components/EncabezadoPagina";
 import TagCategoria from "../components/TagCategoria";
 import Vacio from "../components/Vacio";
@@ -12,6 +14,8 @@ import { useListadoPaginado } from "../hooks/useListadoPaginado";
 import { useValorDemorado } from "../hooks/useValorDemorado";
 import { formatearCantidad, OPCIONES_CATEGORIA, type CategoriaProducto } from "../services/productos";
 import { listarStock, type FiltrosStock, type StockProducto } from "../services/stock";
+import BarraHerramientas from "../components/BarraHerramientas";
+import EsqueletoListado from "../components/EsqueletoListado";
 
 // afuera del componente para q sea siempre la misma funcion (lo pide useListadoPaginado)
 const cargarStock = async (filtros: FiltrosStock) => {
@@ -26,9 +30,16 @@ const COLUMNAS: TableColumnsType<StockProducto> = [
   {
     title: "Vencido",
     key: "vencido",
-    // en rojo para q se vea q hay q descartarlo. si no hay, un guion (y no "0 kg", q distrae)
+    // en rojo para q se vea q hay q descartarlo. si no hay, una raya gris (y no "0 kg", q distrae)
     render: (_, p) =>
-      p.vencido > 0 ? <Typography.Text type="danger">{formatearCantidad(p.vencido, p.unidadMedida)}</Typography.Text> : "-",
+      p.vencido > 0 ? (
+        <Typography.Text type="danger">{formatearCantidad(p.vencido, p.unidadMedida)}</Typography.Text>
+      ) : (
+        <span className="dato-faltante">
+          <span aria-hidden="true">—</span>
+          <span className="solo-lector">Nada vencido</span>
+        </span>
+      ),
   },
   {
     title: "Próximo vencimiento",
@@ -42,18 +53,26 @@ export default function Stock() {
   const [textoBusqueda, setTextoBusqueda] = useState("");
   const busqueda = useValorDemorado(textoBusqueda.trim(), 300);
   const listado = useListadoPaginado(cargarStock, { categoria, busqueda: busqueda || undefined });
+  const navigate = useNavigate();
 
   return (
     <>
       <EncabezadoPagina
         titulo="Stock"
         ilustracion="stock"
+        seccion="Donaciones"
+        // el stock sube con las donaciones: el atajo abre el formulario de la pantalla de donaciones
+        acciones={
+          <Button type="primary" icon={<PlusOutlined />} onClick={() => navigate("/donaciones", { state: { nuevo: true } })}>
+            Registrar donación
+          </Button>
+        }
       />
 
       <section className="hoja">
       <AvisoPorVencer />
 
-      <Space wrap className="hoja-filtros">
+      <BarraHerramientas total={listado.total} cargando={listado.cargando} textoTotal={(total) => (total === 1 ? "1 producto" : `${total} productos`)}>
         <Input.Search
           placeholder="Buscar por producto"
           aria-label="Buscar producto por nombre"
@@ -71,7 +90,7 @@ export default function Stock() {
           onChange={(valor) => setCategoria(valor)}
           style={{ width: 200 }}
         />
-      </Space>
+      </BarraHerramientas>
 
       {listado.error && (
         <Alert
@@ -89,14 +108,13 @@ export default function Stock() {
         scroll={{ x: "max-content" }}
         columns={COLUMNAS}
         dataSource={listado.items}
-        loading={listado.cargando}
-        locale={{ emptyText: <Vacio texto="No hay stock cargado" ayuda="El stock aparece al registrar donaciones." /> }}
+        loading={listado.cargando && listado.items.length > 0}
+        locale={{ emptyText: listado.cargando ? <EsqueletoListado forma="tabla" /> : <Vacio texto="No hay stock cargado" ayuda="El stock aparece al registrar donaciones." /> }}
         pagination={{
           current: listado.pagina,
           pageSize: listado.limite,
           total: listado.total,
           showSizeChanger: false,
-          showTotal: (total) => (total === 1 ? "1 producto" : `${total} productos`),
           onChange: (nueva) => listado.setPagina(nueva),
         }}
       />

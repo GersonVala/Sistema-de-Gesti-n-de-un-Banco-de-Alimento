@@ -2,11 +2,15 @@
 // cada fila se despliega y muestra de q lote sale cada producto
 // permisos: todos ven. el coordinador arma entregas y cambia el estado de las pendientes
 import { useState } from "react";
-import { Alert, Button, DatePicker, Popconfirm, Select, Space, Table, Tag } from "antd";
+import { useLocation } from "react-router-dom";
+import { Alert, Button, DatePicker, Segmented, Table } from "antd";
 import EncabezadoPagina from "../components/EncabezadoPagina";
 import Vacio from "../components/Vacio";
 import type { TableColumnsType } from "antd";
-import { CheckOutlined, CloseOutlined, PlusOutlined } from "@ant-design/icons";
+import { PlusOutlined } from "@ant-design/icons";
+import AccionesEntrega from "../components/AccionesEntrega";
+import BotonExpandir from "../components/BotonExpandir";
+import FechaCorta from "../components/FechaCorta";
 import FormularioEntrega from "../components/FormularioEntrega";
 import ItemsDeEntrega from "../components/ItemsDeEntrega";
 import SelectConBusqueda from "../components/SelectConBusqueda";
@@ -17,20 +21,17 @@ import {
   cambiarEstadoEntrega,
   ESTADO_ENTREGA,
   listarEntregas,
-  OPCIONES_ESTADO_ENTREGA,
   TEXTO_ESTADO_ENTREGA,
   type EstadoEntrega,
   type FiltrosEntregas,
   type ResumenEntrega,
 } from "../services/entregas";
 import { listarOrganizaciones, type Organizacion } from "../services/organizaciones";
-import { aFechaApi, formatearFecha } from "../utils/fechas";
-
-const COLOR_ESTADO: Record<EstadoEntrega, string> = {
-  PENDIENTE: "gold",
-  ENTREGADA: "green",
-  CANCELADA: "red",
-};
+import { aFechaApi } from "../utils/fechas";
+import { TONO_ESTADO_ENTREGA } from "../utils/colores";
+import Etiqueta from "../components/Etiqueta";
+import BarraHerramientas from "../components/BarraHerramientas";
+import EsqueletoListado from "../components/EsqueletoListado";
 
 // afuera del componente para q sean siempre las mismas funciones
 const cargarEntregas = async (filtros: FiltrosEntregas) => {
@@ -41,6 +42,14 @@ const buscarOrganizaciones = async (texto: string) =>
   (await listarOrganizaciones({ pagina: 1, limite: 20, ...(texto ? { busqueda: texto } : {}) })).organizaciones;
 const opcionOrganizacion = (o: Organizacion) => ({ value: o._id, label: o.nombre });
 
+// el filtro de estado, en plural (es "ver las pendientes"); "TODAS" = sin filtro
+const OPCIONES_ESTADO: { value: EstadoEntrega | "TODAS"; label: string }[] = [
+  { value: "TODAS", label: "Todas" },
+  { value: "PENDIENTE", label: "Pendientes" },
+  { value: "ENTREGADA", label: "Entregadas" },
+  { value: "CANCELADA", label: "Canceladas" },
+];
+
 export default function Entregas() {
   const { usuario } = useAuth();
   const esCoordinador = usuario?.rol === ROL.COORDINADOR;
@@ -49,7 +58,9 @@ export default function Entregas() {
   const [estado, setEstado] = useState<EstadoEntrega | undefined>(undefined);
   const [rango, setRango] = useState<{ desde: string; hasta: string } | undefined>(undefined);
   const listado = useListadoPaginado(cargarEntregas, { organizacion, estado, ...rango });
-  const [armando, setArmando] = useState(false);
+  // si llega desde un boton del panel ("Registrar donación", "Nueva entrega"), el formulario ya arranca abierto
+  const location = useLocation();
+  const [armando, setArmando] = useState(() => (location.state as { nuevo?: boolean } | null)?.nuevo === true);
 
   const cambiarEstado = async (entrega: ResumenEntrega, nuevo: "ENTREGADA" | "CANCELADA") => {
     try {
@@ -63,11 +74,11 @@ export default function Entregas() {
 
   const columnas: TableColumnsType<ResumenEntrega> = [
     { title: "Organización", key: "organizacion", render: (_, entrega) => entrega.organizacion.nombre },
-    { title: "Fecha", dataIndex: "fecha", render: (fecha: string) => formatearFecha(fecha) },
+    { title: "Fecha", dataIndex: "fecha", render: (fecha: string) => <FechaCorta fecha={fecha} /> },
     {
       title: "Estado",
       dataIndex: "estado",
-      render: (valor: EstadoEntrega) => <Tag color={COLOR_ESTADO[valor]}>{TEXTO_ESTADO_ENTREGA[valor]}</Tag>,
+      render: (valor: EstadoEntrega) => <Etiqueta tono={TONO_ESTADO_ENTREGA[valor]}>{TEXTO_ESTADO_ENTREGA[valor]}</Etiqueta>,
     },
     { title: "Productos", dataIndex: "cantidadProductos" },
     ...(esCoordinador
@@ -78,35 +89,11 @@ export default function Entregas() {
             // solo las pendientes: entregada y cancelada son estados finales
             render: (_: unknown, entrega: ResumenEntrega) =>
               entrega.estado === ESTADO_ENTREGA.PENDIENTE && (
-                <Space>
-                  <Popconfirm
-                    title="¿Marcar como entregada?"
-                    okText="Sí, marcar entregada"
-                    cancelText="No"
-                    onConfirm={() => cambiarEstado(entrega, "ENTREGADA")}
-                  >
-                    <Button size="small" icon={<CheckOutlined />} aria-label={`Marcar entregada a ${entrega.organizacion.nombre}`}>
-                      Marcar entregada
-                    </Button>
-                  </Popconfirm>
-                  <Popconfirm
-                    title="¿Cancelar la entrega?"
-                    description="Lo reservado vuelve al stock."
-                    okText="Sí, cancelar"
-                    cancelText="No"
-                    okButtonProps={{ danger: true }}
-                    onConfirm={() => cambiarEstado(entrega, "CANCELADA")}
-                  >
-                    <Button
-                      size="small"
-                      danger
-                      icon={<CloseOutlined />}
-                      aria-label={`Cancelar entrega a ${entrega.organizacion.nombre}`}
-                    >
-                      Cancelar
-                    </Button>
-                  </Popconfirm>
-                </Space>
+                <AccionesEntrega
+                  nombre={entrega.organizacion.nombre}
+                  onEntregada={() => cambiarEstado(entrega, "ENTREGADA")}
+                  onCancelar={() => cambiarEstado(entrega, "CANCELADA")}
+                />
               ),
           },
         ]
@@ -118,6 +105,7 @@ export default function Entregas() {
       <EncabezadoPagina
         titulo="Entregas"
         ilustracion="entregas"
+        seccion="Distribución"
         acciones={
       esCoordinador && (
         <Button type="primary" icon={<PlusOutlined />} onClick={() => setArmando(true)}>
@@ -128,7 +116,7 @@ export default function Entregas() {
       />
 
       <section className="hoja">
-      <Space wrap className="hoja-filtros">
+      <BarraHerramientas total={listado.total} cargando={listado.cargando} textoTotal={(total) => (total === 1 ? "1 entrega" : `${total} entregas`)}>
         <SelectConBusqueda
           buscar={buscarOrganizaciones}
           aOpcion={opcionOrganizacion}
@@ -139,14 +127,12 @@ export default function Entregas() {
           aria-label="Filtrar por organización"
           style={{ width: 260 }}
         />
-        <Select<EstadoEntrega>
+        {/* los estados a la vista: se pasa de uno a otro con un toque (es el mismo filtro q antes) */}
+        <Segmented<EstadoEntrega | "TODAS">
           aria-label="Filtrar por estado"
-          placeholder="Todos los estados"
-          allowClear
-          options={OPCIONES_ESTADO_ENTREGA}
-          value={estado}
-          onChange={(valor) => setEstado(valor)}
-          style={{ width: 180 }}
+          options={OPCIONES_ESTADO}
+          value={estado ?? "TODAS"}
+          onChange={(valor) => setEstado(valor === "TODAS" ? undefined : valor)}
         />
         <DatePicker.RangePicker
           format="DD/MM/YYYY"
@@ -155,7 +141,7 @@ export default function Entregas() {
             setRango(fechas?.[0] && fechas[1] ? { desde: aFechaApi(fechas[0]), hasta: aFechaApi(fechas[1]) } : undefined)
           }
         />
-      </Space>
+      </BarraHerramientas>
 
       {listado.error && (
         <Alert
@@ -169,19 +155,27 @@ export default function Entregas() {
       )}
 
       <Table
-        locale={{ emptyText: <Vacio texto="No hay entregas para mostrar" ayuda="Si filtraste por estado o fechas, probá sacando el filtro." /> }}
+        locale={{ emptyText: listado.cargando ? <EsqueletoListado forma="tabla" /> : <Vacio texto="No hay entregas para mostrar" ayuda="Si filtraste por estado o fechas, probá sacando el filtro." /> }}
         rowKey="_id"
         scroll={{ x: "max-content" }}
         columns={columnas}
         dataSource={listado.items}
-        loading={listado.cargando}
-        expandable={{ expandedRowRender: (entrega) => <ItemsDeEntrega id={entrega._id} /> }}
+        loading={listado.cargando && listado.items.length > 0}
+        expandable={{
+          expandedRowRender: (entrega) => <ItemsDeEntrega id={entrega._id} />,
+          expandIcon: ({ expanded, onExpand, record }) => (
+            <BotonExpandir
+              abierto={expanded}
+              texto={`los productos de ${record.organizacion.nombre}`}
+              onClick={(e) => onExpand(record, e)}
+            />
+          ),
+        }}
         pagination={{
           current: listado.pagina,
           pageSize: listado.limite,
           total: listado.total,
           showSizeChanger: false,
-          showTotal: (total) => (total === 1 ? "1 entrega" : `${total} entregas`),
           onChange: (nueva) => listado.setPagina(nueva),
         }}
       />

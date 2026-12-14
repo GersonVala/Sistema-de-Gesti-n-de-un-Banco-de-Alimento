@@ -2,16 +2,17 @@
 // la pantalla no guarda "todos los donantes": guarda q pagina, q tipo y q busqueda se esta mirando,
 // y cada vez q cambia alguna de esas cosas le pide al back esa pagina (eso lo hace useListadoPaginado)
 import { useState } from "react";
-import { Alert, Button, Input, Select, Space, Tag, Typography } from "antd";
+import { Alert, Button, Input, Select, Typography } from "antd";
 import EncabezadoPagina from "../components/EncabezadoPagina";
 import AccionesRegistro from "../components/AccionesRegistro";
 import Dato from "../components/Dato";
 import Grilla from "../components/Grilla";
 import Iniciales from "../components/Iniciales";
+import Etiqueta from "../components/Etiqueta";
 import Tarjeta from "../components/Tarjeta";
 import { COLORES } from "../configs/tema";
 import Vacio from "../components/Vacio";
-import { MailOutlined, PhoneOutlined, PlusOutlined } from "@ant-design/icons";
+import { MailOutlined, PhoneOutlined, PlusOutlined, ShopOutlined, UserOutlined } from "@ant-design/icons";
 import FormularioDonante from "../components/FormularioDonante";
 import { useAuth } from "../hooks/useAuth";
 import { useListadoPaginado } from "../hooks/useListadoPaginado";
@@ -27,6 +28,7 @@ import {
   type FiltrosDonantes,
   type TipoDonante,
 } from "../services/donantes";
+import BarraHerramientas from "../components/BarraHerramientas";
 
 // como pedir una pagina de donantes, en el formato q espera useListadoPaginado ({ items, total })
 // esta AFUERA del componente para q sea siempre la misma funcion (si no, el hook pediria en cada render)
@@ -75,6 +77,7 @@ export default function Donantes() {
       <EncabezadoPagina
         titulo="Donantes"
         ilustracion="donantes"
+        seccion="Donaciones"
         acciones={
       <Button type="primary" icon={<PlusOutlined />} onClick={() => setFormulario({})}>
         Nuevo donante
@@ -84,7 +87,7 @@ export default function Donantes() {
 
       <section className="hoja">
       {/* filtros. al cambiar cualquiera, el hook vuelve a la pagina 1 */}
-      <Space wrap className="hoja-filtros">
+      <BarraHerramientas total={listado.total} cargando={listado.cargando} textoTotal={(total) => (total === 1 ? "1 donante" : `${total} donantes`)}>
         <Input.Search
           placeholder="Buscar por nombre"
           aria-label="Buscar donante por nombre"
@@ -102,7 +105,7 @@ export default function Donantes() {
           onChange={(valor) => setTipo(valor)}
           style={{ width: 180 }}
         />
-      </Space>
+      </BarraHerramientas>
 
       {listado.error && (
         <Alert
@@ -125,18 +128,23 @@ export default function Donantes() {
         pagina={listado.pagina}
         limite={listado.limite}
         onPagina={listado.setPagina}
-        textoTotal={(total) => (total === 1 ? "1 donante" : `${total} donantes`)}
         vacio={<Vacio texto="No hay donantes para mostrar" ayuda="Si buscaste o filtraste, probá sacando el filtro." />}
         anchoMinimo={260}
       >
         {(donante) => (
           <Tarjeta
-            titulo={donante.nombre}
+            // en una linea: si no entra, termina en "..." y el nombre completo aparece al pasar el mouse
+            titulo={<Typography.Text ellipsis={{ tooltip: donante.nombre }}>{donante.nombre}</Typography.Text>}
             marca={<Iniciales nombre={donante.nombre} {...COLOR_INICIALES[donante.tipo]} />}
-            etiqueta={
-              <Tag color={donante.tipo === TIPO_DONANTE.EMPRESA ? "blue" : "green"}>{TEXTO_TIPO_DONANTE[donante.tipo]}</Tag>
+            subtitulo={
+              <Etiqueta
+                tono={donante.tipo === TIPO_DONANTE.EMPRESA ? "violeta" : "amarillo"}
+                icono={donante.tipo === TIPO_DONANTE.EMPRESA ? <ShopOutlined aria-hidden="true" /> : <UserOutlined aria-hidden="true" />}
+              >
+                {TEXTO_TIPO_DONANTE[donante.tipo]}
+              </Etiqueta>
             }
-              acciones={
+              menu={
                 esCoordinador && (
                   <AccionesRegistro
                     nombre={donante.nombre}
@@ -148,9 +156,12 @@ export default function Donantes() {
               }
           >
             {/* email y telefono son opcionales: si faltan, se dice (asi no parece q se perdio el dato) */}
-            <Dato icono={<MailOutlined />}>{donante.email ?? <Typography.Text type="secondary">Sin email</Typography.Text>}</Dato>
-            <Dato icono={<PhoneOutlined />}>
-              {donante.telefono ?? <Typography.Text type="secondary">Sin teléfono</Typography.Text>}
+            {/* se pueden tocar: abren el correo o llaman (en el tel: solo los numeros) */}
+            <Dato icono={<MailOutlined />} faltante="Sin email">
+              {donante.email && <a href={`mailto:${donante.email}`}>{donante.email}</a>}
+            </Dato>
+            <Dato icono={<PhoneOutlined />} faltante="Sin teléfono">
+              {donante.telefono && <a href={`tel:${donante.telefono.replace(/[^\d+]/g, "")}`}>{donante.telefono}</a>}
             </Dato>
           </Tarjeta>
         )}

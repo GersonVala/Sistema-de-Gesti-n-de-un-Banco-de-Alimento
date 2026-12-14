@@ -3,6 +3,7 @@
 // la usan las pantallas con useListadoPaginado: le pasan la pagina, el total y q dibujar por cada item
 import type { CSSProperties, ReactNode } from "react";
 import { Pagination, Spin } from "antd";
+import EsqueletoListado from "./EsqueletoListado";
 
 interface GrillaProps<T> {
   // el nombre de la lista para el lector de pantalla (ej "Organizaciones")
@@ -14,11 +15,12 @@ interface GrillaProps<T> {
   pagina: number;
   limite: number;
   onPagina: (pagina: number) => void;
-  textoTotal: (total: number) => string;
   // lo q se muestra si no hay nada (ej <Vacio />)
   vacio: ReactNode;
   // ancho minimo de cada recuadro: entran tantas columnas como quepan
   anchoMinimo?: number;
+  // "grilla" (recuadros) o "lista" (renglones compactos): cambia solo como se acomodan
+  forma?: "grilla" | "lista";
   children: (item: T) => ReactNode;
 }
 
@@ -31,22 +33,38 @@ export default function Grilla<T>({
   pagina,
   limite,
   onPagina,
-  textoTotal,
   vacio,
   anchoMinimo = 280,
+  forma = "grilla",
   children,
 }: GrillaProps<T>) {
+  const lista = (elementos: T[], nombre: string) => (
+    <ul
+      aria-label={nombre}
+      className={forma === "lista" ? "lista-filas" : "grilla"}
+      style={{ "--grilla-min": `${anchoMinimo}px` } as CSSProperties}
+    >
+      {/* --i: el orden de cada recuadro, para q entren uno atras del otro (ver .grilla en index.css) */}
+      {elementos.map((item, i) => (
+        <li key={clave(item)} style={{ "--i": Math.min(i, 12) } as CSSProperties}>
+          {children(item)}
+        </li>
+      ))}
+    </ul>
+  );
+
+  // la primera carga (todavia sin nada): recuadros esqueleto con la forma de las tarjetas
+  if (cargando && items.length === 0) {
+    return <EsqueletoListado forma={forma === "lista" ? "tabla" : "tarjetas"} anchoMinimo={anchoMinimo} />;
+  }
+
   return (
     <Spin spinning={cargando}>
-      {items.length === 0 && !cargando ? (
+      {items.length === 0 ? (
         vacio
       ) : (
         // ul + li: el lector de pantalla anuncia "lista, 10 elementos"
-        <ul aria-label={etiqueta} className="grilla" style={{ "--grilla-min": `${anchoMinimo}px` } as CSSProperties}>
-          {items.map((item) => (
-            <li key={clave(item)}>{children(item)}</li>
-          ))}
-        </ul>
+        lista(items, etiqueta)
       )}
       {total > 0 && (
         <Pagination
@@ -56,7 +74,6 @@ export default function Grilla<T>({
           pageSize={limite}
           total={total}
           showSizeChanger={false}
-          showTotal={textoTotal}
           onChange={(nueva) => onPagina(nueva)}
         />
       )}

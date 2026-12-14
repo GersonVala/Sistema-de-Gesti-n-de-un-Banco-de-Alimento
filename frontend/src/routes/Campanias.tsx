@@ -1,7 +1,7 @@
 // campañas de recoleccion: paginado y filtrado por el back (useListadoPaginado)
 // permisos: el coordinador ve todas y las maneja. el voluntario ve SOLO las suyas ("Mis campañas") y no edita
 import { useState } from "react";
-import { Alert, Button, Flex, Input, Select, Space, Tag, Typography } from "antd";
+import { Alert, Button, Flex, Input, Select, Tag } from "antd";
 import EncabezadoPagina from "../components/EncabezadoPagina";
 import AccionesRegistro from "../components/AccionesRegistro";
 import BloqueFecha from "../components/BloqueFecha";
@@ -11,6 +11,7 @@ import Tarjeta from "../components/Tarjeta";
 import Vacio from "../components/Vacio";
 import { CalendarOutlined, EnvironmentOutlined, PlusOutlined, TeamOutlined } from "@ant-design/icons";
 import FormularioCampania from "../components/FormularioCampania";
+import ProgresoCampania from "../components/ProgresoCampania";
 import { useAuth } from "../hooks/useAuth";
 import { useListadoPaginado } from "../hooks/useListadoPaginado";
 import { useValorDemorado } from "../hooks/useValorDemorado";
@@ -26,13 +27,9 @@ import {
   type FiltrosCampanias,
 } from "../services/campanias";
 import { formatearFecha } from "../utils/fechas";
-
-// "default" = gris en antd
-const COLOR_ESTADO: Record<EstadoCampania, string> = {
-  PROXIMA: "blue",
-  EN_CURSO: "green",
-  FINALIZADA: "default",
-};
+import { TONO_ESTADO_CAMPANIA } from "../utils/colores";
+import Etiqueta from "../components/Etiqueta";
+import BarraHerramientas from "../components/BarraHerramientas";
 
 // afuera del componente para q sea siempre la misma funcion (lo pide useListadoPaginado)
 const cargarCampanias = async (filtros: FiltrosCampanias) => {
@@ -44,6 +41,9 @@ const cargarCampanias = async (filtros: FiltrosCampanias) => {
 function textoFechas({ fechaInicio, fechaFin }: Campania): string {
   return fechaInicio === fechaFin ? formatearFecha(fechaInicio) : `${formatearFecha(fechaInicio)} al ${formatearFecha(fechaFin)}`;
 }
+
+// en q orden se muestran: lo q esta pasando ahora primero, lo q ya paso al final
+const ORDEN_ESTADO: Record<EstadoCampania, number> = { EN_CURSO: 0, PROXIMA: 1, FINALIZADA: 2 };
 
 export default function Campanias() {
   const { usuario } = useAuth();
@@ -67,6 +67,8 @@ export default function Campanias() {
   };
 
   const sinFiltros = !estado && !busqueda;
+  // ordeno la pagina q mando el back (no pido nada nuevo). sort es estable: adentro de cada estado queda el orden del back
+  const ordenadas = [...listado.items].sort((a, b) => ORDEN_ESTADO[estadoCampania(a)] - ORDEN_ESTADO[estadoCampania(b)]);
 
   return (
     <>
@@ -83,7 +85,7 @@ export default function Campanias() {
       />
 
       <section className="hoja">
-      <Space wrap className="hoja-filtros">
+      <BarraHerramientas total={listado.total} cargando={listado.cargando} textoTotal={(total) => (total === 1 ? "1 campaña" : `${total} campañas`)}>
         <Input.Search
           placeholder="Buscar por nombre"
           aria-label="Buscar campaña por nombre"
@@ -101,7 +103,7 @@ export default function Campanias() {
           onChange={(valor) => setEstado(valor)}
           style={{ width: 180 }}
         />
-      </Space>
+      </BarraHerramientas>
 
       {listado.error && (
         <Alert
@@ -117,14 +119,13 @@ export default function Campanias() {
 
       <Grilla
         etiqueta="Campañas"
-        items={listado.items}
+        items={ordenadas}
         clave={(campania) => campania._id}
         cargando={listado.cargando}
         total={listado.total}
         pagina={listado.pagina}
         limite={listado.limite}
         onPagina={listado.setPagina}
-        textoTotal={(total) => (total === 1 ? "1 campaña" : `${total} campañas`)}
         vacio={
           !esCoordinador && sinFiltros ? (
             <Vacio texto="No estás asignado a ninguna campaña" ayuda="Cuando un coordinador te asigne a una, aparece acá." />
@@ -136,13 +137,14 @@ export default function Campanias() {
       >
         {(campania) => (
           <Tarjeta
+            apagada={estadoCampania(campania) === "FINALIZADA"}
             titulo={campania.nombre}
             subtitulo={campania.descripcion}
             marca={<BloqueFecha fecha={campania.fechaInicio} />}
             etiqueta={
-              <Tag color={COLOR_ESTADO[estadoCampania(campania)]}>{TEXTO_ESTADO_CAMPANIA[estadoCampania(campania)]}</Tag>
+              <Etiqueta tono={TONO_ESTADO_CAMPANIA[estadoCampania(campania)]}>{TEXTO_ESTADO_CAMPANIA[estadoCampania(campania)]}</Etiqueta>
             }
-              acciones={
+              menu={
                 esCoordinador && (
                   <AccionesRegistro
                     nombre={campania.nombre}
@@ -155,10 +157,11 @@ export default function Campanias() {
           >
             <Dato icono={<EnvironmentOutlined />}>{campania.lugar}</Dato>
             <Dato icono={<CalendarOutlined />}>{textoFechas(campania)}</Dato>
-            <Dato icono={<TeamOutlined />}>
-              {campania.voluntarios.length === 0 ? (
-                <Typography.Text type="secondary">Sin voluntarios</Typography.Text>
-              ) : (
+            {estadoCampania(campania) === "EN_CURSO" && (
+              <ProgresoCampania fechaInicio={campania.fechaInicio} fechaFin={campania.fechaFin} />
+            )}
+            <Dato icono={<TeamOutlined />} faltante="Sin voluntarios">
+              {campania.voluntarios.length > 0 && (
                 <Flex wrap gap={4}>
                   {campania.voluntarios.map((voluntario) => (
                     <Tag key={voluntario._id}>{voluntario.nombre}</Tag>

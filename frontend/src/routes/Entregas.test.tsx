@@ -62,13 +62,14 @@ const detalle: DetalleEntrega = {
   ],
 };
 
-function dibujarComo(rol: Rol) {
+// estado: lo q manda otra pantalla al navegar (ej el panel con { nuevo: true })
+function dibujarComo(rol: Rol, estado?: unknown) {
   vi.mocked(useAuth).mockReturnValue({
     usuario: { _id: "u1", nombre: "Ana", email: "ana@mail.com", rol },
     cargando: false,
   } as ValorAuth);
   render(
-    <MemoryRouter>
+    <MemoryRouter initialEntries={[{ pathname: "/entregas", state: estado }]}>
       <Entregas />
     </MemoryRouter>,
   );
@@ -99,7 +100,8 @@ describe("listado", () => {
     dibujarComo("VOLUNTARIO");
     await listadoListo();
 
-    expect(within(fila("Comedor Los Pibes")).getByText("20/12/2026")).toBeInTheDocument();
+    // la fecha corta ("20 dic"), con la completa en el tooltip
+    expect(fila("Comedor Los Pibes").querySelector("time")).toHaveAttribute("title", "20/12/2026");
     expect(within(fila("Comedor Los Pibes")).getByText("Pendiente")).toBeInTheDocument();
     expect(within(fila("Comedor Los Pibes")).getByText("2")).toBeInTheDocument();
     expect(within(fila("Merendero Rayito")).getByText("Entregada")).toBeInTheDocument();
@@ -110,8 +112,8 @@ describe("listado", () => {
     const user = dibujarComo("VOLUNTARIO");
     await listadoListo();
 
-    await user.click(screen.getByLabelText("Filtrar por estado"));
-    await user.click(await screen.findByTitle("Cancelada"));
+    // los estados a la vista (no en un desplegable): se cambia de uno a otro con un toque
+    await user.click(screen.getByText("Canceladas"));
 
     await waitFor(() => expect(ultimoPedido()).toEqual({ pagina: 1, limite: 10, estado: "CANCELADA" }));
   });
@@ -120,7 +122,7 @@ describe("listado", () => {
     const user = dibujarComo("VOLUNTARIO");
     await listadoListo();
 
-    await user.click(within(fila("Comedor Los Pibes")).getByLabelText(/expand/i));
+    await user.click(within(fila("Comedor Los Pibes")).getByRole("button", { name: "Ver los productos de Comedor Los Pibes" }));
 
     const filaArroz = (await screen.findByText("Arroz")).closest("tr")!;
     expect(obtenerEntrega).toHaveBeenCalledWith("e1");
@@ -136,7 +138,7 @@ describe("permisos y estados", () => {
 
     expect(screen.queryByText("Nueva entrega")).toBeNull();
     expect(screen.queryByLabelText(/^Marcar entregada/)).toBeNull();
-    expect(screen.queryByLabelText(/^Cancelar entrega/)).toBeNull();
+    expect(screen.queryByLabelText(/^Más acciones de/)).toBeNull();
   });
 
   it("el coordinador puede crear, y cambiar el estado solo de las pendientes", async () => {
@@ -145,7 +147,7 @@ describe("permisos y estados", () => {
 
     expect(screen.getByText("Nueva entrega")).toBeInTheDocument();
     expect(screen.getAllByLabelText(/^Marcar entregada/)).toHaveLength(1);
-    expect(screen.getAllByLabelText(/^Cancelar entrega/)).toHaveLength(1);
+    expect(screen.getAllByLabelText(/^Más acciones de/)).toHaveLength(1);
     expect(within(fila("Merendero Rayito")).queryByLabelText(/^Marcar entregada/)).toBeNull();
   });
 
@@ -168,10 +170,18 @@ describe("permisos y estados", () => {
     const user = dibujarComo("COORDINADOR");
     await listadoListo();
 
-    await user.click(screen.getByLabelText("Cancelar entrega a Comedor Los Pibes"));
+    await user.click(screen.getByLabelText("Más acciones de Comedor Los Pibes"));
+    await user.click(await screen.findByRole("menuitem", { name: "Cancelar entrega" }));
     await user.click(await screen.findByText("Sí, cancelar"));
 
     expect(cambiarEstadoEntrega).toHaveBeenCalledWith("e1", "CANCELADA");
     expect(await screen.findByText("La entrega ya está cancelada y no se puede cambiar")).toBeInTheDocument();
+  });
+
+  it("si llega desde el boton del panel, el formulario de nueva entrega ya esta abierto", async () => {
+    dibujarComo("COORDINADOR", { nuevo: true });
+
+    const modal = await screen.findByRole("dialog");
+    expect(within(modal).getByText("Nueva entrega")).toBeInTheDocument();
   });
 });

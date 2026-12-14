@@ -9,6 +9,7 @@ import type { ValorAuth } from "../context/AuthContext";
 import type { Rol } from "../services/auth";
 import { eliminarCampania, listarCampanias, type Campania } from "../services/campanias";
 import { errorDelBack } from "../test/errores";
+import { elegirAccion } from "../test/acciones";
 
 vi.mock("../services/campanias", async (original) => ({
   ...(await original<typeof import("../services/campanias")>()),
@@ -17,6 +18,12 @@ vi.mock("../services/campanias", async (original) => ({
   listarVoluntarios: vi.fn().mockResolvedValue([]),
 }));
 vi.mock("../hooks/useAuth", () => ({ useAuth: vi.fn() }));
+
+// un dia contado desde hoy (en Argentina), en el formato del back
+function diaDesdeHoy(n: number) {
+  const hoy = new Intl.DateTimeFormat("en-CA", { timeZone: "America/Argentina/Buenos_Aires" }).format(new Date());
+  return new Date(new Date(`${hoy}T00:00:00.000Z`).getTime() + n * 86_400_000).toISOString();
+}
 
 // fechas lejanas: el estado no depende del dia en q se corre el test
 const colecta: Campania = {
@@ -37,6 +44,15 @@ const vieja: Campania = {
   lugar: "Plaza Flores",
   fechaInicio: "2020-07-01T00:00:00.000Z",
   fechaFin: "2020-07-01T00:00:00.000Z",
+  voluntarios: [],
+};
+// en curso: empezo hace 2 dias y termina en 2 (va por el dia 3 de 5)
+const enCurso: Campania = {
+  _id: "c3",
+  nombre: "Colecta en la escuela",
+  lugar: "Escuela N° 12",
+  fechaInicio: diaDesdeHoy(-2),
+  fechaFin: diaDesdeHoy(2),
   voluntarios: [],
 };
 
@@ -86,6 +102,23 @@ describe("listado", () => {
     expect(within(fila("Colecta de invierno")).getByText("Sin voluntarios")).toBeInTheDocument();
   });
 
+  it("ordena la pagina por estado en una sola grilla: primero las en curso, despues las proximas y al final las finalizadas", async () => {
+    vi.mocked(listarCampanias).mockResolvedValue({ campanias: [colecta, vieja, enCurso], total: 3, pagina: 1, limite: 10 });
+    dibujarComo("COORDINADOR");
+    await listadoListo();
+
+    // una sola lista (asi la grilla se llena de punta a punta, sin huecos por seccion)
+    expect(screen.getAllByRole("list", { name: "Campañas" })).toHaveLength(1);
+    const titulos = screen.getAllByRole("article").map((tarjeta) => within(tarjeta).getByRole("heading").textContent);
+    expect(titulos).toEqual(["Colecta en la escuela", "Colecta en el club", "Colecta de invierno"]);
+    // la en curso dice en q dia va
+    expect(within(fila("Colecta en la escuela")).getByText("Día 3 de 5")).toBeInTheDocument();
+    expect(within(fila("Colecta en el club")).queryByText(/^Día /)).toBeNull();
+    // la finalizada queda apagada (ya no hay nada q hacer con ella)
+    expect(fila("Colecta de invierno")).toHaveClass("tarjeta-apagada");
+    expect(fila("Colecta en el club")).not.toHaveClass("tarjeta-apagada");
+  });
+
   it("filtrar por estado se lo pide al back", async () => {
     const user = dibujarComo("COORDINADOR");
     await listadoListo();
@@ -104,8 +137,7 @@ describe("permisos", () => {
 
     expect(screen.getByText("Mis campañas")).toBeInTheDocument();
     expect(screen.queryByText("Nueva campaña")).toBeNull();
-    expect(screen.queryByLabelText(/^Editar /)).toBeNull();
-    expect(screen.queryByLabelText(/^Borrar /)).toBeNull();
+    expect(screen.queryByLabelText(/^Acciones de /)).toBeNull();
   });
 
   it("si el voluntario no esta en ninguna, se lo dice", async () => {
@@ -121,8 +153,7 @@ describe("permisos", () => {
 
     expect(screen.getByText("Campañas")).toBeInTheDocument();
     expect(screen.getByText("Nueva campaña")).toBeInTheDocument();
-    expect(screen.getAllByLabelText(/^Editar /)).toHaveLength(2);
-    expect(screen.getAllByLabelText(/^Borrar /)).toHaveLength(2);
+    expect(screen.getAllByLabelText(/^Acciones de /)).toHaveLength(2);
   });
 
   it("borrar pide confirmacion, avisa al back y recarga; si falla muestra el error", async () => {
@@ -130,8 +161,8 @@ describe("permisos", () => {
     const user = dibujarComo("COORDINADOR");
     await listadoListo();
 
-    await user.click(screen.getByLabelText("Borrar Colecta en el club"));
-    await user.click(await screen.findByText("Sí, borrar"));
+    await elegirAccion(user, screen.getByLabelText("Acciones de Colecta en el club"), "Eliminar");
+    await user.click(await screen.findByText("Sí, eliminar"));
 
     expect(eliminarCampania).toHaveBeenCalledWith("c1");
     expect(await screen.findByText("No existe la campaña")).toBeInTheDocument();
@@ -141,7 +172,7 @@ describe("permisos", () => {
     const user = dibujarComo("COORDINADOR");
     await listadoListo();
 
-    await user.click(screen.getByLabelText("Editar Colecta en el club"));
+    await elegirAccion(user, screen.getByLabelText("Acciones de Colecta en el club"), "Editar");
 
     const modal = await screen.findByRole("dialog");
     expect(within(modal).getByText("Editar campaña")).toBeInTheDocument();

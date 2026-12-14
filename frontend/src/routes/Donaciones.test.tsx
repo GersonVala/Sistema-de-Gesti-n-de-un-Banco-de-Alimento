@@ -67,13 +67,14 @@ const detalle: DetalleDonacion = {
   ],
 };
 
-function dibujar() {
+// estado: lo q manda otra pantalla al navegar (ej el panel con { nuevo: true })
+function dibujar(estado?: unknown) {
   vi.mocked(useAuth).mockReturnValue({
     usuario: { _id: "u1", nombre: "Ana", email: "ana@mail.com", rol: "VOLUNTARIO" },
     cargando: false,
   } as ValorAuth);
   render(
-    <MemoryRouter>
+    <MemoryRouter initialEntries={[{ pathname: "/donaciones", state: estado }]}>
       <Donaciones />
     </MemoryRouter>,
   );
@@ -103,7 +104,8 @@ describe("listado", () => {
     await listadoListo();
 
     const fila = screen.getByText("Almacén Don Pedro").closest("tr")!;
-    expect(within(fila).getByText("28/11/2026")).toBeInTheDocument();
+    // la fecha corta ("28 nov"), con la completa en el tooltip
+    expect(fila.querySelector("time")).toHaveAttribute("title", "28/11/2026");
     expect(within(fila).getByText("2")).toBeInTheDocument();
     expect(within(fila).getByText("Vence en 2 días")).toBeInTheDocument();
     expect(within(screen.getByText("María Fernández").closest("tr")!).getByText("Vencido")).toBeInTheDocument();
@@ -128,7 +130,7 @@ describe("listado", () => {
     await listadoListo();
 
     const fila = screen.getByText("Almacén Don Pedro").closest("tr")!;
-    await user.click(within(fila).getByRole("button", { name: /expand/i }));
+    await user.click(within(fila).getByRole("button", { name: "Ver los lotes de Almacén Don Pedro" }));
 
     expect(await screen.findByText("Arroz")).toBeInTheDocument();
     expect(obtenerDonacion).toHaveBeenCalledWith("d1");
@@ -148,5 +150,12 @@ describe("listado", () => {
     const modal = await screen.findByRole("dialog");
     expect(within(modal).getByText("Registrar donación")).toBeInTheDocument();
     expect(within(modal).getByRole("combobox", { name: "Donante" })).toBeInTheDocument();
+  });
+
+  it("si llega desde el boton del panel, el formulario ya esta abierto", async () => {
+    dibujar({ nuevo: true });
+
+    const modal = await screen.findByRole("dialog");
+    expect(within(modal).getByText("Registrar donación")).toBeInTheDocument();
   });
 });

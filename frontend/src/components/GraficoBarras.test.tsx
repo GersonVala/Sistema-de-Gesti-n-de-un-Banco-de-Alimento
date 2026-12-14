@@ -36,3 +36,16 @@ describe("GraficoBarras", () => {
     expect(container.querySelector<HTMLElement>(".grafico-barras-relleno")!.style.width).toBe("0%");
   });
 });
+
+describe("GraficoBarras con todos los valores iguales", () => {
+  it("no dibuja barras (todas al 100% no dicen nada): queda la lista con el valor", () => {
+    const iguales = [
+      { clave: "a", nombre: "Comedor Los Pibes", valor: 2 },
+      { clave: "b", nombre: "Hogar Santa Ana", valor: 2 },
+    ];
+    const { container } = render(<GraficoBarras etiqueta="Organizaciones" datos={iguales} textoValor={(v) => `${v} entregas`} />);
+
+    expect(container.querySelector(".grafico-barras-pista")).toBeNull();
+    expect(within(screen.getByText("Hogar Santa Ana").closest("li")!).getByText("2 entregas")).toBeInTheDocument();
+  });
+});

@@ -1,10 +1,12 @@
-// editar y borrar un registro, con la pregunta antes de borrar
-// antes estaba copiado igual en donantes, organizaciones y productos: ahora se escribe una sola vez
-import { Button, Popconfirm, Space } from "antd";
-import { DeleteOutlined, EditOutlined } from "@ant-design/icons";
+// editar y eliminar un registro, adentro de un menu "⋯": las acciones no le ganan al contenido de la tarjeta
+// eliminar pide confirmacion (Popconfirm) antes de avisar
+// el boton dice de quien son las acciones ("Acciones de Arroz"): el lector de pantalla no oye "Acciones" diez veces
+// el Popconfirm lo abro yo (open) cuando se elige "Eliminar": el menu se cierra y la pregunta aparece sobre el "⋯"
+import { useState } from "react";
+import { Button, Dropdown, Popconfirm, type MenuProps } from "antd";
+import { DeleteOutlined, EditOutlined, MoreOutlined } from "@ant-design/icons";
 
 interface AccionesRegistroProps {
-  // para los aria-label: el lector de pantalla dice "Editar Arroz" y no "Editar" diez veces
   nombre: string;
   preguntaBorrar: string;
   onEditar: () => void;
@@ -12,24 +14,44 @@ interface AccionesRegistroProps {
   onBorrar: () => void | Promise<void>;
 }
 
+// los iconos van ocultos para el lector de pantalla: si no, antd les pone su nombre en ingles y se oye "edit Editar"
+const OPCIONES: MenuProps["items"] = [
+  { key: "editar", label: "Editar", icon: <EditOutlined aria-hidden="true" /> },
+  { key: "eliminar", label: "Eliminar", icon: <DeleteOutlined aria-hidden="true" />, danger: true },
+];
+
 export default function AccionesRegistro({ nombre, preguntaBorrar, onEditar, onBorrar }: AccionesRegistroProps) {
+  const [confirmando, setConfirmando] = useState(false);
+
+  const elegir: MenuProps["onClick"] = ({ key }) => {
+    if (key === "editar") onEditar();
+    else setConfirmando(true);
+  };
+
+  const confirmar = async () => {
+    try {
+      await onBorrar();
+    } finally {
+      setConfirmando(false);
+    }
+  };
+
   return (
-    <Space>
-      <Button size="small" icon={<EditOutlined />} aria-label={`Editar ${nombre}`} onClick={onEditar}>
-        Editar
-      </Button>
-      <Popconfirm
-        title={preguntaBorrar}
-        description="Esta acción no se puede deshacer."
-        okText="Sí, borrar"
-        cancelText="Cancelar"
-        okButtonProps={{ danger: true }}
-        onConfirm={onBorrar}
-      >
-        <Button size="small" danger icon={<DeleteOutlined />} aria-label={`Borrar ${nombre}`}>
-          Borrar
-        </Button>
-      </Popconfirm>
-    </Space>
+    <Popconfirm
+      open={confirmando}
+      // solo se cierra desde aca (afuera o Cancelar): abrirlo es cosa del menu
+      onOpenChange={(abierto) => !abierto && setConfirmando(false)}
+      title={preguntaBorrar}
+      description="Esta acción no se puede deshacer."
+      okText="Sí, eliminar"
+      cancelText="Cancelar"
+      okButtonProps={{ danger: true }}
+      onConfirm={confirmar}
+      onCancel={() => setConfirmando(false)}
+    >
+      <Dropdown menu={{ items: OPCIONES, onClick: elegir }} trigger={["click"]} placement="bottomRight" destroyOnHidden>
+        <Button type="text" icon={<MoreOutlined />} aria-label={`Acciones de ${nombre}`} />
+      </Dropdown>
+    </Popconfirm>
   );
 }
