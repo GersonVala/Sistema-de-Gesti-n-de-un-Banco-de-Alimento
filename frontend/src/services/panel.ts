@@ -2,7 +2,7 @@
 import { api } from "./api";
 import type { EstadoEntrega } from "./entregas";
 import type { CategoriaProducto } from "./productos";
-import type { LotePorVencer } from "./stock";
+import type { LotePorVencer, StockProducto } from "./stock";
 
 // una entrega pendiente, con su organizacion (sin los items: eso esta en la pantalla de entregas)
 export interface EntregaProxima {
@@ -26,6 +26,8 @@ export interface ResumenPanel {
   organizacionesConMasEntregas: { nombre: string; entregas: number }[];
   // cuantos productos tienen algo para entregar en cada categoria (todas, las vacias en 0)
   productosPorCategoria: { categoria: CategoriaProducto; productos: number }[];
+  // el stock disponible: los primeros 10 productos por nombre (el mismo calculo q la pantalla de stock) y cuantos hay en total
+  stock: { productos: StockProducto[]; total: number };
 }
 
 export async function obtenerResumenPanel(): Promise<ResumenPanel> {

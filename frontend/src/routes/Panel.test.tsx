@@ -56,6 +56,15 @@ const resumen: ResumenPanel = {
     { categoria: "HIGIENE_Y_LIMPIEZA", productos: 2 },
     { categoria: "OTROS", productos: 0 },
   ],
+  stock: {
+    productos: [
+      { _id: "p1", nombre: "Arroz largo fino", categoria: "ALMACEN", unidadMedida: "KG", disponible: 128.5, vencido: 0, proximoVencimiento: dia(180) },
+      { _id: "p3", nombre: "Fideos secos", categoria: "ALMACEN", unidadMedida: "KG", disponible: 40, vencido: 0, proximoVencimiento: dia(90) },
+      // todo vencido: 0 para entregar, y lo vencido a la vista (hay q descartarlo)
+      { _id: "p4", nombre: "Manzanas", categoria: "FRUTAS_Y_VERDURAS", unidadMedida: "KG", disponible: 0, vencido: 4, proximoVencimiento: null },
+    ],
+    total: 14,
+  },
 };
 
 // la pantalla a la q lleva un boton: muestra a donde llego y q le mandaron
@@ -163,11 +172,58 @@ describe("Panel", () => {
     expect(fila("Leche larga vida").querySelector(".circulo-categoria svg")).not.toBeNull();
   });
 
-  it("ya no repite el stock (esta en su pantalla): en su lugar van los graficos con los datos del back", async () => {
+  it("muestra el stock disponible de cada producto con su unidad, lo vencido aparte, y cuantos productos hay en total", async () => {
+    dibujar();
+
+    const stock = await screen.findByRole("list", { name: "Stock disponible" });
+    const arroz = within(stock).getByText("Arroz largo fino").closest("li")!;
+    expect(within(arroz).getByText("128,5 kg")).toBeVisible();
+    expect(within(arroz).queryByText(/vencid/i)).toBeNull();
+    const manzanas = within(stock).getByText("Manzanas").closest("li")!;
+    expect(within(manzanas).getByText("0 kg")).toBeVisible();
+    expect(within(manzanas).getByText("Vencido: 4 kg")).toBeVisible();
+    // muestra 3 de 14: lo dice, asi no parece q hay solo 3
+    expect(within(stock.closest("section")!).getByText("Mostrando 3 de 14")).toBeInTheDocument();
+  });
+
+  it("cada lista de arriba muestra hasta 5, dice cuantos hay en total y tiene 'Ver más' a su pantalla", async () => {
+    const lotes = Array.from({ length: 7 }, (_, i) => ({ ...resumen.lotesPorVencer[0]!, _id: `l${i}`, producto: { ...leche, _id: `p${i}`, nombre: `Producto ${i}` } }));
+    vi.mocked(obtenerResumenPanel).mockResolvedValue({ ...resumen, lotesPorVencer: lotes });
+    dibujar();
+
+    const lista = await screen.findByRole("list", { name: "Lotes que vencen en 7 días" });
+    expect(within(lista).getAllByRole("listitem")).toHaveLength(5);
+    expect(within(lista.closest("section")!).getByText("Mostrando 5 de 7")).toBeInTheDocument();
+    // el indicador de arriba sigue contando todos (no los 5 q se ven). se mira solo el valor final (el q lee el lector de pantalla):
+    // el texto del indicador dice "En los próximos 7 días" y un "7" ahi haria pasar el test igual
+    await waitFor(() => expect(indicador("Lotes por vencer").querySelector(".kpi-numero .solo-lector")).toHaveTextContent(/^7$/));
+
+    // los tres "Ver más", cada uno dice a donde va (el lector de pantalla lee el nombre, no solo "Ver más")
+    expect(screen.getByRole("link", { name: "Ver más entregas pendientes" })).toHaveAttribute("href", "/entregas");
+    expect(screen.getByRole("link", { name: "Ver más stock disponible" })).toHaveAttribute("href", "/stock");
+    expect(screen.getByRole("link", { name: "Ver más lotes por vencer" })).toHaveAttribute("href", "/stock");
+    expect(screen.getByRole("link", { name: "Ver más entregas pendientes" })).toHaveTextContent("Ver más");
+  });
+
+  it("si se ven todos, no dice 'Mostrando'", async () => {
+    dibujar();
+
+    const lista = await screen.findByRole("list", { name: "Próximas entregas pendientes" });
+    expect(within(lista).getAllByRole("listitem")).toHaveLength(3);
+    expect(within(lista.closest("section")!).queryByText(/^Mostrando/)).toBeNull();
+  });
+
+  it("si no hay nada en stock, lo dice", async () => {
+    vi.mocked(obtenerResumenPanel).mockResolvedValue({ ...resumen, stock: { productos: [], total: 0 } });
+    dibujar();
+
+    expect(await screen.findByText("No hay stock cargado")).toBeInTheDocument();
+  });
+
+  it("los graficos muestran los datos del back", async () => {
     dibujar();
 
     await screen.findByText("Comedor La Esperanza", { selector: ".grafico-barras-nombre" });
-    expect(screen.queryByRole("heading", { name: "Stock disponible" })).toBeNull();
 
     // por mes: los numeros tambien en una tabla para el lector de pantalla
     const tabla = screen.getByRole("table", { name: "Donaciones y entregas por mes" });

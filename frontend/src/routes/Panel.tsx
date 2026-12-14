@@ -37,7 +37,8 @@ function TagCuando({ fecha }: { fecha: string }) {
 
 interface SeccionPanelProps {
   titulo: string;
-  link: ReactNode;
+  // link a la pantalla completa, arriba a la derecha (los bloques con "Ver más" abajo no lo usan)
+  link?: ReactNode;
   // una aclaracion de q cuenta el grafico (ej "Últimos 6 meses"): va pegada al grafico, no en otro lado
   nota?: string;
   children: ReactNode;
@@ -56,6 +57,22 @@ function SeccionPanel({ titulo, link, nota, children }: SeccionPanelProps) {
       {nota && <Typography.Paragraph type="secondary">{nota}</Typography.Paragraph>}
       {children}
     </section>
+  );
+}
+
+// cuantos muestra cada lista de arriba (entregas, stock, lotes): el resto esta en su pantalla
+const EN_PANEL = 5;
+
+// el pie de las listas de arriba: cuantos se ven de cuantos hay (si no se ven todos) y "Ver más" a su pantalla
+// el aria-label dice a donde va: tres links "Ver más" iguales confundirian al lector de pantalla
+function VerMas({ mostrando, total, destino, que }: { mostrando: number; total: number; destino: string; que: string }) {
+  return (
+    <div className="panel-ver-mas">
+      {total > mostrando && <Typography.Text type="secondary">{`Mostrando ${mostrando} de ${total}`}</Typography.Text>}
+      <Link to={destino} aria-label={`Ver más ${que}`}>
+        Ver más
+      </Link>
+    </div>
   );
 }
 
@@ -168,15 +185,16 @@ export default function Panel() {
               />
             )}
 
+            {/* la fila de arriba: lo q la consigna pide para el panel (proximas entregas, stock disponible y lo q vence pronto) */}
             <Row gutter={[16, 16]}>
-              <Col xs={24} lg={16}>
-                <SeccionPanel titulo="Próximas entregas pendientes" link={<Link to="/entregas">Ver todas</Link>}>
+              <Col xs={24} lg={8}>
+                <SeccionPanel titulo="Próximas entregas pendientes">
                   {/* una agenda: cada entrega con su fecha de calendario, a quien va y cuanto falta */}
                   {cargando ? (
                     <Skeleton active paragraph={{ rows: 3 }} />
                   ) : resumen?.proximasEntregas.length ? (
                     <ul className="lista-entregas" aria-label="Próximas entregas pendientes">
-                      {resumen.proximasEntregas.map((entrega) => (
+                      {resumen.proximasEntregas.slice(0, EN_PANEL).map((entrega) => (
                         <li key={entrega._id} className="lista-entregas-item">
                           <BloqueFecha fecha={entrega.fecha} />
                           <Iniciales nombre={entrega.organizacion.nombre} fondo={TONOS.violeta.fondo} color={TONOS.violeta.texto} tamano={32} />
@@ -192,16 +210,58 @@ export default function Panel() {
                   ) : (
                     <Vacio texto="No hay entregas pendientes" />
                   )}
+                  {resumen && (
+                    <VerMas
+                      mostrando={Math.min(resumen.proximasEntregas.length, EN_PANEL)}
+                      total={resumen.entregasPendientes}
+                      destino="/entregas"
+                      que="entregas pendientes"
+                    />
+                  )}
                 </SeccionPanel>
               </Col>
               <Col xs={24} lg={8}>
-                <SeccionPanel titulo="Lotes que vencen en 7 días" link={<Link to="/stock">Ver stock</Link>}>
+                <SeccionPanel titulo="Stock disponible">
+                  {/* cuanto hay para entregar de cada producto, con su unidad (no se ordena por cantidad: kilos y litros no se comparan) */}
+                  {cargando ? (
+                    <Skeleton active paragraph={{ rows: 3 }} />
+                  ) : resumen?.stock.productos.length ? (
+                    <ul className="lista-lotes" aria-label="Stock disponible">
+                      {resumen.stock.productos.slice(0, EN_PANEL).map((producto) => (
+                        <li key={producto._id} className="lista-lotes-item">
+                          <CirculoCategoria categoria={producto.categoria} />
+                          <div className="lista-lotes-textos">
+                            <span className="lista-lotes-nombre">{producto.nombre}</span>
+                            <strong>{formatearCantidad(producto.disponible, producto.unidadMedida)}</strong>
+                          </div>
+                          {/* lo vencido no se puede entregar: aparte y en rojo, para q se vea q hay q descartarlo */}
+                          {producto.vencido > 0 && (
+                            <Etiqueta tono="rojo">{`Vencido: ${formatearCantidad(producto.vencido, producto.unidadMedida)}`}</Etiqueta>
+                          )}
+                        </li>
+                      ))}
+                    </ul>
+                  ) : (
+                    <Vacio texto="No hay stock cargado" />
+                  )}
+                  {resumen && (
+                    <VerMas
+                      mostrando={Math.min(resumen.stock.productos.length, EN_PANEL)}
+                      total={resumen.stock.total}
+                      destino="/stock"
+                      que="stock disponible"
+                    />
+                  )}
+                </SeccionPanel>
+              </Col>
+              <Col xs={24} lg={8}>
+                <SeccionPanel titulo="Lotes que vencen en 7 días">
                   {/* alertas: el icono de la categoria, el producto, cuanto queda (lo importante, en negrita) y cuando vence */}
                   {cargando ? (
                     <Skeleton active paragraph={{ rows: 3 }} />
                   ) : resumen?.lotesPorVencer.length ? (
                     <ul className="lista-lotes" aria-label="Lotes que vencen en 7 días">
-                      {resumen.lotesPorVencer.map((lote) => {
+                      {resumen.lotesPorVencer.slice(0, EN_PANEL).map((lote) => {
                         return (
                           <li key={lote._id} className="lista-lotes-item">
                             <CirculoCategoria categoria={lote.producto.categoria} />
@@ -216,6 +276,14 @@ export default function Panel() {
                     </ul>
                   ) : (
                     <Vacio texto="Ningún lote vence esta semana" />
+                  )}
+                  {resumen && (
+                    <VerMas
+                      mostrando={Math.min(resumen.lotesPorVencer.length, EN_PANEL)}
+                      total={resumen.lotesPorVencer.length}
+                      destino="/stock"
+                      que="lotes por vencer"
+                    />
                   )}
                 </SeccionPanel>
               </Col>
