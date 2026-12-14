@@ -18,6 +18,8 @@ const UN_DIA = 24 * 60 * 60 * 1000;
 const dia = (n: number) => new Date(hoyEnArgentina().getTime() + n * UN_DIA);
 // el primer dia del mes actual (en Argentina)
 const primeroDelMes = () => new Date(`${hoyEnArgentina().toISOString().slice(0, 7)}-01T00:00:00.000Z`);
+// "AAAA-MM" de una fecha de calendario
+const mesDe = (fecha: Date) => fecha.toISOString().slice(0, 7);
 
 async function cargar() {
   const arroz = await Producto.create({ nombre: "Arroz", categoria: "ALMACEN", unidadMedida: "KG" });
@@ -91,18 +93,78 @@ describe("GET /api/panel", () => {
     expect(entregas[0].items).toBeUndefined();
   });
 
-  it("trae los lotes por vencer en 7 dias y el stock (sin lo vencido)", async () => {
+  it("trae los lotes por vencer en 7 dias (y ya no el stock: eso esta en su pantalla)", async () => {
     await cargar();
 
     const res = await request(app).get(URL).set("Authorization", COORDINADOR);
 
-    const { lotesPorVencer, stock } = res.body.resumen;
+    const { lotesPorVencer } = res.body.resumen;
     expect(lotesPorVencer).toHaveLength(1);
     expect(lotesPorVencer[0]).toMatchObject({ producto: { nombre: "Leche" }, diasRestantes: 2 });
-    expect(stock.map((p: { nombre: string; disponible: number }) => [p.nombre, p.disponible])).toEqual([
-      ["Arroz", 10],
-      ["Leche", 4],
-      ["Manzanas", 0],
+    expect(res.body.resumen.stock).toBeUndefined();
+  });
+
+  it("donaciones y entregas hechas por mes: los ultimos 6 meses, del mas viejo al actual, con los meses en 0", async () => {
+    await cargar();
+
+    const res = await request(app).get(URL).set("Authorization", COORDINADOR);
+
+    const porMes = res.body.resumen.porMes;
+    expect(porMes).toHaveLength(6);
+    expect(porMes.at(-1)).toEqual({ mes: mesDe(primeroDelMes()), donaciones: 2, entregas: 1 });
+    // el mes pasado: la donacion del dia anterior al primero. las entregas pendientes o canceladas no cuentan
+    const mesPasado = new Date(primeroDelMes().getTime() - UN_DIA);
+    expect(porMes.at(-2)).toEqual({ mes: mesDe(mesPasado), donaciones: 1, entregas: 0 });
+    expect(porMes.slice(0, 4).every((m: { donaciones: number; entregas: number }) => m.donaciones === 0 && m.entregas === 0)).toBe(
+      true,
+    );
+    // ordenados y seguidos (ej "2026-07" ... "2026-12")
+    expect([...porMes.map((m: { mes: string }) => m.mes)].sort()).toEqual(porMes.map((m: { mes: string }) => m.mes));
+  });
+
+  it("las organizaciones con mas entregas hechas en los ultimos 6 meses: las 5 primeras, de mayor a menor", async () => {
+    const item = [{ lote: new Types.ObjectId(), cantidad: 1 }];
+    const nombres = ["Hogar", "Comedor", "Merendero", "Club", "Parroquia", "Escuela"];
+    const orgs = await Organizacion.create(nombres.map((nombre) => ({ nombre, direccion: "Calle 1", personasAsistidas: 10 })));
+    // Hogar 1, Comedor 6, Merendero 3, Club 2, Parroquia 4, Escuela 5 entregas hechas
+    const cantidades = [1, 6, 3, 2, 4, 5];
+    await Entrega.create(
+      orgs.flatMap((org, i) => Array.from({ length: cantidades[i]! }, () => ({ organizacion: org._id, fecha: dia(-3), estado: "ENTREGADA" as const, items: item }))),
+    );
+    // no cuentan: las pendientes, las canceladas y las de hace mas de 6 meses
+    await Entrega.create([
+      { organizacion: orgs[0]!._id, fecha: dia(1), estado: "PENDIENTE", items: item },
+      { organizacion: orgs[0]!._id, fecha: dia(-3), estado: "CANCELADA", items: item },
+      { organizacion: orgs[0]!._id, fecha: dia(-3), estado: "CANCELADA", items: item },
+      { organizacion: orgs[0]!._id, fecha: dia(-400), estado: "ENTREGADA", items: item },
+      { organizacion: orgs[0]!._id, fecha: dia(-400), estado: "ENTREGADA", items: item },
+    ]);
+
+    const res = await request(app).get(URL).set("Authorization", COORDINADOR);
+
+    expect(res.body.resumen.organizacionesConMasEntregas).toEqual([
+      { nombre: "Comedor", entregas: 6 },
+      { nombre: "Escuela", entregas: 5 },
+      { nombre: "Parroquia", entregas: 4 },
+      { nombre: "Merendero", entregas: 3 },
+      { nombre: "Club", entregas: 2 },
+    ]);
+  });
+
+  it("cuantos productos tienen stock en cada categoria: todas, en el orden del catalogo (las vacias en 0)", async () => {
+    await cargar();
+
+    const res = await request(app).get(URL).set("Authorization", COORDINADOR);
+
+    // arroz (almacen) y leche (lacteos). las manzanas estan vencidas: no suman
+    expect(res.body.resumen.productosPorCategoria).toEqual([
+      { categoria: "ALMACEN", productos: 1 },
+      { categoria: "LACTEOS", productos: 1 },
+      { categoria: "FRUTAS_Y_VERDURAS", productos: 0 },
+      { categoria: "CARNES", productos: 0 },
+      { categoria: "BEBIDAS", productos: 0 },
+      { categoria: "HIGIENE_Y_LIMPIEZA", productos: 0 },
+      { categoria: "OTROS", productos: 0 },
     ]);
   });
 
@@ -116,7 +178,13 @@ describe("GET /api/panel", () => {
       solicitudesPendientes: 0,
       proximasEntregas: [],
       lotesPorVencer: [],
-      stock: [],
+      porMes: res.body.resumen.porMes,
+      organizacionesConMasEntregas: [],
+      productosPorCategoria: res.body.resumen.productosPorCategoria,
     });
+    expect(res.body.resumen.porMes.every((m: { donaciones: number; entregas: number }) => m.donaciones === 0 && m.entregas === 0)).toBe(
+      true,
+    );
+    expect(res.body.resumen.productosPorCategoria.every((c: { productos: number }) => c.productos === 0)).toBe(true);
   });
 });

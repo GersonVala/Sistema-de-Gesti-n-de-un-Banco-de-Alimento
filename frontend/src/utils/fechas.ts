@@ -13,10 +13,6 @@ export function formatearFecha(iso: string): string {
   return new Date(iso).toLocaleDateString("es-AR", { timeZone: "UTC", day: "2-digit", month: "2-digit", year: "numeric" });
 }
 
-// la fecha de hoy escrita larga, ej: "martes, 9 de diciembre" (la usa la banda del panel)
-export function hoyEnTexto(): string {
-  return new Date().toLocaleDateString("es-AR", { weekday: "long", day: "numeric", month: "long" });
-}
 
 // el dia de hoy en Argentina a las 00:00 UTC (igual q el back, asi se pueden restar)
 // "en-CA" es solo un truco para q el formato salga como AAAA-MM-DD
@@ -63,4 +59,23 @@ export function formatearFechaHora(iso: string): string {
   }).formatToParts(new Date(iso));
   const parte = (tipo: Intl.DateTimeFormatPartTypes) => partes.find((p) => p.type === tipo)?.value;
   return `${parte("day")}/${parte("month")}/${parte("year")} ${parte("hour")}:${parte("minute")}`;
+}
+
+// el dia y el mes corto de una fecha de calendario, para el "bloque de calendario" de las tarjetas
+// ej "2020-07-01T00:00:00.000Z" -> { dia: "1", mes: "jul" }. en UTC: es una fecha de calendario, no un momento
+const MESES_CORTOS = ["ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "sep", "oct", "nov", "dic"];
+export function partesDeFecha(iso: string): { dia: string; mes: string } {
+  const fecha = new Date(iso);
+  return { dia: String(fecha.getUTCDate()), mes: MESES_CORTOS[fecha.getUTCMonth()] };
+}
+
+// un mes "AAAA-MM" en texto: corto para el eje de un grafico ("jul") o largo para leerlo entero ("Julio 2026")
+const MESES_LARGOS = [
+  "Enero", "Febrero", "Marzo", "Abril", "Mayo", "Junio",
+  "Julio", "Agosto", "Septiembre", "Octubre", "Noviembre", "Diciembre",
+];
+export function textoMes(mes: string, forma: "corto" | "largo"): string {
+  const [anio, numero] = mes.split("-");
+  const indice = Number(numero) - 1;
+  return forma === "corto" ? MESES_CORTOS[indice]! : `${MESES_LARGOS[indice]} ${anio}`;
 }

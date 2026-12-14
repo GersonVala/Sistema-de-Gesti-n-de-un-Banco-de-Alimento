@@ -1,7 +1,8 @@
 // el resumen del panel del coordinador: un solo pedido al back trae todo
 import { api } from "./api";
 import type { EstadoEntrega } from "./entregas";
-import type { LotePorVencer, StockProducto } from "./stock";
+import type { CategoriaProducto } from "./productos";
+import type { LotePorVencer } from "./stock";
 
 // una entrega pendiente, con su organizacion (sin los items: eso esta en la pantalla de entregas)
 export interface EntregaProxima {
@@ -19,7 +20,12 @@ export interface ResumenPanel {
   solicitudesPendientes: number;
   proximasEntregas: EntregaProxima[];
   lotesPorVencer: LotePorVencer[];
-  stock: StockProducto[];
+  // los ultimos 6 meses ("AAAA-MM"), del mas viejo al actual: donaciones recibidas y entregas hechas
+  porMes: { mes: string; donaciones: number; entregas: number }[];
+  // las 5 organizaciones q mas entregas recibieron en esos 6 meses, de mayor a menor
+  organizacionesConMasEntregas: { nombre: string; entregas: number }[];
+  // cuantos productos tienen algo para entregar en cada categoria (todas, las vacias en 0)
+  productosPorCategoria: { categoria: CategoriaProducto; productos: number }[];
 }
 
 export async function obtenerResumenPanel(): Promise<ResumenPanel> {

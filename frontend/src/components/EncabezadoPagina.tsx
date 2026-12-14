@@ -1,4 +1,4 @@
-// el encabezado de cada pantalla: banda violeta de borde a borde con el titulo, q hay en la pantalla,
+// el encabezado de cada pantalla: banda violeta de borde a borde con el titulo,
 // las acciones (ej "Nuevo donante") y el dibujo de la seccion en dorado
 // lo de abajo (la "hoja" blanca con la tabla) se monta un poco encima de la banda (ver .hoja en index.css)
 import type { CSSProperties, ReactNode } from "react";
@@ -8,8 +8,6 @@ import { COLORES, ESPACIO_PAGINA } from "../configs/tema";
 
 interface EncabezadoPaginaProps {
   titulo: ReactNode;
-  // una oracion q explique q hay en la pantalla
-  descripcion: ReactNode;
   ilustracion: NombreIlustracion;
   // botones a la derecha del titulo
   acciones?: ReactNode;
@@ -22,7 +20,7 @@ const TEMA_BANDA = {
   token: { colorPrimary: COLORES.dorado, colorTextLightSolid: COLORES.textoOscuro },
 };
 
-export default function EncabezadoPagina({ titulo, descripcion, ilustracion, acciones, children }: EncabezadoPaginaProps) {
+export default function EncabezadoPagina({ titulo, ilustracion, acciones, children }: EncabezadoPaginaProps) {
   // index.css no lee tema.ts: le paso los colores y el espacio como variables de CSS
   const variables = {
     "--banda-fondo": COLORES.violeta,
@@ -38,7 +36,6 @@ export default function EncabezadoPagina({ titulo, descripcion, ilustracion, acc
           <Typography.Title level={1} className="encabezado-titulo">
             {titulo}
           </Typography.Title>
-          <Typography.Paragraph className="encabezado-descripcion">{descripcion}</Typography.Paragraph>
           {acciones && (
             <ConfigProvider theme={TEMA_BANDA}>
               <div className="encabezado-acciones">{acciones}</div>

@@ -56,7 +56,7 @@ describe("listado", () => {
     dibujarComo("VOLUNTARIO");
     await listadoListo();
 
-    const filaArroz = screen.getByText("Arroz").closest("tr")!;
+    const filaArroz = screen.getByText("Arroz").closest("article")!;
     expect(within(filaArroz).getByText("Almacén")).toBeInTheDocument();
     expect(within(filaArroz).getByText("Kilos")).toBeInTheDocument();
     expect(screen.getByText("2 productos")).toBeInTheDocument();

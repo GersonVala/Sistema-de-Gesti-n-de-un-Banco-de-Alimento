@@ -117,7 +117,6 @@ export default function Entregas() {
     <>
       <EncabezadoPagina
         titulo="Entregas"
-        descripcion={"Lo que sale del depósito hacia cada organización. El stock se reserva al armar la entrega."}
         ilustracion="entregas"
         acciones={
       esCoordinador && (

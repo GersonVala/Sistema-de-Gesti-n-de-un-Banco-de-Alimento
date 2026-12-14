@@ -8,9 +8,13 @@ export const COLORES = {
   violeta: "#704797", // color principal del sitio (contraste con blanco 6.9, pasa WCAG AA)
   violetaOscuro: "#583088", // el violeta mas oscuro del logo, para el menu lateral
   dorado: "#e0b840", // el anillo del logo
+  // el dorado de los graficos: el del logo sobre blanco no llega al contraste minimo para una barra (3:1),
+  // este es el mismo tono mas oscuro (validado con el script de paletas: contraste, daltonismo y separacion con el violeta)
+  doradoGrafico: "#a8821a",
   magenta: "#cd265f", // botones rojos del sitio, lo uso para errores y para borrar
   verde: "#769e5d",
   turquesa: "#66b5ad",
+  blanco: "#ffffff",
   textoOscuro: "rgba(0, 0, 0, 0.88)", // el mismo color de texto q usa antd por defecto
 } as const;
 
