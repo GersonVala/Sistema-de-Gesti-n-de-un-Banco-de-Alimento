@@ -58,6 +58,7 @@ export async function resumen() {
     entregasPorMes,
     organizacionesConMasEntregas,
     categorias,
+    stock,
   ] = await Promise.all([
       // productos distintos con algo para entregar (lo vencido no cuenta)
       Lote.distinct("producto", { cantidadDisponible: { $gt: 0 }, fechaVencimiento: { $gte: hoy } }).then((ids) => ids.length),
@@ -91,6 +92,8 @@ export async function resumen() {
         { $unwind: "$producto" },
         { $group: { _id: "$producto.categoria", productos: { $sum: 1 } } },
       ]),
+      // el stock disponible: la primera pagina del listado de stock (mismo calculo: lo vencido no cuenta como disponible)
+      stockService.listar({}, { pagina: 1, limite: FILAS, salto: 0 }),
     ]);
 
   // de "lo q hay" a "un valor por cada mes / categoria": los q no aparecen van en 0
@@ -113,5 +116,6 @@ export async function resumen() {
       categoria,
       productos: productosDe.get(categoria) ?? 0,
     })),
+    stock: { productos: stock.stock, total: stock.total },
   };
 }

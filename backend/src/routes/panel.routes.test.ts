@@ -93,7 +93,7 @@ describe("GET /api/panel", () => {
     expect(entregas[0].items).toBeUndefined();
   });
 
-  it("trae los lotes por vencer en 7 dias (y ya no el stock: eso esta en su pantalla)", async () => {
+  it("trae los lotes por vencer en 7 dias", async () => {
     await cargar();
 
     const res = await request(app).get(URL).set("Authorization", COORDINADOR);
@@ -101,7 +101,36 @@ describe("GET /api/panel", () => {
     const { lotesPorVencer } = res.body.resumen;
     expect(lotesPorVencer).toHaveLength(1);
     expect(lotesPorVencer[0]).toMatchObject({ producto: { nombre: "Leche" }, diasRestantes: 2 });
-    expect(res.body.resumen.stock).toBeUndefined();
+  });
+
+  it("trae el stock disponible de cada producto (el mismo calculo q la pantalla de stock), por nombre, con el total", async () => {
+    await cargar();
+
+    const res = await request(app).get(URL).set("Authorization", COORDINADOR);
+
+    const { stock } = res.body.resumen;
+    expect(stock.total).toBe(3);
+    // las manzanas estan todas vencidas: aparecen con 0 disponible y lo vencido aparte (hay q descartarlo)
+    expect(stock.productos.map((p: { nombre: string; disponible: number; vencido: number }) => [p.nombre, p.disponible, p.vencido])).toEqual([
+      ["Arroz", 10, 0],
+      ["Leche", 4, 0],
+      ["Manzanas", 0, 5],
+    ]);
+    expect(stock.productos[0]).toMatchObject({ categoria: "ALMACEN", unidadMedida: "KG" });
+  });
+
+  it("el stock del panel trae hasta 10 productos, aunque haya mas (el resto esta en la pantalla de stock)", async () => {
+    const productos = await Producto.insertMany(
+      Array.from({ length: 12 }, (_, i) => ({ nombre: `Producto ${String(i).padStart(2, "0")}`, categoria: "ALMACEN", unidadMedida: "KG" })),
+    );
+    await Lote.insertMany(
+      productos.map((p) => ({ donacion: new Types.ObjectId(), producto: p._id, cantidad: 1, cantidadDisponible: 1, fechaVencimiento: dia(30) })),
+    );
+
+    const res = await request(app).get(URL).set("Authorization", COORDINADOR);
+
+    expect(res.body.resumen.stock.productos).toHaveLength(10);
+    expect(res.body.resumen.stock.total).toBe(12);
   });
 
   it("donaciones y entregas hechas por mes: los ultimos 6 meses, del mas viejo al actual, con los meses en 0", async () => {
@@ -181,6 +210,7 @@ describe("GET /api/panel", () => {
       porMes: res.body.resumen.porMes,
       organizacionesConMasEntregas: [],
       productosPorCategoria: res.body.resumen.productosPorCategoria,
+      stock: { productos: [], total: 0 },
     });
     expect(res.body.resumen.porMes.every((m: { donaciones: number; entregas: number }) => m.donaciones === 0 && m.entregas === 0)).toBe(
       true,

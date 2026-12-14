@@ -1336,3 +1336,24 @@ h2.fila-lista-titulo {
     transition: none;
   }
 }
+
+/* ---------- el pie de las listas de arriba del panel: "Mostrando 5 de 14" y "Ver más" (Panel.tsx) ---------- */
+/* margin-top auto: el pie queda abajo de todo aunque la lista sea corta, asi los tres bloques terminan parejos
+   (para eso el bloque q lo tiene pasa a columna flex; los de los graficos quedan como estaban) */
+.panel-bloque:has(> .panel-ver-mas) {
+  display: flex;
+  flex-direction: column;
+}
+.panel-ver-mas {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 12px;
+  margin-top: auto;
+  padding-top: 12px;
+  font-size: 13px;
+}
+.panel-ver-mas .ant-typography {
+  margin-inline-end: auto;
+  font-size: 13px;
+}
