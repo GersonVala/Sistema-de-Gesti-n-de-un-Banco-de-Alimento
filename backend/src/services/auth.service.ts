@@ -23,7 +23,7 @@ export interface DatosToken {
 
 // arma el usuario publico a partir del documento de mongo, eligiendo campo por campo
 // (mas seguro q borrar la password: si mañana agrego un campo privado, no se filtra solo)
-function aUsuarioPublico(usuario: { _id: unknown; nombre: string; email: string; rol: Rol }): UsuarioPublico {
+export function aUsuarioPublico(usuario: { _id: unknown; nombre: string; email: string; rol: Rol }): UsuarioPublico {
   return { _id: String(usuario._id), nombre: usuario.nombre, email: usuario.email, rol: usuario.rol };
 }
 
@@ -41,11 +41,16 @@ export interface DatosRegistro {
 // registro publico: SIEMPRE crea VOLUNTARIO, el rol no se lee de lo q manda el cliente
 // (si lo leyera, cualquiera se registraria como coordinador desde postman)
 // si algun dato viene con otro tipo (ej un objeto en vez de texto), mongoose lo rechaza al validar -> 400
-export async function registrar(datos: DatosRegistro): Promise<UsuarioPublico> {
-  // la regla de letra y numero va aca y no en el modelo: el modelo ve el hash, no la contraseña real
-  if (typeof datos.password === "string" && !LETRA_Y_NUMERO.test(datos.password)) {
+// la regla de letra y numero va aca y no en el modelo: el modelo ve el hash, no la contraseña real
+// (la usan el registro y el alta de usuarios del coordinador)
+export function exigirLetraYNumero(password: unknown): void {
+  if (typeof password === "string" && !LETRA_Y_NUMERO.test(password)) {
     throw new ErrorHttp(400, "La contraseña tiene que tener al menos una letra y un número");
   }
+}
+
+export async function registrar(datos: DatosRegistro): Promise<UsuarioPublico> {
+  exigirLetraYNumero(datos.password);
 
   // el resto de las validaciones (obligatorios, formato de email, largo) las hace el modelo
   // y si el email ya existe, mongo tira el error 11000 -> el middleware responde 409

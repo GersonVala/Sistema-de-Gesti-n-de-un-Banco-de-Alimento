@@ -18,6 +18,7 @@ import Donaciones from "./routes/Donaciones";
 import Entregas from "./routes/Entregas";
 import Campanias from "./routes/Campanias";
 import Solicitudes from "./routes/Solicitudes";
+import Usuarios from "./routes/Usuarios";
 
 // aca estan TODAS las rutas de la app, es como el "mapa" del front
 // las rutas sin path (solo element) son "envoltorios": dibujan algo y adentro, en su <Outlet />, las hijas
@@ -59,6 +60,16 @@ export default function App() {
             element={
               <RequireRol roles={[ROL.COORDINADOR]}>
                 <Solicitudes />
+              </RequireRol>
+            }
+          />
+
+          {/* la gestion de usuarios: solo el coordinador da de alta y cambia roles */}
+          <Route
+            path="usuarios"
+            element={
+              <RequireRol roles={[ROL.COORDINADOR]}>
+                <Usuarios />
               </RequireRol>
             }
           />

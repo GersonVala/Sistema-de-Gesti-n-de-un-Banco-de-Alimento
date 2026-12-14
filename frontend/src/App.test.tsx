@@ -116,6 +116,12 @@ describe("con sesion", () => {
     expect(await screen.findByRole("heading", { level: 1, name: "Productos" })).toBeInTheDocument();
   });
 
+  it("el voluntario NO puede ver la gestion de usuarios", async () => {
+    abrir("/usuarios", voluntario);
+
+    expect(await screen.findByText("No tenés permiso para ver esta pantalla.")).toBeInTheDocument();
+  });
+
   it("el voluntario NO puede ver las solicitudes de contraseña", async () => {
     abrir("/solicitudes", voluntario);
 
