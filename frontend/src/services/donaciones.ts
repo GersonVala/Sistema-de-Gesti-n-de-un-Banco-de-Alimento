@@ -4,11 +4,18 @@ import { api } from "./api";
 import type { Donante } from "./donantes";
 import type { Producto } from "./productos";
 
+// la campaña en la q se recibio la donacion (si vino de una colecta): solo lo q hace falta mostrar
+export interface CampaniaDeDonacion {
+  _id: string;
+  nombre: string;
+}
+
 // asi viene cada donacion en el listado: con un RESUMEN de los lotes (los lotes enteros estan en el detalle)
 export interface ResumenDonacion {
   _id: string;
   donante: Donante;
   fechaIngreso: string;
+  campania?: CampaniaDeDonacion;
   cantidadLotes: number;
   proximoVencimiento: string | null;
 }
@@ -26,6 +33,7 @@ export interface DetalleDonacion {
   _id: string;
   donante: Donante;
   fechaIngreso: string;
+  campania?: CampaniaDeDonacion;
   lotes: LoteDonacion[];
 }
 
@@ -33,6 +41,7 @@ export interface FiltrosDonaciones {
   pagina: number;
   limite: number;
   donante?: string;
+  campania?: string;
   // fechas como las espera el back: AAAA-MM-DD
   desde?: string;
   hasta?: string;
@@ -55,10 +64,12 @@ export interface DatosLote {
 export interface DatosDonacion {
   donante: string;
   fechaIngreso: string;
+  // opcional: la colecta en la q se recibio
+  campania?: string;
   lotes: DatosLote[];
 }
 
-// GET /donaciones?pagina=1&limite=10&donante=<id>&desde=2026-11-01&hasta=2026-11-30
+// GET /donaciones?pagina=1&limite=10&donante=<id>&campania=<id>&desde=2026-11-01&hasta=2026-11-30
 export async function listarDonaciones(filtros: FiltrosDonaciones): Promise<PaginaDonaciones> {
   const { data } = await api.get<PaginaDonaciones>("/donaciones", { params: filtros });
   return data;

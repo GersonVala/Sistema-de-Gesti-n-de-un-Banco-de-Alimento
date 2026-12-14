@@ -7,6 +7,7 @@ import FormularioDonacion from "./FormularioDonacion";
 import { registrarDonacion } from "../services/donaciones";
 import { listarDonantes, type Donante } from "../services/donantes";
 import { listarProductos, type Producto } from "../services/productos";
+import { listarCampanias, type Campania } from "../services/campanias";
 import { errorDelBack } from "../test/errores";
 
 vi.mock("../services/donaciones", async (original) => ({
@@ -17,6 +18,10 @@ vi.mock("../services/donantes", async (original) => ({
   ...(await original<typeof import("../services/donantes")>()),
   listarDonantes: vi.fn(),
 }));
+vi.mock("../services/campanias", async (original) => ({
+  ...(await original<typeof import("../services/campanias")>()),
+  listarCampanias: vi.fn(),
+}));
 vi.mock("../services/productos", async (original) => ({
   ...(await original<typeof import("../services/productos")>()),
   listarProductos: vi.fn(),
@@ -25,6 +30,16 @@ vi.mock("../services/productos", async (original) => ({
 const pedro: Donante = { _id: "dn1", nombre: "Almacén Don Pedro", tipo: "EMPRESA" };
 const arroz: Producto = { _id: "p1", nombre: "Arroz", categoria: "ALMACEN", unidadMedida: "KG" };
 const jabon: Producto = { _id: "p3", nombre: "Jabón en pan", categoria: "HIGIENE_Y_LIMPIEZA", unidadMedida: "UNIDAD" };
+
+const club: Campania = {
+  _id: "c1",
+  nombre: "Colecta en el club",
+  lugar: "Club Villa Sur",
+  fechaInicio: "2020-01-01T00:00:00.000Z",
+  fechaFin: "2099-01-01T00:00:00.000Z",
+  voluntarios: [],
+};
+const hoy = () => dayjs().format("YYYY-MM-DD");
 
 const onGuardado = vi.fn();
 
@@ -57,6 +72,7 @@ beforeEach(() => {
   vi.mocked(listarDonantes).mockResolvedValue({ donantes: [pedro], total: 1, pagina: 1, limite: 20 });
   vi.mocked(listarProductos).mockResolvedValue({ productos: [arroz, jabon], total: 2, pagina: 1, limite: 20 });
   vi.mocked(registrarDonacion).mockResolvedValue({} as never);
+  vi.mocked(listarCampanias).mockResolvedValue({ campanias: [], total: 0, pagina: 1, limite: 50 });
 });
 
 afterEach(() => {
@@ -79,6 +95,39 @@ describe("FormularioDonacion", () => {
       }),
     );
     expect(onGuardado).toHaveBeenCalled();
+  });
+
+  it("ofrece las campañas activas el dia de ingreso y manda la elegida", async () => {
+    vi.mocked(listarCampanias).mockResolvedValue({ campanias: [club], total: 1, pagina: 1, limite: 50 });
+    const user = dibujar();
+    await waitFor(() => expect(listarCampanias).toHaveBeenCalledWith({ pagina: 1, limite: 50, fecha: hoy() }));
+
+    await elegir(user, "Donante", "Almacén Don Pedro");
+    await elegir(user, "Campaña", "Colecta en el club");
+    await completarLote(user, 1, "Arroz", "5", "30/06/2027");
+    await guardar(user);
+
+    await waitFor(() => expect(registrarDonacion).toHaveBeenCalled());
+    expect(vi.mocked(registrarDonacion).mock.lastCall?.[0]).toMatchObject({ campania: "c1" });
+  });
+
+  it("si se cambia la fecha a un dia en que la campaña elegida no estaba activa, la campaña se saca", async () => {
+    // hoy esta activa; el 01/12/2026 no hay ninguna
+    vi.mocked(listarCampanias).mockImplementation(async ({ fecha }) =>
+      fecha === hoy() ? { campanias: [club], total: 1, pagina: 1, limite: 50 } : { campanias: [], total: 0, pagina: 1, limite: 50 },
+    );
+    const user = dibujar();
+
+    await elegir(user, "Donante", "Almacén Don Pedro");
+    await elegir(user, "Campaña", "Colecta en el club");
+    await completarLote(user, 1, "Arroz", "5", "30/06/2027");
+    await user.clear(screen.getByLabelText("Fecha de ingreso"));
+    await user.type(screen.getByLabelText("Fecha de ingreso"), "01/12/2026{enter}");
+    await waitFor(() => expect(vi.mocked(listarCampanias).mock.lastCall?.[0].fecha).toBe("2026-12-01"));
+    await guardar(user);
+
+    await waitFor(() => expect(registrarDonacion).toHaveBeenCalled());
+    expect(vi.mocked(registrarDonacion).mock.lastCall?.[0]).not.toHaveProperty("campania");
   });
 
   it("muestra la unidad del producto elegido al lado de la cantidad", async () => {

@@ -1,6 +1,7 @@
 // campañas de recoleccion: paginado y filtrado por el back (useListadoPaginado)
 // permisos: el coordinador ve todas y las maneja. el voluntario ve SOLO las suyas ("Mis campañas") y no edita
 import { useState } from "react";
+import { Link } from "react-router-dom";
 import { Alert, Button, Flex, Input, Select, Tag } from "antd";
 import EncabezadoPagina from "../components/EncabezadoPagina";
 import AccionesRegistro from "../components/AccionesRegistro";
@@ -9,7 +10,7 @@ import Dato from "../components/Dato";
 import Grilla from "../components/Grilla";
 import Tarjeta from "../components/Tarjeta";
 import Vacio from "../components/Vacio";
-import { CalendarOutlined, EnvironmentOutlined, PlusOutlined, TeamOutlined } from "@ant-design/icons";
+import { CalendarOutlined, EnvironmentOutlined, ImportOutlined, PlusOutlined, TeamOutlined } from "@ant-design/icons";
 import FormularioCampania from "../components/FormularioCampania";
 import ProgresoCampania from "../components/ProgresoCampania";
 import { useAuth } from "../hooks/useAuth";
@@ -159,6 +160,18 @@ export default function Campanias() {
             <Dato icono={<CalendarOutlined />}>{textoFechas(campania)}</Dato>
             {estadoCampania(campania) === "EN_CURSO" && (
               <ProgresoCampania fechaInicio={campania.fechaInicio} fechaFin={campania.fechaFin} />
+            )}
+            {campania.cantidadDonaciones !== undefined && (
+              <Dato icono={<ImportOutlined />}>
+                {campania.cantidadDonaciones > 0 ? (
+                  // lleva a Donaciones filtrada por esta campaña (el filtro viaja en el estado de la navegacion)
+                  <Link to="/donaciones" state={{ campania: { _id: campania._id, nombre: campania.nombre } }}>
+                    {campania.cantidadDonaciones === 1 ? "1 donación recibida" : `${campania.cantidadDonaciones} donaciones recibidas`}
+                  </Link>
+                ) : (
+                  "Todavía no recibió donaciones"
+                )}
+              </Dato>
             )}
             <Dato icono={<TeamOutlined />} faltante="Sin voluntarios">
               {campania.voluntarios.length > 0 && (

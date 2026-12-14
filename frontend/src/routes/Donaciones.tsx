@@ -3,17 +3,17 @@
 // permisos: todos ven y todos registran (es la tarea diaria del voluntario)
 import { useState } from "react";
 import { useLocation } from "react-router-dom";
-import { Alert, Button, DatePicker, Table } from "antd";
+import { Alert, Button, DatePicker, Table, Tag } from "antd";
 import EncabezadoPagina from "../components/EncabezadoPagina";
 import Vacio from "../components/Vacio";
 import type { TableColumnsType } from "antd";
-import { PlusOutlined } from "@ant-design/icons";
+import { CloseOutlined, PlusOutlined } from "@ant-design/icons";
 import FormularioDonacion from "../components/FormularioDonacion";
 import LotesDeDonacion from "../components/LotesDeDonacion";
 import SelectConBusqueda from "../components/SelectConBusqueda";
 import TagVencimiento from "../components/TagVencimiento";
 import { useListadoPaginado } from "../hooks/useListadoPaginado";
-import { listarDonaciones, type FiltrosDonaciones, type ResumenDonacion } from "../services/donaciones";
+import { listarDonaciones, type CampaniaDeDonacion, type FiltrosDonaciones, type ResumenDonacion } from "../services/donaciones";
 import { listarDonantes, type Donante } from "../services/donantes";
 import { aFechaApi } from "../utils/fechas";
 import BotonExpandir from "../components/BotonExpandir";
@@ -32,6 +32,20 @@ const opcionDonante = (d: Donante) => ({ value: d._id, label: d.nombre });
 
 const COLUMNAS: TableColumnsType<ResumenDonacion> = [
   { title: "Donante", key: "donante", render: (_, donacion) => donacion.donante.nombre },
+  {
+    title: "Campaña",
+    key: "campania",
+    // sin campaña: una raya a la vista y el texto para el lector de pantalla (igual q en las tarjetas)
+    render: (_, donacion) =>
+      donacion.campania ? (
+        donacion.campania.nombre
+      ) : (
+        <>
+          <span aria-hidden="true">—</span>
+          <span className="solo-lector">Sin campaña</span>
+        </>
+      ),
+  },
   { title: "Fecha de ingreso", dataIndex: "fechaIngreso", render: (fecha: string) => <FechaCorta fecha={fecha} /> },
   { title: "Lotes", dataIndex: "cantidadLotes" },
   {
@@ -44,10 +58,14 @@ const COLUMNAS: TableColumnsType<ResumenDonacion> = [
 export default function Donaciones() {
   const [donante, setDonante] = useState<string | undefined>(undefined);
   const [rango, setRango] = useState<{ desde: string; hasta: string } | undefined>(undefined);
-  const listado = useListadoPaginado(cargarDonaciones, { donante, ...rango });
-  // si llega desde un boton del panel ("Registrar donación", "Nueva entrega"), el formulario ya arranca abierto
+  // lo q manda otra pantalla al navegar: el panel ({ nuevo: true }) o una campaña ({ campania })
   const location = useLocation();
-  const [registrando, setRegistrando] = useState(() => (location.state as { nuevo?: boolean } | null)?.nuevo === true);
+  const estado = location.state as { nuevo?: boolean; campania?: CampaniaDeDonacion } | null;
+  // si llega desde una campaña ("2 donaciones recibidas"), arranca filtrada por esa campaña
+  const [campania, setCampania] = useState<CampaniaDeDonacion | undefined>(() => estado?.campania);
+  const listado = useListadoPaginado(cargarDonaciones, { donante, campania: campania?._id, ...rango });
+  // si llega desde un boton del panel ("Registrar donación", "Nueva entrega"), el formulario ya arranca abierto
+  const [registrando, setRegistrando] = useState(() => estado?.nuevo === true);
 
   return (
     <>
@@ -82,6 +100,11 @@ export default function Donaciones() {
             setRango(fechas?.[0] && fechas[1] ? { desde: aFechaApi(fechas[0]), hasta: aFechaApi(fechas[1]) } : undefined)
           }
         />
+        {campania && (
+          <Tag closable closeIcon={<CloseOutlined aria-label="Quitar el filtro de campaña" />} onClose={() => setCampania(undefined)}>
+            {`Campaña: ${campania.nombre}`}
+          </Tag>
+        )}
       </BarraHerramientas>
 
       {listado.error && (

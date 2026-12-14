@@ -1,11 +1,12 @@
 // registrar una donacion con sus lotes, en un modal
 // los lotes son una lista de filas q se agregan y quitan (Form.List): cada fila = producto, cantidad y vencimiento
-import { useState } from "react";
-import { Alert, Button, DatePicker, Flex, Form, InputNumber, Modal } from "antd";
+import { useEffect, useState } from "react";
+import { Alert, Button, DatePicker, Flex, Form, InputNumber, Modal, Select } from "antd";
 import { DeleteOutlined, PlusOutlined } from "@ant-design/icons";
 import dayjs, { type Dayjs } from "dayjs";
 import SelectConBusqueda from "./SelectConBusqueda";
 import { mensajeDeError } from "../services/auth";
+import { listarCampanias, type Campania } from "../services/campanias";
 import { registrarDonacion } from "../services/donaciones";
 import { listarDonantes, type Donante } from "../services/donantes";
 import { listarProductos, textoUnidad, UNIDAD_MEDIDA, type Producto } from "../services/productos";
@@ -21,6 +22,7 @@ interface ValoresLote {
 interface ValoresDonacion {
   donante: string;
   fechaIngreso: Dayjs;
+  campania?: string;
   lotes: Required<ValoresLote>[];
 }
 
@@ -46,19 +48,45 @@ export default function FormularioDonacion({ onCerrar, onGuardado }: FormularioD
 
   // useWatch = lee un campo y vuelve a dibujar cuando cambia
   const fechaIngreso = Form.useWatch("fechaIngreso", form);
+  // las campañas activas el dia de ingreso (el voluntario recibe solo las suyas: lo decide el back)
+  const [campanias, setCampanias] = useState<Campania[]>([]);
+  const diaIngreso = fechaIngreso ? aFechaApi(fechaIngreso) : undefined;
+
+  // cada vez q cambia el dia de ingreso, pido las campañas activas ese dia
+  useEffect(() => {
+    // sin fecha no pido nada (las opciones quedan vacias, ver mas abajo)
+    if (!diaIngreso) return;
+    // si cambian la fecha rapido, solo vale la respuesta del ultimo pedido
+    let vigente = true;
+    listarCampanias({ pagina: 1, limite: 50, fecha: diaIngreso })
+      .then(({ campanias: activas }) => {
+        if (!vigente) return;
+        setCampanias(activas);
+        // si la campaña elegida no estaba activa el dia nuevo, la saco (el back la rechazaria)
+        const elegida = form.getFieldValue("campania") as string | undefined;
+        if (elegida && !activas.some((c) => c._id === elegida)) form.setFieldValue("campania", undefined);
+      })
+      // la campaña es opcional: si no se pudieron traer, se registra igual sin campaña
+      .catch(() => vigente && setCampanias([]));
+    return () => {
+      vigente = false;
+    };
+  }, [diaIngreso, form]);
   const lotes = Form.useWatch("lotes", form) as ValoresLote[] | undefined;
   const productoDeFila = (fila: number) => {
     const id = lotes?.[fila]?.producto;
     return id ? productos[id] : undefined;
   };
 
-  const onFinish = async ({ donante, fechaIngreso, lotes }: ValoresDonacion) => {
+  const onFinish = async ({ donante, fechaIngreso, campania, lotes }: ValoresDonacion) => {
     setGuardando(true);
     setError(null);
     try {
       await registrarDonacion({
         donante,
         fechaIngreso: aFechaApi(fechaIngreso),
+        // sin campaña no mando el campo
+        ...(campania ? { campania } : {}),
         lotes: lotes.map(({ producto, cantidad, fechaVencimiento }) => ({
           producto,
           cantidad,
@@ -102,6 +130,19 @@ export default function FormularioDonacion({ onCerrar, onGuardado }: FormularioD
           <Form.Item label="Fecha de ingreso" name="fechaIngreso" rules={[{ required: true, message: "Elegí la fecha de ingreso" }]}>
             {/* no se puede elegir un dia futuro: la donacion ya llego */}
             <DatePicker format="DD/MM/YYYY" disabledDate={(dia) => dia.isAfter(dayjs(), "day")} aria-label="Fecha de ingreso" />
+          </Form.Item>
+          {/* opcional: en q colecta se recibio. solo aparecen las activas el dia de ingreso */}
+          <Form.Item label="Campaña" name="campania" style={{ width: 220 }}>
+            <Select
+              allowClear
+              placeholder="Sin campaña"
+              aria-label="Campaña"
+              notFoundContent="No hay campañas activas ese día"
+              // el desplegable puede ser mas ancho q el campo: asi los nombres largos no se cortan
+              popupMatchSelectWidth={false}
+              // sin fecha de ingreso no hay campañas para ofrecer
+              options={diaIngreso ? campanias.map((c) => ({ value: c._id, label: c.nombre })) : []}
+            />
           </Form.Item>
         </Flex>
 

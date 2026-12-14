@@ -2,10 +2,11 @@
 // el voluntario SOLO ve las suyas: no es un filtro opcional, la condicion sale del token
 import { Types, type QueryFilter } from "mongoose";
 import { Campania, ESTADO_CAMPANIA, type EstadoCampania, type ICampania } from "../models/campania.model.js";
+import { Donacion } from "../models/donacion.model.js";
 import { ROL, Usuario } from "../models/usuario.model.js";
 import type { DatosToken } from "./auth.service.js";
 import { ErrorHttp } from "../utils/error-http.js";
-import { hoyEnArgentina } from "../utils/fechas.js";
+import { fechaDeCalendario, hoyEnArgentina } from "../utils/fechas.js";
 import { filtroDeLista } from "../utils/filtros.js";
 import { regexDeBusqueda } from "../utils/busqueda.js";
 import type { Paginacion } from "../utils/paginacion.js";
@@ -22,22 +23,30 @@ export interface DatosCampania {
 export interface FiltrosCampanias {
   estado?: unknown;
   busqueda?: unknown;
+  // ?fecha=AAAA-MM-DD: las q estan activas ese dia (para elegir la campaña al registrar una donacion)
+  fecha?: unknown;
 }
 
 // de los voluntarios solo se muestra nombre y email (la contraseña ya viene excluida por el schema)
 const VOLUNTARIOS = { path: "voluntarios", select: "nombre email" };
 
 // lo q puede ver quien pregunta: todo el coordinador, el voluntario solo donde esta asignado
-function visiblesPara(usuario: DatosToken): QueryFilter<ICampania> {
+// la usa tambien donaciones: el voluntario solo puede cargar donaciones en SUS campañas
+export function visiblesPara(usuario: DatosToken): QueryFilter<ICampania> {
   return usuario.rol === ROL.VOLUNTARIO ? { voluntarios: new Types.ObjectId(usuario.id) } : {};
 }
 
-// el estado pasado a fechas: hoy cae entre el inicio y el fin (los dos dias incluidos) = en curso
+// activa un dia = ese dia cae entre el inicio y el fin (los dos incluidos)
+function activaEl(fecha: Date): QueryFilter<ICampania> {
+  return { fechaInicio: { $lte: fecha }, fechaFin: { $gte: fecha } };
+}
+
+// el estado pasado a fechas: en curso = activa hoy
 function condicionDeEstado(estado: EstadoCampania): QueryFilter<ICampania> {
   const hoy = hoyEnArgentina();
   if (estado === ESTADO_CAMPANIA.PROXIMA) return { fechaInicio: { $gt: hoy } };
   if (estado === ESTADO_CAMPANIA.FINALIZADA) return { fechaFin: { $lt: hoy } };
-  return { fechaInicio: { $lte: hoy }, fechaFin: { $gte: hoy } };
+  return activaEl(hoy);
 }
 
 // valida q sea una lista de ids de usuarios con rol VOLUNTARIO. saca los repetidos
@@ -55,9 +64,14 @@ async function validarVoluntarios(valor: unknown): Promise<Types.ObjectId[]> {
 }
 
 export async function listar(usuario: DatosToken, filtros: FiltrosCampanias, { pagina, limite, salto }: Paginacion) {
-  const condiciones: QueryFilter<ICampania> = { ...visiblesPara(usuario) };
+  // el estado y la fecha tocan los mismos campos (fechaInicio y fechaFin): van en un $and para no pisarse
+  const fechas: QueryFilter<ICampania>[] = [];
   const estado = filtroDeLista(filtros.estado, Object.values(ESTADO_CAMPANIA), (v) => `El estado ${v} no existe`);
-  if (estado) Object.assign(condiciones, condicionDeEstado(estado));
+  if (estado) fechas.push(condicionDeEstado(estado));
+  const fecha = fechaDeCalendario(filtros.fecha, "elegida");
+  if (fecha) fechas.push(activaEl(fecha));
+
+  const condiciones: QueryFilter<ICampania> = { ...visiblesPara(usuario), ...(fechas.length && { $and: fechas }) };
   const busqueda = regexDeBusqueda(filtros.busqueda);
   if (busqueda) condiciones.nombre = busqueda;
 
@@ -66,7 +80,20 @@ export async function listar(usuario: DatosToken, filtros: FiltrosCampanias, { p
     Campania.find(condiciones).sort({ fechaInicio: -1, _id: -1 }).skip(salto).limit(limite).populate(VOLUNTARIOS),
     Campania.countDocuments(condiciones),
   ]);
-  return { campanias, total, pagina, limite };
+
+  // cuantas donaciones recibio cada campaña de la pagina, en UNA consulta agrupada (no una por campaña)
+  const conteos = await Donacion.aggregate<{ _id: Types.ObjectId; cantidad: number }>([
+    { $match: { campania: { $in: campanias.map((c) => c._id) } } },
+    { $group: { _id: "$campania", cantidad: { $sum: 1 } } },
+  ]);
+  const porCampania = new Map(conteos.map((c) => [c._id.toString(), c.cantidad]));
+
+  return {
+    campanias: campanias.map((c) => ({ ...c.toObject(), cantidadDonaciones: porCampania.get(c.id) ?? 0 })),
+    total,
+    pagina,
+    limite,
+  };
 }
 
 // una ajena para el voluntario responde 404 igual q una q no existe: ni se entera de q esta
@@ -94,5 +121,9 @@ export async function actualizar(usuario: DatosToken, id: string, datos: DatosCa
 
 export async function eliminar(usuario: DatosToken, id: string): Promise<void> {
   const campania = await obtener(usuario, id);
+  // si recibio donaciones no la dejo borrar: quedarian donaciones apuntando a una campaña q no existe
+  if (await Donacion.exists({ campania: campania._id })) {
+    throw new ErrorHttp(409, "No se puede borrar la campaña porque tiene donaciones registradas");
+  }
   await campania.deleteOne();
 }

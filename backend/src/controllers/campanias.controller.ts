@@ -16,8 +16,8 @@ const quien = (req: Request<unknown>) => req.usuario as DatosToken;
 
 // GET /api/campanias?pagina=1&limite=10&estado=EN_CURSO&busqueda=club
 export async function listar(req: Request, res: Response): Promise<void> {
-  const { estado, busqueda } = req.query;
-  res.status(200).json(await campaniaService.listar(quien(req), { estado, busqueda }, leerPaginacion(req.query)));
+  const { estado, busqueda, fecha } = req.query;
+  res.status(200).json(await campaniaService.listar(quien(req), { estado, busqueda, fecha }, leerPaginacion(req.query)));
 }
 
 // GET /api/campanias/:id

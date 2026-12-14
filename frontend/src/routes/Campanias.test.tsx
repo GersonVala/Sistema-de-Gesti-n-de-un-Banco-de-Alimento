@@ -2,7 +2,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { MemoryRouter } from "react-router-dom";
+import { MemoryRouter, Route, Routes, useLocation } from "react-router-dom";
 import Campanias from "./Campanias";
 import { useAuth } from "../hooks/useAuth";
 import type { ValorAuth } from "../context/AuthContext";
@@ -37,6 +37,7 @@ const colecta: Campania = {
     { _id: "u1", nombre: "Ana Sosa", email: "ana@mail.com" },
     { _id: "u2", nombre: "Beto Díaz", email: "beto@mail.com" },
   ],
+  cantidadDonaciones: 2,
 };
 const vieja: Campania = {
   _id: "c2",
@@ -45,6 +46,7 @@ const vieja: Campania = {
   fechaInicio: "2020-07-01T00:00:00.000Z",
   fechaFin: "2020-07-01T00:00:00.000Z",
   voluntarios: [],
+  cantidadDonaciones: 0,
 };
 // en curso: empezo hace 2 dias y termina en 2 (va por el dia 3 de 5)
 const enCurso: Campania = {
@@ -84,6 +86,57 @@ beforeEach(() => {
 
 afterEach(() => {
   vi.clearAllMocks();
+});
+
+// la pantalla de donaciones de mentira: muestra lo q le llego al navegar
+function DonacionesFalsa() {
+  return <p>Llegó a donaciones con {JSON.stringify(useLocation().state)}</p>;
+}
+
+describe("donaciones de cada campaña", () => {
+  it("cada campaña dice cuantas donaciones recibio", async () => {
+    dibujarComo("VOLUNTARIO");
+    await listadoListo();
+
+    expect(within(fila("Colecta en el club")).getByRole("link", { name: "2 donaciones recibidas" })).toBeInTheDocument();
+    expect(within(fila("Colecta de invierno")).getByText("Todavía no recibió donaciones")).toBeInTheDocument();
+  });
+
+  it("una sola donacion se dice en singular", async () => {
+    vi.mocked(listarCampanias).mockResolvedValue({
+      campanias: [{ ...colecta, cantidadDonaciones: 1 }],
+      total: 1,
+      pagina: 1,
+      limite: 10,
+    });
+    dibujarComo("COORDINADOR");
+    await listadoListo();
+
+    expect(screen.getByRole("link", { name: "1 donación recibida" })).toBeInTheDocument();
+  });
+
+  it("el link lleva a donaciones filtradas por esa campaña", async () => {
+    vi.mocked(useAuth).mockReturnValue({
+      usuario: { _id: "u1", nombre: "Ana", email: "ana@mail.com", rol: "COORDINADOR" },
+      cargando: false,
+    } as ValorAuth);
+    render(
+      <MemoryRouter initialEntries={["/campanias"]}>
+        <Routes>
+          <Route path="/campanias" element={<Campanias />} />
+          <Route path="/donaciones" element={<DonacionesFalsa />} />
+        </Routes>
+      </MemoryRouter>,
+    );
+    const user = userEvent.setup({ delay: null });
+    await listadoListo();
+
+    await user.click(screen.getByRole("link", { name: "2 donaciones recibidas" }));
+
+    expect(
+      await screen.findByText(`Llegó a donaciones con ${JSON.stringify({ campania: { _id: "c1", nombre: "Colecta en el club" } })}`),
+    ).toBeInTheDocument();
+  });
 });
 
 describe("listado", () => {

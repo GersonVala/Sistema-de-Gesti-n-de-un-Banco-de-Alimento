@@ -688,6 +688,12 @@
                   "disabled": true
                 },
                 {
+                  "key": "campania",
+                  "value": "{{campaniaId}}",
+                  "description": "Id de la campaña en la que se recibieron",
+                  "disabled": true
+                },
+                {
                   "key": "desde",
                   "value": "2026-12-01",
                   "description": "Fecha de ingreso desde (AAAA-MM-DD)",
@@ -707,7 +713,7 @@
           "name": "Registrar donación con sus lotes",
           "request": {
             "method": "POST",
-            "description": "Cualquier usuario con sesión (coordinador o voluntario). La donación y todos sus lotes se guardan en una transacción: o todo o nada. 400 con un error por lote si alguno está mal. Guarda el id en `donacionId`.",
+            "description": "Cualquier usuario con sesión (coordinador o voluntario). La donación y todos sus lotes se guardan en una transacción: o todo o nada. 400 con un error por lote si alguno está mal. Opcional: `campania` con el id de una campaña activa en la fecha de ingreso (el voluntario solo puede elegir las suyas; si no, 400). Guarda el id en `donacionId`.",
             "header": [
               {
                 "key": "Content-Type",
@@ -1005,7 +1011,7 @@
           "name": "Listar campañas",
           "request": {
             "method": "GET",
-            "description": "El coordinador ve todas. El voluntario ve solo las campañas donde está asignado.",
+            "description": "El coordinador ve todas. El voluntario ve solo las campañas donde está asignado. Cada campaña trae `cantidadDonaciones`: cuántas donaciones se recibieron en ella.",
             "header": [],
             "url": {
               "raw": "{{baseUrl}}/campanias?pagina=1&limite=10",
@@ -1038,6 +1044,12 @@
                   "key": "busqueda",
                   "value": "colecta",
                   "description": "Parte del nombre",
+                  "disabled": true
+                },
+                {
+                  "key": "fecha",
+                  "value": "2026-12-14",
+                  "description": "Solo las activas ese día (AAAA-MM-DD)",
                   "disabled": true
                 }
               ]
@@ -1401,7 +1413,7 @@
           "name": "Borrar campaña",
           "request": {
             "method": "DELETE",
-            "description": "Solo el coordinador (un voluntario recibe 403). 204.",
+            "description": "Solo el coordinador (un voluntario recibe 403). 204. 409 si la campaña ya recibió donaciones.",
             "header": [],
             "url": {
               "raw": "{{baseUrl}}/campanias/{{campaniaId}}",
