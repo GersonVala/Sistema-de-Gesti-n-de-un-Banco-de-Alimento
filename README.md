@@ -1,6 +1,6 @@
 # Banco de Alimentos · Fundación SI
 
-Sistema de gestión para un banco de alimentos: registra **donaciones** con sus lotes, calcula el **stock** disponible y lo que está por vencer, arma **entregas** a comedores y merenderos usando primero lo que vence antes, y organiza **campañas** de recolección con voluntarios.
+Sistema de gestión para un banco de alimentos: registra **donaciones** con sus lotes, calcula el **stock** disponible y lo que está por vencer, arma **entregas** a comedores y merenderos usando primero lo que vence antes, y organiza **campañas** de recolección con voluntarios. Cada donación puede quedar registrada en la campaña en la que se recibió, así se sabe cuánto junta cada colecta.
 
 Trabajo Final de Programación III. Stack MERN con TypeScript.
 
@@ -90,7 +90,7 @@ Todos los errores responden `{ "error": "mensaje" }`, con el código que corresp
 | 401 | Sin sesión o con un token vencido |
 | 403 | La sesión no tiene el rol necesario |
 | 404 | No existe |
-| 409 | Conflicto: email repetido, stock insuficiente, algo en uso que no se puede borrar |
+| 409 | Conflicto: email repetido, stock insuficiente, algo en uso que no se puede borrar (por ejemplo, una campaña que ya recibió donaciones) |
 
 ## Tests
 
