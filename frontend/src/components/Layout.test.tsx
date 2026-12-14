@@ -75,6 +75,8 @@ describe("Layout", () => {
     await user.click(cuenta);
     await screen.findByText(/^Rol: /);
     expect(screen.queryByRole("link", { name: "Contraseñas" }) !== null).toBe(seVe);
+    // la gestion de usuarios va en el mismo menu, tambien solo para el coordinador
+    expect(screen.queryByRole("link", { name: "Usuarios" }) !== null).toBe(seVe);
   });
 
   it("la barra tiene sombra solo cuando se bajo la pagina (separa la barra del contenido q pasa por abajo)", async () => {

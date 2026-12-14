@@ -72,6 +72,10 @@ const NAVEGACION: ItemNavegacion[] = [
 // los pedidos de "olvide mi contraseña": los atiende el coordinador. no es una pantalla del trabajo diario,
 // por eso va en el menu de la cuenta y no en la barra (el panel avisa cuando hay pedidos pendientes)
 const CONTRASENIAS: OpcionMenu = { ruta: "/solicitudes", texto: "Contraseñas", icono: <KeyOutlined />, roles: [ROL.COORDINADOR] };
+// la gestion de usuarios (alta, edicion, rol): tambien es una tarea de la cuenta del coordinador
+const USUARIOS: OpcionMenu = { ruta: "/usuarios", texto: "Usuarios", icono: <TeamOutlined />, roles: [ROL.COORDINADOR] };
+// lo q va en el menu de la cuenta (y en el celu, en el grupo "Tu cuenta")
+const OPCIONES_CUENTA = [USUARIOS, CONTRASENIAS];
 
 // "type guard": le dice a TS q si devuelve true, el item es un GrupoMenu (y ahi me deja usar .opciones)
 function esGrupo(item: ItemNavegacion): item is GrupoMenu {
@@ -147,7 +151,7 @@ export default function Layout() {
   const opcionesCuenta: MenuProps["items"] = [
     ...(usuario ? [{ key: "rol", label: `Rol: ${TEXTO_ROL[usuario.rol]}`, disabled: true }] : []),
     { type: "divider" as const },
-    ...(veContrasenias ? (aItemsDeAntd([CONTRASENIAS]) ?? []) : []),
+    ...(veContrasenias ? (aItemsDeAntd(OPCIONES_CUENTA) ?? []) : []),
     { key: "salir", icon: <LogoutOutlined />, label: "Cerrar sesión", danger: true },
   ];
 
@@ -228,10 +232,10 @@ export default function Layout() {
               placement="bottomRight"
               menu={{ items: opcionesCuenta, selectedKeys: [location.pathname], onClick: ({ key }) => key === "salir" && salir() }}
             >
-              {/* se marca como activo si estoy en Contraseñas (q esta adentro de este menu) */}
+              {/* se marca como activo si estoy en Usuarios o Contraseñas (q estan adentro de este menu) */}
               <button
                 type="button"
-                className={location.pathname === CONTRASENIAS.ruta ? "nav-item activo" : "nav-item"}
+                className={OPCIONES_CUENTA.some((o) => o.ruta === location.pathname) ? "nav-item activo" : "nav-item"}
                 style={{ flex: "none" }}
               >
                 <Avatar
@@ -274,7 +278,7 @@ export default function Layout() {
             ...(aItemsCelular(navegacion) ?? []),
             // en el celu, Contraseñas va en un grupo aparte, como en el menu de la cuenta de la compu
             ...(veContrasenias
-              ? [{ key: "cuenta", type: "group" as const, label: "Tu cuenta", children: aItemsDeAntd([CONTRASENIAS]) }]
+              ? [{ key: "cuenta", type: "group" as const, label: "Tu cuenta", children: aItemsDeAntd(OPCIONES_CUENTA) }]
               : []),
           ]}
           selectedKeys={[location.pathname]}
