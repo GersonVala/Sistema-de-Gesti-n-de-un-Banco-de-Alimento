@@ -1,0 +1,1475 @@
+{
+  "info": {
+    "name": "Banco de Alimentos · Fundación SI",
+    "description": "API del sistema de gestión del banco de alimentos.\n\n1. Completá `email` y `password` en las variables de la colección.\n2. Ejecutá **Auth → Login**: guarda el token.\n3. Los pedidos de crear guardan el id que devuelven, así los de ver, editar y borrar funcionan solos.\n\nErrores: siempre `{ error: \"mensaje\" }` (400 datos inválidos, 401 sin sesión, 403 sin permiso, 404 no existe, 409 conflicto).",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "auth": {
+    "type": "bearer",
+    "bearer": [
+      {
+        "key": "token",
+        "value": "{{token}}",
+        "type": "string"
+      }
+    ]
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:3000/api"
+    },
+    {
+      "key": "email",
+      "value": ""
+    },
+    {
+      "key": "password",
+      "value": ""
+    },
+    {
+      "key": "token",
+      "value": ""
+    },
+    {
+      "key": "donanteId",
+      "value": ""
+    },
+    {
+      "key": "organizacionId",
+      "value": ""
+    },
+    {
+      "key": "productoId",
+      "value": ""
+    },
+    {
+      "key": "donacionId",
+      "value": ""
+    },
+    {
+      "key": "entregaId",
+      "value": ""
+    },
+    {
+      "key": "campaniaId",
+      "value": ""
+    },
+    {
+      "key": "usuarioId",
+      "value": ""
+    },
+    {
+      "key": "solicitudId",
+      "value": ""
+    }
+  ],
+  "item": [
+    {
+      "name": "1. Auth",
+      "description": "Registro, login y recuperar contraseña son públicos. Ejecutá **Login** primero: guarda el token en la variable `token` y el resto de los pedidos lo usan solos.",
+      "item": [
+        {
+          "name": "Login",
+          "request": {
+            "method": "POST",
+            "description": "Devuelve `{ token, usuario }`. 200 si los datos están bien, 401 si no. Completá las variables `email` y `password` de la colección con un usuario tuyo (por ejemplo, el coordinador de la migración).",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/auth/login",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "auth",
+                "login"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{email}}\",\n  \"password\": \"{{password}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"responde 200\", () => pm.response.to.have.status(200));",
+                  "if (pm.response.code === 200) pm.collectionVariables.set(\"token\", pm.response.json().token);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Quién soy",
+          "request": {
+            "method": "GET",
+            "description": "El usuario del token. 401 sin token o con un token inválido.",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/auth/yo",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "auth",
+                "yo"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Registro",
+          "request": {
+            "method": "POST",
+            "description": "Registro público: siempre crea un VOLUNTARIO (el rol no lo elige el cliente). 201, 400 si falta algo o la contraseña no tiene letras y números, 409 si el email ya existe.",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/auth/registro",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "auth",
+                "registro"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nombre\": \"Vicente Ruiz\",\n  \"email\": \"vicente@mail.com\",\n  \"password\": \"clave1234\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "auth": {
+              "type": "noauth"
+            }
+          }
+        },
+        {
+          "name": "Recuperar contraseña",
+          "request": {
+            "method": "POST",
+            "description": "Deja una solicitud para que el coordinador asigne una contraseña nueva. Responde 202 siempre, exista o no el email (así no se puede averiguar quién está registrado).",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/auth/recuperar",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "auth",
+                "recuperar"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"vicente@mail.com\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "auth": {
+              "type": "noauth"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "2. Panel",
+      "item": [
+        {
+          "name": "Resumen del panel",
+          "request": {
+            "method": "GET",
+            "description": "Solo el coordinador (un voluntario recibe 403). Indicadores, próximas entregas, stock disponible, lotes por vencer y datos de los gráficos, en un solo pedido.",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/panel",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "panel"
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "3. Donantes",
+      "item": [
+        {
+          "name": "Listar donantes",
+          "request": {
+            "method": "GET",
+            "description": "Cualquier usuario con sesión (coordinador o voluntario). Paginado y ordenado por nombre.",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/donantes?pagina=1&limite=10",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "donantes"
+              ],
+              "query": [
+                {
+                  "key": "pagina",
+                  "value": "1",
+                  "description": "Número de página (desde 1)",
+                  "disabled": false
+                },
+                {
+                  "key": "limite",
+                  "value": "10",
+                  "description": "Cuántos por página (máximo 50)",
+                  "disabled": false
+                },
+                {
+                  "key": "busqueda",
+                  "value": "super",
+                  "description": "Parte del nombre (sin importar mayúsculas ni tildes)",
+                  "disabled": true
+                },
+                {
+                  "key": "tipo",
+                  "value": "EMPRESA",
+                  "description": "EMPRESA o PARTICULAR",
+                  "disabled": true
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Crear donante",
+          "request": {
+            "method": "POST",
+            "description": "Cualquier usuario con sesión (coordinador o voluntario). 201. Guarda el id en `donanteId`.",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/donantes",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "donantes"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nombre\": \"Supermercado Don Pepe\",\n  \"tipo\": \"EMPRESA\",\n  \"email\": \"compras@donpepe.com\",\n  \"telefono\": \"11 4567-8901\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.response.code === 201 || pm.response.code === 200) {",
+                  "  const cuerpo = pm.response.json();",
+                  "  pm.collectionVariables.set(\"donanteId\", cuerpo.donante._id);",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Ver donante",
+          "request": {
+            "method": "GET",
+            "description": "Cualquier usuario con sesión (coordinador o voluntario). 404 si no existe.",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/donantes/{{donanteId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "donantes",
+                "{{donanteId}}"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Editar donante",
+          "request": {
+            "method": "PUT",
+            "description": "Solo el coordinador (un voluntario recibe 403).",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/donantes/{{donanteId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "donantes",
+                "{{donanteId}}"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nombre\": \"Supermercado Don Pepe\",\n  \"tipo\": \"EMPRESA\",\n  \"email\": \"donaciones@donpepe.com\",\n  \"telefono\": \"11 4567-8901\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "4. Organizaciones",
+      "item": [
+        {
+          "name": "Listar organizaciones",
+          "request": {
+            "method": "GET",
+            "description": "Cualquier usuario con sesión (coordinador o voluntario).",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/organizaciones?pagina=1&limite=10",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "organizaciones"
+              ],
+              "query": [
+                {
+                  "key": "pagina",
+                  "value": "1",
+                  "description": "Número de página (desde 1)",
+                  "disabled": false
+                },
+                {
+                  "key": "limite",
+                  "value": "10",
+                  "description": "Cuántos por página (máximo 50)",
+                  "disabled": false
+                },
+                {
+                  "key": "busqueda",
+                  "value": "comedor",
+                  "description": "Parte del nombre",
+                  "disabled": true
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Crear organización",
+          "request": {
+            "method": "POST",
+            "description": "Solo el coordinador (un voluntario recibe 403). 201. Guarda el id en `organizacionId`.",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/organizaciones",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "organizaciones"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nombre\": \"Comedor Los Pibes\",\n  \"direccion\": \"Av. Rivadavia 8450\",\n  \"telefono\": \"11 4321-0000\",\n  \"personasAsistidas\": 120\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.response.code === 201 || pm.response.code === 200) {",
+                  "  const cuerpo = pm.response.json();",
+                  "  pm.collectionVariables.set(\"organizacionId\", cuerpo.organizacion._id);",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Ver organización",
+          "request": {
+            "method": "GET",
+            "description": "Cualquier usuario con sesión (coordinador o voluntario).",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/organizaciones/{{organizacionId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "organizaciones",
+                "{{organizacionId}}"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Editar organización",
+          "request": {
+            "method": "PUT",
+            "description": "Solo el coordinador (un voluntario recibe 403).",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/organizaciones/{{organizacionId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "organizaciones",
+                "{{organizacionId}}"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nombre\": \"Comedor Los Pibes\",\n  \"direccion\": \"Av. Rivadavia 8450\",\n  \"telefono\": \"11 4321-0000\",\n  \"personasAsistidas\": 150\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "5. Productos",
+      "item": [
+        {
+          "name": "Listar productos",
+          "request": {
+            "method": "GET",
+            "description": "Cualquier usuario con sesión (coordinador o voluntario).",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/productos?pagina=1&limite=10",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "productos"
+              ],
+              "query": [
+                {
+                  "key": "pagina",
+                  "value": "1",
+                  "description": "Número de página (desde 1)",
+                  "disabled": false
+                },
+                {
+                  "key": "limite",
+                  "value": "10",
+                  "description": "Cuántos por página (máximo 50)",
+                  "disabled": false
+                },
+                {
+                  "key": "busqueda",
+                  "value": "arroz",
+                  "description": "Parte del nombre",
+                  "disabled": true
+                },
+                {
+                  "key": "categoria",
+                  "value": "ALMACEN",
+                  "description": "ALMACEN, LACTEOS, FRUTAS_Y_VERDURAS, CARNES, BEBIDAS, HIGIENE_Y_LIMPIEZA u OTROS",
+                  "disabled": true
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Crear producto",
+          "request": {
+            "method": "POST",
+            "description": "Solo el coordinador (un voluntario recibe 403). 201. 409 si ya existe un producto con ese nombre (sin importar mayúsculas ni tildes). unidadMedida: KG, LITRO o UNIDAD. Guarda el id en `productoId`.",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/productos",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "productos"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nombre\": \"Arroz largo fino\",\n  \"categoria\": \"ALMACEN\",\n  \"unidadMedida\": \"KG\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.response.code === 201 || pm.response.code === 200) {",
+                  "  const cuerpo = pm.response.json();",
+                  "  pm.collectionVariables.set(\"productoId\", cuerpo.producto._id);",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Ver producto",
+          "request": {
+            "method": "GET",
+            "description": "Cualquier usuario con sesión (coordinador o voluntario).",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/productos/{{productoId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "productos",
+                "{{productoId}}"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Editar producto",
+          "request": {
+            "method": "PUT",
+            "description": "Solo el coordinador (un voluntario recibe 403).",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/productos/{{productoId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "productos",
+                "{{productoId}}"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nombre\": \"Arroz largo fino\",\n  \"categoria\": \"ALMACEN\",\n  \"unidadMedida\": \"KG\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "6. Donaciones",
+      "item": [
+        {
+          "name": "Listar donaciones",
+          "request": {
+            "method": "GET",
+            "description": "Cualquier usuario con sesión (coordinador o voluntario). La más reciente primero, con el donante y un resumen de los lotes.",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/donaciones?pagina=1&limite=10",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "donaciones"
+              ],
+              "query": [
+                {
+                  "key": "pagina",
+                  "value": "1",
+                  "description": "Número de página (desde 1)",
+                  "disabled": false
+                },
+                {
+                  "key": "limite",
+                  "value": "10",
+                  "description": "Cuántos por página (máximo 50)",
+                  "disabled": false
+                },
+                {
+                  "key": "donante",
+                  "value": "{{donanteId}}",
+                  "description": "Id del donante",
+                  "disabled": true
+                },
+                {
+                  "key": "desde",
+                  "value": "2026-12-01",
+                  "description": "Fecha de ingreso desde (AAAA-MM-DD)",
+                  "disabled": true
+                },
+                {
+                  "key": "hasta",
+                  "value": "2026-12-31",
+                  "description": "Fecha de ingreso hasta (AAAA-MM-DD)",
+                  "disabled": true
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Registrar donación con sus lotes",
+          "request": {
+            "method": "POST",
+            "description": "Cualquier usuario con sesión (coordinador o voluntario). La donación y todos sus lotes se guardan en una transacción: o todo o nada. 400 con un error por lote si alguno está mal. Guarda el id en `donacionId`.",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/donaciones",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "donaciones"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"donante\": \"{{donanteId}}\",\n  \"lotes\": [\n    {\n      \"producto\": \"{{productoId}}\",\n      \"cantidad\": 25,\n      \"fechaVencimiento\": \"2027-06-30\"\n    }\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.response.code === 201 || pm.response.code === 200) {",
+                  "  const cuerpo = pm.response.json();",
+                  "  pm.collectionVariables.set(\"donacionId\", cuerpo.donacion._id);",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Ver donación",
+          "request": {
+            "method": "GET",
+            "description": "Cualquier usuario con sesión (coordinador o voluntario). Con el donante y sus lotes.",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/donaciones/{{donacionId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "donaciones",
+                "{{donacionId}}"
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "7. Stock",
+      "item": [
+        {
+          "name": "Stock por producto",
+          "request": {
+            "method": "GET",
+            "description": "Cualquier usuario con sesión (coordinador o voluntario). Disponible y vencido por producto (se calcula con los lotes, no se guarda).",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/stock?pagina=1&limite=10",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "stock"
+              ],
+              "query": [
+                {
+                  "key": "pagina",
+                  "value": "1",
+                  "description": "Número de página (desde 1)",
+                  "disabled": false
+                },
+                {
+                  "key": "limite",
+                  "value": "10",
+                  "description": "Cuántos por página (máximo 50)",
+                  "disabled": false
+                },
+                {
+                  "key": "categoria",
+                  "value": "ALMACEN",
+                  "description": "Categoría del producto",
+                  "disabled": true
+                },
+                {
+                  "key": "busqueda",
+                  "value": "arroz",
+                  "description": "Parte del nombre",
+                  "disabled": true
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Lotes por vencer",
+          "request": {
+            "method": "GET",
+            "description": "Cualquier usuario con sesión (coordinador o voluntario). Lotes con algo disponible que vencen de hoy a N días.",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/stock/por-vencer?dias=7",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "stock",
+                "por-vencer"
+              ],
+              "query": [
+                {
+                  "key": "dias",
+                  "value": "7",
+                  "description": "Entre 1 y 60 (7 si no se manda)",
+                  "disabled": false
+                }
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "8. Entregas",
+      "item": [
+        {
+          "name": "Listar entregas",
+          "request": {
+            "method": "GET",
+            "description": "Cualquier usuario con sesión (coordinador o voluntario).",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/entregas?pagina=1&limite=10",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "entregas"
+              ],
+              "query": [
+                {
+                  "key": "pagina",
+                  "value": "1",
+                  "description": "Número de página (desde 1)",
+                  "disabled": false
+                },
+                {
+                  "key": "limite",
+                  "value": "10",
+                  "description": "Cuántos por página (máximo 50)",
+                  "disabled": false
+                },
+                {
+                  "key": "organizacion",
+                  "value": "{{organizacionId}}",
+                  "description": "Id de la organización",
+                  "disabled": true
+                },
+                {
+                  "key": "estado",
+                  "value": "PENDIENTE",
+                  "description": "PENDIENTE, ENTREGADA o CANCELADA",
+                  "disabled": true
+                },
+                {
+                  "key": "desde",
+                  "value": "2026-12-01",
+                  "description": "AAAA-MM-DD",
+                  "disabled": true
+                },
+                {
+                  "key": "hasta",
+                  "value": "2026-12-31",
+                  "description": "AAAA-MM-DD",
+                  "disabled": true
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Armar entrega",
+          "request": {
+            "method": "POST",
+            "description": "Solo el coordinador (un voluntario recibe 403). Se piden productos y el back elige los lotes: primero el que vence antes, nunca uno vencido. Reserva el stock en una transacción. 409 si no alcanza. Guarda el id en `entregaId`.",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/entregas",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "entregas"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"organizacion\": \"{{organizacionId}}\",\n  \"items\": [\n    {\n      \"producto\": \"{{productoId}}\",\n      \"cantidad\": 5\n    }\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.response.code === 201 || pm.response.code === 200) {",
+                  "  const cuerpo = pm.response.json();",
+                  "  pm.collectionVariables.set(\"entregaId\", cuerpo.entrega._id);",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Ver entrega",
+          "request": {
+            "method": "GET",
+            "description": "Cualquier usuario con sesión (coordinador o voluntario). Con la organización y de qué lote sale cada cantidad.",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/entregas/{{entregaId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "entregas",
+                "{{entregaId}}"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Cambiar estado",
+          "request": {
+            "method": "PATCH",
+            "description": "Solo el coordinador (un voluntario recibe 403). De PENDIENTE a ENTREGADA o CANCELADA. Cancelar devuelve el stock a los lotes. 409 si ya está en un estado final.",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/entregas/{{entregaId}}/estado",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "entregas",
+                "{{entregaId}}",
+                "estado"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"estado\": \"ENTREGADA\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "9. Campañas",
+      "item": [
+        {
+          "name": "Listar campañas",
+          "request": {
+            "method": "GET",
+            "description": "El coordinador ve todas. El voluntario ve solo las campañas donde está asignado.",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/campanias?pagina=1&limite=10",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "campanias"
+              ],
+              "query": [
+                {
+                  "key": "pagina",
+                  "value": "1",
+                  "description": "Número de página (desde 1)",
+                  "disabled": false
+                },
+                {
+                  "key": "limite",
+                  "value": "10",
+                  "description": "Cuántos por página (máximo 50)",
+                  "disabled": false
+                },
+                {
+                  "key": "estado",
+                  "value": "EN_CURSO",
+                  "description": "PROXIMA, EN_CURSO o FINALIZADA (se calcula con las fechas)",
+                  "disabled": true
+                },
+                {
+                  "key": "busqueda",
+                  "value": "colecta",
+                  "description": "Parte del nombre",
+                  "disabled": true
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Crear campaña",
+          "request": {
+            "method": "POST",
+            "description": "Solo el coordinador (un voluntario recibe 403). fechaFin no puede ser anterior a fechaInicio. Cada voluntario tiene que existir y tener rol VOLUNTARIO. Guarda el id en `campaniaId`.",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/campanias",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "campanias"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nombre\": \"Colecta en el club\",\n  \"descripcion\": \"Alimentos no perecederos\",\n  \"lugar\": \"Club Villa Sur\",\n  \"fechaInicio\": \"2026-12-20\",\n  \"fechaFin\": \"2026-12-21\",\n  \"voluntarios\": []\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.response.code === 201 || pm.response.code === 200) {",
+                  "  const cuerpo = pm.response.json();",
+                  "  pm.collectionVariables.set(\"campaniaId\", cuerpo.campania._id);",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Ver campaña",
+          "request": {
+            "method": "GET",
+            "description": "Un voluntario que no está asignado recibe 404.",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/campanias/{{campaniaId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "campanias",
+                "{{campaniaId}}"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Editar campaña",
+          "request": {
+            "method": "PUT",
+            "description": "Solo el coordinador (un voluntario recibe 403).",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/campanias/{{campaniaId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "campanias",
+                "{{campaniaId}}"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nombre\": \"Colecta en el club\",\n  \"descripcion\": \"Alimentos no perecederos\",\n  \"lugar\": \"Club Villa Sur\",\n  \"fechaInicio\": \"2026-12-20\",\n  \"fechaFin\": \"2026-12-22\",\n  \"voluntarios\": []\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "10. Usuarios",
+      "description": "Solo el coordinador (un voluntario recibe 403).",
+      "item": [
+        {
+          "name": "Listar usuarios",
+          "request": {
+            "method": "GET",
+            "description": "Solo el coordinador (un voluntario recibe 403). Sin la contraseña.",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/usuarios?pagina=1&limite=10",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "usuarios"
+              ],
+              "query": [
+                {
+                  "key": "pagina",
+                  "value": "1",
+                  "description": "Número de página (desde 1)",
+                  "disabled": false
+                },
+                {
+                  "key": "limite",
+                  "value": "10",
+                  "description": "Cuántos por página (máximo 50)",
+                  "disabled": false
+                },
+                {
+                  "key": "rol",
+                  "value": "VOLUNTARIO",
+                  "description": "COORDINADOR o VOLUNTARIO",
+                  "disabled": true
+                },
+                {
+                  "key": "busqueda",
+                  "value": "ana",
+                  "description": "Parte del nombre o del email",
+                  "disabled": true
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Buscar voluntarios",
+          "request": {
+            "method": "GET",
+            "description": "Solo el coordinador (un voluntario recibe 403). Para asignarlos a una campaña: solo nombre y email.",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/usuarios/voluntarios?pagina=1&limite=10",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "usuarios",
+                "voluntarios"
+              ],
+              "query": [
+                {
+                  "key": "pagina",
+                  "value": "1",
+                  "description": "Número de página (desde 1)",
+                  "disabled": false
+                },
+                {
+                  "key": "limite",
+                  "value": "10",
+                  "description": "Cuántos por página (máximo 50)",
+                  "disabled": false
+                },
+                {
+                  "key": "busqueda",
+                  "value": "ana",
+                  "description": "Nombre o email",
+                  "disabled": true
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Crear usuario",
+          "request": {
+            "method": "POST",
+            "description": "Solo el coordinador (un voluntario recibe 403). El coordinador elige el rol (puede crear otro coordinador). Guarda el id en `usuarioId`.",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/usuarios",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "usuarios"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nombre\": \"Marta Ríos\",\n  \"email\": \"marta@mail.com\",\n  \"password\": \"clave1234\",\n  \"rol\": \"VOLUNTARIO\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.response.code === 201 || pm.response.code === 200) {",
+                  "  const cuerpo = pm.response.json();",
+                  "  pm.collectionVariables.set(\"usuarioId\", cuerpo.usuario._id);",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Editar usuario",
+          "request": {
+            "method": "PUT",
+            "description": "Solo el coordinador (un voluntario recibe 403). Nombre, email y rol (la contraseña no se cambia desde acá). 409 si te querés cambiar tu propio rol o si se queda sin coordinadores.",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/usuarios/{{usuarioId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "usuarios",
+                "{{usuarioId}}"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nombre\": \"Marta Ríos\",\n  \"email\": \"marta@mail.com\",\n  \"rol\": \"COORDINADOR\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "11. Solicitudes de contraseña",
+      "description": "Solo el coordinador (un voluntario recibe 403).",
+      "item": [
+        {
+          "name": "Listar solicitudes",
+          "request": {
+            "method": "GET",
+            "description": "Solo el coordinador (un voluntario recibe 403). Guarda el id de la primera en `solicitudId`.",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/solicitudes?pagina=1&limite=10&estado=PENDIENTE",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "solicitudes"
+              ],
+              "query": [
+                {
+                  "key": "pagina",
+                  "value": "1",
+                  "description": "Número de página (desde 1)",
+                  "disabled": false
+                },
+                {
+                  "key": "limite",
+                  "value": "10",
+                  "description": "Cuántos por página (máximo 50)",
+                  "disabled": false
+                },
+                {
+                  "key": "estado",
+                  "value": "PENDIENTE",
+                  "description": "PENDIENTE o RESUELTA",
+                  "disabled": false
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const lista = pm.response.json().solicitudes;",
+                  "if (lista && lista.length) pm.collectionVariables.set(\"solicitudId\", lista[0]._id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Asignar contraseña nueva",
+          "request": {
+            "method": "POST",
+            "description": "Solo el coordinador (un voluntario recibe 403). Cambia la contraseña y marca la solicitud como resuelta, en una transacción.",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/solicitudes/{{solicitudId}}/resolver",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "solicitudes",
+                "{{solicitudId}}",
+                "resolver"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"password\": \"nueva1234\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "12. Borrar",
+      "description": "Al final de la colección a propósito. Si corriste todo lo anterior, el producto tiene lotes, la organización tiene entregas y el donante tiene donaciones: responden 409 (no se puede borrar algo en uso). La campaña sí se borra (204).",
+      "item": [
+        {
+          "name": "Borrar campaña",
+          "request": {
+            "method": "DELETE",
+            "description": "Solo el coordinador (un voluntario recibe 403). 204.",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/campanias/{{campaniaId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "campanias",
+                "{{campaniaId}}"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Borrar producto",
+          "request": {
+            "method": "DELETE",
+            "description": "Solo el coordinador (un voluntario recibe 403). 204. 409 si tiene lotes registrados.",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/productos/{{productoId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "productos",
+                "{{productoId}}"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Borrar organización",
+          "request": {
+            "method": "DELETE",
+            "description": "Solo el coordinador (un voluntario recibe 403). 204. 409 si tiene entregas registradas.",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/organizaciones/{{organizacionId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "organizaciones",
+                "{{organizacionId}}"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Borrar donante",
+          "request": {
+            "method": "DELETE",
+            "description": "Solo el coordinador (un voluntario recibe 403). 204. 409 si tiene donaciones registradas.",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/donantes/{{donanteId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "donantes",
+                "{{donanteId}}"
+              ]
+            }
+          }
+        }
+      ]
+    }
+  ]
+}
